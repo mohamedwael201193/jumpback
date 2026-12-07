@@ -34,7 +34,7 @@ const yFor = (raw: number) => BOT - ((raw - LO) / (HI - LO)) * (BOT - TOP);
    it sat at liveY + 18 (baseline 228 when the price clamps to BOT), where
    the isometric plinth (BOT+8 → BOT+26, i.e. y 218–236) drew straight
    through it and it crowded the R4 lane (240, 12px below). The label now
-   lives on its own footer row below the lane strip (baseline 356), with
+   lives on its own footer row below the lane strip (baseline 362), with
    a hairline divider above it — no line or lane can reach it at any live
    price, since the label no longer tracks liveY at all. Claim values
    also move 10 units off the right edge (W-PAD_R-16, not -6).
