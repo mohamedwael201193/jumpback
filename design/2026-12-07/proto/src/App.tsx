@@ -30,7 +30,7 @@ import { CopyHash } from './components/CopyHash';
 import { Coin3D } from './components/Coin3D';
 import { YesTokenIcon } from './components/CoinIcons';
 import { LogoMark, JumpArc, CoinSticker, PythPrint, Ridgeline } from './components/figures';
-import { RunningTicket, SolCoinCharacter, BigPurpleTicket, BlobField, GreenJumpArrow, ProofIcon, PhoneApp, PriceTicket } from './components/characters';
+import { RunningTicket, SolCoinCharacter, BigPurpleTicket, BlobField, WordmarkTubes, GreenJumpArrow, ProofIcon, PhoneApp, PriceTicket } from './components/characters';
 import { AppPage, TicketPage, VerifyPage, HowPage } from './pages';
 import {
   TractionStrip, ThisWeekStrip, StatusTimeline, TransparencyPanel, ProofVerdicts, fmtSignedUsd,
@@ -660,6 +660,10 @@ export default function App() {
               </div>
               <p className="jb-eyebrow">SOL · Friday 20:00 UTC · Pyth print · devnet</p>
               <div className="jb-hero-a__wordwrap">
+                {/* Fix round 5, N-28 — vector tubes behind the wordmark (see
+                    WordmarkTubes): they cross the centre at every width,
+                    where the photo backdrop shows only its empty centre. */}
+                <div aria-hidden="true" className="jb-hero-a__tubes"><WordmarkTubes /></div>
                 <div aria-hidden="true" className="jb-grounded jb-hero-a__coin-ov">
                   <CoinSticker coin="sol" size={96} />
                 </div>

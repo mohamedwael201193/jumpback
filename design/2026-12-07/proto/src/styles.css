@@ -201,6 +201,14 @@ section { margin: 12px; border: 3px solid #000; border-radius: 40px; }
    behind the top-right, arrow/stub at the right edge) — never a letter body
    (the old P0-1 "MPBAC" defect). All four render at every width. */
 .jb-hero-a__wordwrap { position: relative; margin-top: clamp(56px, 10vw, 100px); }
+/* Fix round 5, N-28 — the vector tube layer (WordmarkTubes): absolute
+   over the wordmark band only, behind the word (z-0 vs the word's z-1),
+   bleeding 4% past the word left/right and 8% top/bottom so the tubes
+   read as a flow passing behind the letters, not a box around them. The
+   vertical mask fade dissolves the tube ends into the ice where they
+   leave the band — the same integration language as the photo backdrop. */
+.jb-hero-a__tubes { position: absolute; left: -4%; right: -4%; top: -8%; bottom: -8%; z-index: 0; pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%); }
+.jb-hero-a__tubes svg { width: 100%; height: 100%; display: block; }
 .jb-hero-a__word { position: relative; z-index: 1; margin-top: 0; }
 .jb-hero-a__runner-ov { position: absolute; left: 3%; bottom: calc(100% - 22px); width: clamp(84px, 15vw, 168px); z-index: 3; }
 /* Fix round 3, N-25 — the coin disc sat on the C's upper bowl at all three

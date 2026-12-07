@@ -386,6 +386,34 @@ export function BlobField() {
   );
 }
 
+// ------------------------------------------------------- wordmark tubes
+/**
+ * Fix round 5, N-28 — the WORDMARK TUBES. The photo backdrop could not be
+ * made to fill the middle behind the wordmark at tablet/mobile: the source
+ * image has a CLEAR OPEN CENTRE by design, and object-fit: cover at a
+ * narrow width crops to that empty centre column — three rounds of
+ * reposition/rescale/rotate nudges only moved the empty window. This is a
+ * fundamentally different approach: two VECTOR tubes drawn as SVG strokes
+ * with preserveAspectRatio="none", so they always span the full width of
+ * the wordmark band at ANY viewport and always cross its centre — they
+ * cannot be cropped away. One continuous diagonal flow (blue + green,
+ * the photo's own palette, ~-12° like the photo's flow), never a tangle
+ * (user ban stands). The layer lives inside .jb-hero-a__wordwrap, behind
+ * the word (z-0 vs the word's z-1), so it touches the lead and the pill
+ * never — the tubes cross the letters only, showing through the counters.
+ * viewBox 1000x200; at x=500 (centre) the blue tube covers y 42–118 and
+ * the green tube y 123–181 — the middle is filled at every width.
+ */
+export function WordmarkTubes() {
+  return (
+    <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"
+      style={{ width: '100%', height: '100%', display: 'block' }}>
+      <line x1={-40} y1={200} x2={1040} y2={-40} stroke={BLUE} strokeWidth={76} strokeLinecap="round" />
+      <line x1={-40} y1={272} x2={1040} y2={32} stroke={GREEN} strokeWidth={58} strokeLinecap="round" />
+    </svg>
+  );
+}
+
 // --------------------------------------------------------- green jump arrow
 /**
  * Figure 5 — the GREEN JUMP ARROW. A chunky rising arrow (shaft + head, one
