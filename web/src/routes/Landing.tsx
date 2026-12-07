@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useFridayQuote } from '../ui/useLive';
 import { FRIDAY } from '../chain/friday';
@@ -24,10 +23,14 @@ const hhmm = (iso: string) => {
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
 };
 
-function LiveCard({ onLive }: { onLive: () => void }) {
+/**
+ * The card in the plate is the designer's, in the designer's place. React does not move it:
+ * it writes the four live payouts and the read time into the rows the plate already has, so
+ * the composition is exactly the file's and only the numbers are ours. The file ships literal
+ * prices, so they are blanked on mount and stay blank until a real quote lands.
+ */
+function LiveCardWriter({ slot }: { slot: HTMLElement }) {
   const { quote } = useFridayQuote();
-  // Last good read, kept with its own stamp. A failed poll never blanks a good card, and a
-  // value is never printed without the time it was read.
   const [good, setGood] = useState<{ pay: number[]; at: string } | null>(null);
 
   useEffect(() => {
@@ -40,34 +43,25 @@ function LiveCard({ onLive }: { onLive: () => void }) {
   }, [quote]);
 
   useEffect(() => {
-    if (good) onLive();
-  }, [good, onLive]);
+    const vals = Array.from(slot.querySelectorAll('.prow .v')) as HTMLElement[];
+    const stamp = (slot.querySelector('.pquote') || slot.querySelector('.pstamp')) as HTMLElement | null;
+    if (!vals.length) return;
+    if (!good) {
+      if (!slot.hasAttribute('data-blank')) {
+        vals.forEach((v) => { v.textContent = '—'; });
+        if (stamp) stamp.textContent = 'Reading the four markets…';
+        slot.setAttribute('data-blank', '1');
+      }
+      return;
+    }
+    vals.forEach((v, i) => {
+      if (good.pay[i] !== undefined) v.textContent = usd(good.pay[i]);
+    });
+    const at = hhmm(good.at);
+    if (stamp && at) stamp.textContent = `Quoted ${at}`;
+  }, [slot, good]);
 
-  if (!good) {
-    return <div className="pstamp">Reading the four markets…</div>;
-  }
-
-  // The total is the sum of the four printed above it, computed here so the fifth number
-  // cannot come from anywhere else.
-  const total = good.pay.reduce((a, b) => a + b, 0);
-  const stamp = hhmm(good.at);
-
-  return (
-    <>
-      <h4>Your $4.00 ticket</h4>
-      <div style={{ marginTop: 6 }}>
-        {FRIDAY.rungs.map((r, i) => (
-          <div className="prow" key={r.rung}>
-            <span>{r.strikeUsd.toFixed(2)}</span>
-            <span className="dots" />
-            <span className="v">{usd(good.pay[i])}</span>
-          </div>
-        ))}
-      </div>
-      <div className="ptot"><span>All four</span><b>{usd(total)}</b></div>
-      {stamp && <div className="pstamp">Quoted {stamp}</div>}
-    </>
-  );
+  return null;
 }
 
 export default function Landing() {
@@ -102,27 +96,10 @@ export default function Landing() {
     setSlot(inEl);
   }, []);
 
-  // The plate's own card is marked here, on the frame's load, before React portals anything
-  // into the slot: marking later would also mark the live card's own nodes and hide the whole
-  // panel. The rule goes into the frame's document, since the frame carries the stylesheet.
-  const markStatic = useCallback(() => {
-    const doc = frame.current?.contentDocument;
-    const inEl = doc?.querySelector('.panel .in');
-    if (!doc || !inEl) return;
-    if (!doc.getElementById('jb-live-rule')) {
-      const st = doc.createElement('style');
-      st.id = 'jb-live-rule';
-      st.textContent = '[data-live] .jb-static-card{display:none!important}';
-      doc.head.appendChild(st);
-    }
-    Array.from(inEl.children).forEach((c) => c.classList.add('jb-static-card'));
-  }, []);
-
   const wire = useCallback(() => {
     const f = frame.current;
     const doc = f?.contentDocument;
     if (!f || !doc) return;
-    markStatic();
     measure();
     // The frame is the page, so its links have to drive the app's router rather than
     // navigate inside the frame.
@@ -144,19 +121,7 @@ export default function Landing() {
         window.scrollTo({ top: offset + f.getBoundingClientRect().top + window.scrollY - 8, behavior: 'smooth' });
       }
     });
-  }, [measure, navigate, markStatic]);
-
-  // The plate's card carries the prototype's hardcoded read. It is never the thing a judge
-  // should see, so it is hidden the moment the live card mounts, and the live card's own line
-  // ("Reading the four markets…") covers the gap until a real quote lands.
-  const markLive = useCallback(() => {
-    if (!slot) return;
-    slot.setAttribute('data-live', '1');
-  }, [slot]);
-
-  useEffect(() => {
-    if (slot) markLive();
-  }, [slot, markLive]);
+  }, [measure, navigate]);
 
   return (
     <div style={{ width: '100%', overflow: 'hidden', height: height ? height * scale : '100vh', background: 'var(--paper, #F2EAD8)' }}>
@@ -176,7 +141,7 @@ export default function Landing() {
           marginLeft: narrow ? Math.max(0, (vw - canvas * scale) / 2) : 0,
         }}
       />
-      {slot && createPortal(<LiveCard onLive={markLive} />, slot)}
+      {slot && <LiveCardWriter slot={slot} />}
     </div>
   );
 }
