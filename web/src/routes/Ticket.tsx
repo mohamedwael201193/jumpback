@@ -147,17 +147,9 @@ export default function TicketRoute() {
   // $1.00 each is the ticket's cost. The ticket repays itself only when the four legs can pay
   // back more than it costs - at $0.50 a rung they can pay about $7.90, at $0.99 about $3.96.
   const ticketCost = (BUY_RAW_PER_RUNG * 4) / 1e6;
-  const feeRate = q && q.totalGrossUsd > 0 ? q.totalFeeUsd / q.totalGrossUsd : 0.02;
-  const netPerRung = (BUY_RAW_PER_RUNG / 1e6) * (1 - feeRate);
-  const ceiling = useMemo(() => {
-    if (!q) return null;
-    const c = q.rungs.reduce((a, r) => {
-      const netRung = r.costGrossUsd - r.feeUsd;
-      const avg = r.yesOut > 0 ? netRung / r.yesOut : 0;
-      return a + (avg > 0 ? netPerRung / avg : 0);
-    }, 0);
-    return Number.isFinite(c) && c > 0 ? Math.round(c * 100) / 100 : null;
-  }, [q, netPerRung]);
+  // The quoter already spends a fixed $1.00 per rung and takes the YES out of the pool, so its
+  // maxPayoutUsd is exactly the ceiling: the YES the four swaps land, each paying $1.00.
+  const ceiling = useMemo(() => (q ? q.maxPayoutUsd : null), [q]);
   const repayable = !q || ceiling === null ? null : ceiling >= ticketCost - 0.005;
 
   // A resumed purchase only needs the swaps that did not land, so the funds guard is measured
