@@ -26,6 +26,7 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
     const chart = createChart(box.current, {
       autoSize: true,
       layout: {
+        attributionLogo: false,
         background: { type: ColorType.Solid, color: 'transparent' },
         textColor: '#5c5545',
         fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace",
