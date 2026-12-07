@@ -87,7 +87,7 @@ export default function Overview() {
             {nextStep === 'receipt' && 'Your ticket is on chain. You can buy another: each ticket is its own set of four rungs on the same ladder, and the receipt prints below.'}
           </p>
           <div className="flex items-center gap-2">
-            {nextStep === 'connect' && <Connect primary />}
+            {nextStep === 'connect' && <span className="jb-inline-connect"><Connect primary /></span>}
             {nextStep === 'price' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Price your ticket <span className="jb-btn__arrow">→</span></Link>}
             {nextStep === 'buy' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Sign and buy <span className="jb-btn__arrow">→</span></Link>}
             {nextStep === 'receipt' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Buy another ticket <span className="jb-btn__arrow">→</span></Link>}

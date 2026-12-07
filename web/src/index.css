@@ -393,3 +393,6 @@ button { font: inherit; color: inherit; }
 
 /* Long addresses must wrap, not widen the page (proof page at 390). */
 .jb-mono, .jb-row__val, .jb-tiny { overflow-wrap: anywhere; }
+
+/* The header already carries the wallet on mobile; one connect control per screen. */
+@media (max-width: 900px) { .jb-inline-connect { display: none; } }
