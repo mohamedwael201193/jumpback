@@ -50,7 +50,10 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
         vertLines: { color: 'rgba(21,19,13,0.055)' },
         horzLines: { color: 'rgba(21,19,13,0.055)' },
       },
-      rightPriceScale: { borderColor: 'rgba(21,19,13,0.12)', scaleMargins: { top: 0.16, bottom: 0.12 } },
+      // The axis sits on the left so the strike chips, which live on the right
+      // edge of the plot, never sit on top of the tick labels.
+      rightPriceScale: { visible: false, scaleMargins: { top: 0.16, bottom: 0.12 } },
+      leftPriceScale: { visible: true, borderColor: 'rgba(21,19,13,0.12)', scaleMargins: { top: 0.16, bottom: 0.12 } },
       timeScale: { borderColor: 'rgba(21,19,13,0.12)', timeVisible: true, secondsVisible: true, rightOffset: 4 },
       crosshair: {
         mode: 1,

@@ -135,7 +135,8 @@ export default function Overview() {
           <p className="jb-tiny" style={{ marginTop: 8 }}>
             Every point is a real Pyth print pulled from the on-chain feed. The line starts when you arrive because the
             feed keeps no history; nothing here is backfilled or smoothed. The dashed lines are the four strikes, fixed
-            when the ladder opened at {usd(FRIDAY.baseSolUsd, 4)}.
+            when the ladder opened at {usd(FRIDAY.baseSolUsd, 4)}. The far three quote alike because only the near rung
+            has traded since the markets were created at parity.
           </p>
         </section>
 
@@ -165,25 +166,19 @@ export default function Overview() {
                   </div>
                 ))}
               </div>
-              <div className="jb-tiny" style={{ marginTop: 8 }}>
-                The +6%, +9% and +12% rungs quote alike because all four markets were created at the pm-AMM's default
-                parity price and only the near rung has been traded since. They are four separate markets that happen to
-                be in the same state, not one market read four times.
-              </div>
-              <div className="jb-tiny" style={{ marginTop: 6 }}>
-                Check any row by hand: the YES you receive is what $1.00 filled at, and each one pays a dollar, so{' '}
-                {(q.payoutPerRungUsd[0] ?? 0).toFixed(2)} YES pays {usd(q.payoutPerRungUsd[0] ?? 0)}. Spot is the
-                pool&apos;s last price; the average is what this order actually filled at, price impact included.
-              </div>
-              <div className="jb-tiny" style={{ marginTop: 6 }}>
-                Each rung pays on its own: a rung that finishes above its strike pays its full $1.00 per YES whether or
-                not the others do. The maximum below is the best case, not the only one.
-              </div>
+              <details className="jb-tiny" style={{ marginTop: 8 }}>
+                <summary style={{ cursor: 'pointer' }}>How to check a row by hand</summary>
+                <p style={{ marginTop: 6, maxWidth: 520 }}>
+                  The YES you receive is what $1.00 filled at, and each one pays a dollar, so{' '}
+                  {(q.payoutPerRungUsd[0] ?? 0).toFixed(2)} YES pays {usd(q.payoutPerRungUsd[0] ?? 0)}. Spot is the
+                  pool&apos;s last price; the average is what this order actually filled at.
+                </p>
+              </details>
               <div className="jb-receipt__sep" />
               <div className="jb-receipt__line"><span>Ticket, all four rungs, as quoted</span><b>{usd(q.totalGrossUsd)}</b></div>
               <div className="jb-receipt__line"><span>pm-AMM fee, inside that</span><span>{usd(q.totalFeeUsd)}</span></div>
               <div className="jb-receipt__line"><span>Most you can lose, the on-chain cap</span><b>{usd(q.maxPayUsd)}</b></div>
-              <div className="jb-receipt__line"><span>Pays if all four rungs land</span><b>{usd(q.maxPayoutUsd)}</b></div>
+              <div className="jb-receipt__line"><span>Pays if all four land, each on its own</span><b>{usd(q.maxPayoutUsd)}</b></div>
               <div className="flex items-center justify-between" style={{ marginTop: 12 }}>
                 <span className="jb-tiny">read at slot {q.rungs.length ? quote?.slot : '—'}</span>
                 <Link className="jb-btn jb-btn--sm jb-btn--ghost" to="/app/ticket">Open the ticket</Link>
