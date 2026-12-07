@@ -165,7 +165,17 @@ footer .hr{position:static;width:1312px;margin:0}
 html.shot *,html.shot *::before,html.shot *::after{animation:none!important;transition:none!important}
 html.shot .plate,html.shot .panel,html.shot .fact,html.shot .cta,html.shot .sub,html.shot .below-plate,html.shot .set-plate{opacity:1!important;transform:none!important}
 html.shot h1 span i{transform:none!important}
-</style></head>
+</style>.pguard{margin-top:9px;padding-top:8px;border-top:1px solid var(--hair);font-family:'JetBrains Mono',monospace;font-size:11.5px;line-height:1.5;color:var(--ink)}
+.btn.is-off{opacity:.4;cursor:not-allowed}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Jumpback">
+<meta property="og:title" content="Jumpback — four strikes, one $4.00 ticket">
+<meta property="og:description" content="A weekly ticket on SOL: four strikes on the Friday 20:00 UTC ladder, priced live from four pm-AMM markets. Devnet only, no real funds.">
+<meta property="og:image" content="/landing/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <pattern id="h1" width="5.00" height="5.00" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5.00" stroke="#1F3A93" stroke-width="0.75" opacity="0.5"/></pattern>
@@ -189,8 +199,8 @@ html.shot h1 span i{transform:none!important}
 
   <nav>
     <span class="brandwrap"><svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.2" y="1.2" width="21.6" height="21.6" fill="none" stroke="#1F3A93" stroke-width="1.8"/><rect x="5" y="7" width="14" height="3" fill="#1F3A93"/><rect x="5" y="12" width="14" height="1.4" fill="#1F3A93" opacity=".55"/><rect x="5" y="16" width="14" height="1.4" fill="#1F3A93" opacity=".55"/></svg><span class="brand">Jumpback</span></span>
-    <div class="navlinks"><a href="#ladder">The print</a><a href="/app/proof">Print record</a></div>
-    <div class="navright"><span class="stamp">Devnet</span><a class="btn solid navbtn" href="#ticket">Connect wallet</a></div>
+    <div class="navlinks"><a href="#ladder">The print</a><a href="/app/proof" target="_top">Print record</a></div>
+    <div class="navright"><span class="stamp">Devnet</span><a class="btn solid navbtn" href="#ticket" target="_top">Connect wallet</a></div>
   </nav>
   <hr class="hr" style="top:62px">
 
@@ -219,7 +229,7 @@ html.shot h1 span i{transform:none!important}
       <div class="pnote">The ticket will not spend past the cap.</div>
       <div class="pstack"><span>Prints</span><b>Fri 11 Dec, 20:00 UTC</b></div>
       <div class="perf"></div>
-      <a class="btn solid" href="/app">Buy a ticket<span class="m">$4.00</span></a>
+      <a class="btn solid" href="/app" target="_top">Buy a ticket<span class="m">$4.00</span></a>
     </div>
   </div>
 
@@ -274,5 +284,17 @@ html.shot h1 span i{transform:none!important}
   </div>
 </footer>
 
-<script>if(location.search.indexOf('shot')>-1)document.documentElement.className='shot';</script>
+<script>
+(function(){
+  if(location.search.indexOf('shot')>-1)document.documentElement.className='shot';
+  var narrow=innerWidth<900, phone=/hero-390/.test(location.pathname);
+  if(narrow&&!phone){location.replace('/landing/hero-390.html'+location.search);return;}
+  if(!narrow&&phone){location.replace('/landing/hero-1440.html'+location.search);return;}
+  var base=1440;
+  function fit(){document.documentElement.style.zoom=String(Math.min(1,innerWidth/base));}
+  fit();addEventListener('resize',fit);
+})();
+</script>
+<script src="/landing/live.js" defer></script>
+
 </body></html>

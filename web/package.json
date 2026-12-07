@@ -6,7 +6,7 @@
   "description": "Jumpback app. Devnet only. Every number is a live chain or API read.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "build": "tsc -p tsconfig.json --noEmit && vite build && node scripts/landing-root.mjs",
     "preview": "vite preview",
     "test": "vitest run"
   },

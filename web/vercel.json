@@ -1,7 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/rpc", "destination": "https://api.devnet.solana.com" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/rpc",
+      "destination": "https://api.devnet.solana.com"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/app.html"
+    }
   ]
 }
