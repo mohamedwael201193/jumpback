@@ -299,8 +299,8 @@ html.shot #ledger{opacity:1!important;transform:none!important}
 }
 
 /* ================= phone: 390 ================= */
-@media (max-width:899px){
-  /* this document is served for every width below 900, so the sheet is a column rather than a
+@media (max-width:1199px){
+  /* this document is served for every width below 1200, so the sheet is a column rather than a
      390 sheet pinned to the left: full width up to --pmax, centred, and type on a clamp ramp that
      equals the 390 values exactly at 390 and stops at the ceiling */
   body{width:100%;max-width:var(--pmax);margin:0 auto}
@@ -853,7 +853,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   // the layout viewport reports wide for a moment before the meta viewport settles, and the
   // change event is what closes that gap. Each document keeps its own file.
   var phoneFile=/hero-390/.test(location.pathname);
-  var mq=matchMedia('(max-width:899px)');
+  var mq=matchMedia('(max-width:1199px)');
   function sync(){
     if(mq.matches&&!phoneFile)location.replace('/landing/hero-390.html'+location.search);
     else if(!mq.matches&&phoneFile)location.replace('/landing/hero-1440.html'+location.search);
