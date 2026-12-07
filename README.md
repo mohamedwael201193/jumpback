@@ -2,6 +2,10 @@
 
 **Devnet only. No mainnet transaction has ever been sent, and none will be from this repo.**
 
+**Live on devnet: [jumpback-rho.vercel.app](https://jumpback-rho.vercel.app)** · API: [jumpback-api.onrender.com/health](https://jumpback-api.onrender.com/health)
+
+Open the app, connect a devnet wallet (Phantom or any injected wallet, network set to Devnet), and buy the ticket: the buy control, then confirm in the wallet. Nothing to install, no account, no sign-up, and no API key to read the proofs. Every figure on the page is read live from devnet RPC and stamped with the time it was read, and the buy control stays disabled until the quote and the on-chain cost cap agree.
+
 > Your pay lands Friday but SOL can jump before then. A four-rung ticket on the Friday ladder costs $4.00, with the pm-AMM's $0.08 fee inside that, and the program will never charge more than the $4.05 on-chain cap. Each YES pays $1.00 if its strike clears at Friday 20:00 UTC, and a rung pays whether or not the others do. What each rung pays moves with the pools, so the app prints it live and stamps the slot it read it at.
 
 > Planning to sell some SOL into a pump anyway? Get paid now for the jump you'd sell into.
@@ -185,18 +189,26 @@ From `docs/BUILD-PLAN-PAYDAY-TICKET.md` §9. Checked means proven live on devnet
 
 ```
 jumpback/
-├── README.md                 # this file — the product, the proof, the limits
+├── README.md                 # this file: the product, the proof, the limits
 ├── program/                  # the resolver program (Rust, SBPF v3, devnet only)
 │   ├── Cargo.toml
 │   ├── Cargo.lock
 │   └── src/lib.rs            # create_ladder / create_round / record_print / resolve
-├── frontend/                 # the web app — NOT BUILT YET (placeholder README only)
-├── api/                      # keeper services — NOT BUILT YET (placeholder README only)
+├── web/                      # the app and the landing page (Vite + TypeScript), deployed
+│   ├── src/chain/            # pm-AMM quote, swap and ticket builders, RPC reads
+│   ├── src/landing/          # the landing page's live writer
+│   └── scripts/              # build steps, including the landing hook checker
+├── api/                      # the API (Express), deployed: receipts index, ladder state, /verify
+│   ├── src/                  # server, RPC reads, account decoders, seed
+│   └── scripts/verify-chain.mjs   # the keyless verifier below
+├── keeper/                   # settlement keeper: specification and runbook, not deployed
+├── frontend/                 # earlier prototype of the app, superseded by web/
+├── design/                   # design documents and the prototype sandbox
 └── docs/
     ├── BUILD-PLAN-PAYDAY-TICKET.md   # the full product spec and build order
     ├── TICKET-EVIDENCE.md            # every devnet transaction, re-fetched
     ├── AUDIT-WEEKBACK-PAYDAY.md      # strict audit of the earlier designs
-    └── FACTS.md                      # hackathon facts (competitor analysis removed)
+    └── FACTS.md                      # hackathon facts
 ```
 
 ## Build and test
