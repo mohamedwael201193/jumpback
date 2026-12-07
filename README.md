@@ -2,7 +2,7 @@
 
 **Devnet only. No mainnet transaction has ever been sent, and none will be from this repo.**
 
-> Your pay lands Friday but SOL can jump before then: a four-rung ticket on the Friday ladder costs $4.00 at today's quote (1 mUSDC per rung) and pays $1.00 per YES that lands, up to $5.54 if all four rungs finish above their strikes — no form, no claim, the price itself is the proof — and $4.00 is the most you can lose.
+> Your pay lands Friday but SOL can jump before then. A four-rung ticket on the Friday ladder costs $4.00, with the pm-AMM's $0.08 fee inside that, and the program will never charge more than the $4.05 on-chain cap. Each YES pays $1.00 if its strike clears at Friday 20:00 UTC, and a rung pays whether or not the others do. What each rung pays moves with the pools, so the app prints it live and stamps the slot it read it at.
 
 > Planning to sell some SOL into a pump anyway? Get paid now for the jump you'd sell into.
 
