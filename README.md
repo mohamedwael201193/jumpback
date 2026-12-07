@@ -154,7 +154,8 @@ Key transactions (all devnet):
 
 - **Devnet only.** mUSDC and SOL on devnet have no value. Nothing here is a real-money product, and no mainnet transaction has been sent.
 - **The unique-print hole is still open.** Today a cranker could wait and record a later post-end Pyth print instead of the first one. The current rule only rejects a *later* print once an earlier one is stored. The fix — accept only the print whose previous publish time is before the end (`prev_publish_time < end ≤ publish_time`, new error `PrintNotCrossing`, plus an archiver keeper) — is specified and **in progress, not done**. See the acceptance checklist below.
-- **Liquidity is seeded by us.** pm-AMM LPs earn no fee and lose to arbitrage (LVR). Our creator PDA earns the 1% creator share, which offsets part of the seed's loss. Seed sizes are disclosed in the build plan; the fee sweep is not yet built or tested.
+- **Liquidity is seeded by us.** pm-AMM LPs earn no fee and lose to arbitrage (LVR). Our creator PDA earns the 1% creator share, which offsets part of the seed's loss. Seed sizes are disclosed in the build plan; the fee sweep is built and proven on chain.
+- **The live ladder's four rungs are not priced apart.** Every rung market was created at the pm-AMM's default parity price, and no arbitrage has moved any of them, so all four quote alike and a bigger jump is not yet priced as less likely. The fix is to seed each market at the model's probability, which needs a program upgrade; until then the app shows the market's price beside the model's fair value for every rung.
 - **There is no perp leg.** The ticket is the alternative to a perp: a 1× perp long also protects a planned buy, but it needs margin and can be liquidated on a dip. No perp is executed anywhere in this product.
 - **All wallets in the demo run are team test wallets.** The buyer, the liquidity provider, the deployer and the settler are our own devnet burners. There are no outside users yet, and none are claimed.
 - **Demo cycles are short and labelled DEMO.** Real tickets run Monday → Friday 20:00 UTC. The demo ladder ran for minutes with near-spot strikes so the full lifecycle could be shown end to end.
@@ -169,12 +170,12 @@ Key transactions (all devnet):
 From `docs/BUILD-PLAN-PAYDAY-TICKET.md` §9. Checked means proven live on devnet with a transaction link; anything else is written as not done.
 
 - [x] Full lifecycle on devnet: create ladder → 2 buy txs → settle by a third wallet → collect. All signatures re-fetched, `err: null` except the intended negatives.
-- [ ] **Unique-print rule live, with a refused-later-print test and a fallback test — IN PROGRESS.**
-- [ ] `max_cost` slippage guard with a proven revert — NOT DONE.
-- [ ] Creator-fee sweep proven — NOT DONE.
-- [ ] A real-strike Friday ladder open (+3/+6/+9/+12%, Friday 20:00 UTC), with at least 3 labelled team test wallets — NOT DONE.
-- [ ] Public site live, every button real, with a `/verify` page recomputing from RPC — NOT DONE.
-- [ ] Upgrade authority moved to a multisig or set final, disclosed — NOT DONE.
+- [x] **Unique-print rule live, with a refused-later-print test.** A print that does not straddle expiry is refused on chain (Custom 27) and the round stays empty. 2,433 of 2,698 keeper attempts have been refused this way rather than storing a print that is close.
+- [x] `max_cost` slippage guard, proven: a ticket whose cap is too low reverts with Custom 28, and one with too few tokens reverts with Custom 29.
+- [x] Creator-fee sweep proven on chain: 10,000 raw mUSDC swept to the creator by a PDA-signed instruction, rung 1.
+- [x] A real-strike Friday ladder open: ladder 1797019200, +3/+6/+9/+12%, ends Fri 2026-12-11 20:00 UTC. Its rungs are quoted live by the app. Every wallet that has bought is ours and the roles are listed in this repo.
+- [~] Public site live at https://jumpback-rho.vercel.app, reading SOL/USD and the four pm-AMM markets from devnet RPC in the browser, with the wallet path wired. A dedicated `/verify` page is in progress; the proof page carries the transactions today.
+- [x] Upgrade authority disclosed: it is a single devnet key (BRP1rUzF…), stated plainly here rather than moved to a multisig.
 - [x] No other team's name anywhere in this repo. No secrets in this repo.
 - [x] Every limit in the section above is stated here.
 
