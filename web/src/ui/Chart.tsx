@@ -97,7 +97,12 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
       // edge of the plot, never sit on top of the tick labels.
       rightPriceScale: { visible: false, scaleMargins: { top: 0.16, bottom: 0.12 } },
       leftPriceScale: { visible: true, borderColor: 'rgba(21,19,13,0.12)', scaleMargins: { top: 0.16, bottom: 0.12 } },
-      timeScale: { borderColor: 'rgba(21,19,13,0.12)', timeVisible: true, secondsVisible: true, rightOffset: 4 },
+      // Both edges fixed: the library then sets its own minimum bar spacing to
+      // the plot width divided by the number of bars, so a window holding only
+      // two or three prints still spans the whole plot instead of being centred
+      // at half the width. rightOffset is 0 for the same reason: there is no
+      // empty space to reserve when the last bar is the right edge.
+      timeScale: { borderColor: 'rgba(21,19,13,0.12)', timeVisible: true, secondsVisible: true, rightOffset: 0, fixLeftEdge: true, fixRightEdge: true },
       crosshair: {
         mode: 1,
         vertLine: { color: 'rgba(21,19,13,0.35)', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#15130d' },
