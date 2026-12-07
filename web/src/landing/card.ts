@@ -93,6 +93,9 @@ export function blank() {
     el.querySelectorAll('.prow .v').forEach((v) => { (v as HTMLElement).textContent = '—'; });
     const stamp = el.querySelector('.pquote');
     if (stamp) stamp.textContent = 'Reading the four markets…';
+    // The empty state is an attribute the page can be read from, not just a look: it goes back
+    // on when the read fails and comes off when one lands, so nothing can claim unread values.
+    el.setAttribute('data-blank', '1');
   }
   guard(el, null);
 }
@@ -164,6 +167,7 @@ export function apply(input: HookInput, at: string) {
     const stamp = el.querySelector('.pquote');
     const t = hhmm(at);
     if (stamp && t) stamp.textContent = `Quoted ${t}`;
+    el.removeAttribute('data-blank');
     const sum = input.payoutsUsd.reduce((a, b) => a + b, 0);
     guard(el, sum < TICKET_USD - 0.005);
   }
