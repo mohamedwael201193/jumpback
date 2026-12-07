@@ -139,6 +139,33 @@ export default function TicketRoute() {
     return balances.usdc >= BUY_RAW_PER_RUNG * 4 && balances.sol >= 0.005;
   }, [balances]);
 
+  // What the ticket is worth at the live quotes. Each leg pays $1.00 if its strike clears, so the
+  // four legs are worth their YES prices times the tokens bought per rung - not the price paid.
+  // The ticket costs a fixed $4.00 (four rungs at $1.00, cap $4.05). When the legs are worth less
+  // than the ticket, buying it is a loss before the print, and the purchase is refused.
+  const worth = useMemo(() => {
+    if (!q) return null;
+    const w = q.rungs.reduce((a, r) => a + r.priceYes * r.yesOut, 0);
+    return Number.isFinite(w) ? Math.round(w * 100) / 100 : null;
+  }, [q]);
+  const repayable = !q || worth === null ? null : worth >= q.totalGrossUsd - 0.005;
+
+  // A resumed purchase only needs the swaps that did not land, so the funds guard is measured
+  // against what is left to send rather than the whole ticket.
+  const resumeNeedRaw = useMemo(() => {
+    if (!landed) return BUY_RAW_PER_RUNG * 4;
+    if (landed.next === 'ticket' || landed.next === 'done') return 0;
+    return BUY_RAW_PER_RUNG * Math.max(0, 4 - landed.swaps);
+  }, [landed]);
+  const canFinish = balances.usdc === null || balances.sol === null
+    ? null
+    : balances.usdc >= resumeNeedRaw && balances.sol >= 0.005;
+  const shortUsdc = Math.max(0, resumeNeedRaw - (balances.usdc ?? 0)) / 1e6;
+  const shortSol = Math.max(0, 0.005 - (balances.sol ?? 0));
+  const printAt = new Date(FRIDAY.endTs * 1000);
+  const printLabel = `${printAt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${String(printAt.getUTCHours()).padStart(2, '0')}:${String(printAt.getUTCMinutes()).padStart(2, '0')} UTC`;
+  const quotedAt = q ? `${new Date(q.fetchedAt).toISOString().slice(11, 16)} UTC` : null;
+
   const setLine = (i: number, patch: Partial<Line>) =>
     setLines((prev) => prev.map((l, k) => (k === i ? { ...l, ...patch } : l)));
 
@@ -146,6 +173,21 @@ export default function TicketRoute() {
 
   async function run(startStep: Step) {
     if (!publicKey) return;
+    // Value before mechanics, and before the wallet is asked for anything: a ticket whose four
+    // legs are worth less than it costs cannot repay itself, so nothing is sent and no prompt
+    // appears. This runs whatever the resume index, the same way the cap check below does.
+    if (repayable === false) {
+      setError({ s: `Nothing was sent. At this quote the four legs are worth ${usd(worth ?? 0)} and the ticket costs ${usd(q?.totalGrossUsd ?? 4)}: four clears would not repay the ticket, so it is refused.` });
+      return;
+    }
+    if (canFinish === false) {
+      const missing = [
+        shortUsdc > 0 ? `${usd(shortUsdc)} more devnet mUSDC` : null,
+        shortSol > 0 ? `${shortSol.toFixed(4)} more SOL for fees` : null,
+      ].filter(Boolean).join(' and ');
+      setError({ s: `Nothing was sent and nothing was spent. This wallet cannot send the next step: it needs ${missing}. Send devnet mUSDC to this address and reload; what already landed stays in the wallet.` });
+      return;
+    }
     // The cap is checked before the first prompt, never after a swap: a purchase that spends
     // its four dollars and only then cannot write the ticket leaves the buyer holding YES with
     // no ticket pointing at it. This costs nothing when it fires.
@@ -338,11 +380,20 @@ export default function TicketRoute() {
           <div className="flex gap-2" style={{ marginTop: 12, flexWrap: 'wrap' }}>
             <button
               className="jb-btn jb-btn--primary"
-              disabled={busy || !landed || landed.next === 'done'}
+              disabled={busy || !landed || landed.next === 'done' || canFinish === false}
               onClick={() => { if (landed && landed.next !== 'done') void run(landed.next); }}
             >
               {busy ? 'Sending…' : landed?.next === 'ticket' ? 'Finish the ticket' : 'Finish the purchase'}
             </button>
+            {canFinish === false && (
+              <p className="jb-tiny jb-bad" style={{ flexBasis: '100%', marginTop: 6 }}>
+                This wallet cannot send the next step yet: it needs
+                {shortUsdc > 0 ? ` ${usd(shortUsdc)} more devnet mUSDC` : ''}
+                {shortUsdc > 0 && shortSol > 0 ? ' and' : ''}
+                {shortSol > 0 ? ` ${shortSol.toFixed(4)} more SOL for fees` : ''}.
+                Nothing was sent and nothing was spent. Send devnet mUSDC to this address and reload; what already landed stays in the wallet.
+              </p>
+            )}
             {!landed && !checking && (
               <button className="jb-btn jb-btn--ghost" disabled={busy} onClick={() => void refresh()}>
                 Check the chain again
@@ -438,6 +489,14 @@ export default function TicketRoute() {
               <span className="jb-row__val">{q ? usd(q.totalFeeUsd) : '—'}</span>
             </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
+              <span className="jb-row__key">Four legs worth, at the live quotes</span>
+              <span className="jb-row__val">{q && worth !== null ? usd(worth) : '—'}</span>
+            </div>
+            <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
+              <span className="jb-row__key">Most this ticket can pay</span>
+              <span className="jb-row__val">{q ? usd(q.maxPayoutUsd) : '—'}</span>
+            </div>
+            <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
               <span className="jb-row__key">Most you can lose (the on-chain cap)</span>
               <span className="jb-row__val">{q ? usd(q.maxPayUsd) : '—'}</span>
             </div>
@@ -464,11 +523,18 @@ export default function TicketRoute() {
             ) : (
               <button
                 className="jb-btn jb-btn--primary jb-btn--block"
-                disabled={!q || busy || rebalancing || enough === false}
+                disabled={!q || busy || rebalancing || enough === false || repayable === false}
                 onClick={() => setOpen(true)}
               >
                 {busy ? 'Sending…' : 'Review and sign'}
               </button>
+            )}
+            {repayable === false && (
+              <p className="jb-tiny jb-bad" style={{ marginTop: 8 }}>
+                At this quote the four legs are worth {usd(worth ?? 0)} and the ticket costs {usd(q?.totalGrossUsd ?? 4)}.
+                Four clears would not repay the ticket, so the purchase is refused. Nothing is sent and nothing is spent;
+                this clears by itself when the ladder quotes a ticket that can repay itself.
+              </p>
             )}
             {enough === false && (
               <p className="jb-tiny jb-bad" style={{ marginTop: 8 }}>
@@ -563,16 +629,35 @@ export default function TicketRoute() {
               </div>
             </div>
             <div className="jb-rows">
-              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Ladder</span><span className="jb-row__val">{FRIDAY.ladderId}</span></div>
+              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Ladder <span className="jb-tiny">#{FRIDAY.ladderId}</span></span><span className="jb-row__val">{printLabel}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Rungs</span><span className="jb-row__val">+3 / +6 / +9 / +12%</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Ticket, quoted</span><span className="jb-row__val">{usd(q.totalGrossUsd)} mUSDC</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Fee included</span><span className="jb-row__val">{usd(q.totalFeeUsd)}</span></div>
+              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Four legs worth, at the live quotes</span><span className="jb-row__val">{worth !== null ? usd(worth) : '—'}</span></div>
+              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Most this ticket can pay</span><span className="jb-row__val">{usd(q.maxPayoutUsd)}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Most you can lose, the on-chain cap</span><span className="jb-row__val">{usd(q.maxPayUsd)}</span></div>
+              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Quoted at</span><span className="jb-row__val">{quotedAt ?? '—'}</span></div>
+              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Your mUSDC</span><span className="jb-row__val">{balances.usdc === null ? '—' : usd(balances.usdc / 1e6)}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Wallet</span><span className="jb-row__val">{publicKey?.toBase58().slice(0, 6)}…{publicKey?.toBase58().slice(-4)}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Program</span><span className="jb-row__val">{PROGRAM_ID.toBase58().slice(0, 6)}…</span></div>
             </div>
-            <details style={{ marginTop: 10 }}>
-              <summary className="jb-tiny" style={{ cursor: 'pointer' }}>The wallet will ask eight times, in this order</summary>
+            <p className="jb-tiny" style={{ marginTop: 8 }}>
+              Each YES pays $1.00 if its strike clears, and the ticket buys {q.rungs[0] ? q.rungs[0].yesOut.toFixed(4) : '—'} YES on each of
+              the four rungs, so the most it can pay is {usd(q.maxPayoutUsd)}. What the four legs are worth right now is
+              {' '}{worth !== null ? usd(worth) : '—'}, read from the four markets at {quotedAt ?? '—'}.
+            </p>
+            {repayable === false && (
+              <p className="jb-tiny jb-bad" style={{ marginTop: 6 }}>
+                Four legs worth {usd(worth ?? 0)} against a {usd(q.totalGrossUsd)} ticket: four clears would not repay it, so this
+                purchase is refused and nothing is sent. It clears by itself when the ladder quotes a ticket that can repay itself.
+              </p>
+            )}
+            <p className="jb-tiny" style={{ marginTop: 10 }}>
+              The wallet will ask eight times, in this order. The first three move no money; the four swaps each buy $1.00 of YES
+              with a 95% minimum out; the last prompt only writes the ticket.
+            </p>
+            <details style={{ marginTop: 6 }}>
+              <summary className="jb-tiny" style={{ cursor: 'pointer' }}>The eight prompts, one by one</summary>
               <ol className="jb-tiny" style={{ paddingLeft: 18, marginTop: 6, lineHeight: 1.7 }}>
                 <li>Token accounts, transaction 1 of 3. No money moves.</li>
                 <li>Token accounts, transaction 2 of 3. No money moves.</li>
@@ -586,7 +671,7 @@ export default function TicketRoute() {
               <p className="jb-tiny" style={{ marginTop: 6 }}>Eight prompts is the honest cost of one swap per transaction: a swap needs about three quarters of a transaction's compute budget, so two cannot share one. The first three prompts move no money. Each step is shown as it happens and a closed prompt never loses what already landed.</p>
             </details>
             <div className="flex gap-2" style={{ marginTop: 16 }}>
-              <button className="jb-btn jb-btn--primary" disabled={busy} onClick={() => void run('prep')}>
+              <button className="jb-btn jb-btn--primary" disabled={busy || repayable === false} onClick={() => void run('prep')}>
                 {busy ? 'Sending…' : 'Sign the purchase'}
               </button>
               <button className="jb-btn jb-btn--ghost" disabled={busy} onClick={() => setOpen(false)}>Not now</button>
