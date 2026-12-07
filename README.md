@@ -2,7 +2,7 @@
 
 **Devnet only. No mainnet transaction has ever been sent, and none will be from this repo.**
 
-> Your pay lands Friday but SOL can jump before then: a $2.40 ticket pays you $3 for every 3% it jumps, up to $12 — no form, no claim, the price itself is the proof — and $2.40 is the most you can lose.
+> Your pay lands Friday but SOL can jump before then: a four-rung ticket on the Friday ladder costs $4.00 at today's quote (1 mUSDC per rung) and pays $1.00 per YES that lands, up to $5.54 if all four rungs finish above their strikes — no form, no claim, the price itself is the proof — and $4.00 is the most you can lose.
 
 > Planning to sell some SOL into a pump anyway? Get paid now for the jump you'd sell into.
 
@@ -53,7 +53,7 @@ Monday                          Friday 20:00 UTC
 | +9% or more | $9 |
 | +12% or more | $12 (capped) |
 
-The $2.40 ticket price is a **worked example at one quote**, not a fixed price. The live price is quoted from the pm-AMM pools just before you sign — the model cost is about 2.4% of the planned buy at 60% volatility and about 2.9% at 75% volatility, plus the pm-AMM's 2% fee on the USDC leg (see `docs/BUILD-PLAN-PAYDAY-TICKET.md` §7). Never take $2.40 as a promise: the quote is what you pay.
+The ticket price is a **live quote with its read slot**, not a fixed price. The earlier $2.40 worked example is retired: it was computed for three YES per rung at a different quote, and the app now prints the quote it will actually charge. The live price is quoted from the pm-AMM pools just before you sign — the model cost is about 2.4% of the planned buy at 60% volatility and about 2.9% at 75% volatility, plus the pm-AMM's 2% fee on the USDC leg (see `docs/BUILD-PLAN-PAYDAY-TICKET.md` §7). Never take a quote as a promise past its read slot: the quote is what you pay.
 
 ### The two faces of the same ladder
 

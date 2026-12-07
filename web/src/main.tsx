@@ -1,6 +1,6 @@
 import { StrictMode, useMemo, type ReactNode } from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import './index.css';
@@ -12,6 +12,7 @@ import { clusterApiUrl } from '@solana/web3.js';
 import Shell from './ui/Shell';
 import Overview from './routes/Overview';
 import TicketRoute from './routes/Ticket';
+import Landing from './routes/Landing';
 import Activity from './routes/Activity';
 import Proof from './routes/Proof';
 import NotFound from './routes/NotFound';
@@ -46,7 +47,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <WalletProviders>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Navigate to="/app" replace />} />
+          <Route path="/" element={<Landing />} />
           <Route path="/app" element={<Shell />}>
             <Route index element={<Overview />} />
             <Route path="ticket" element={<TicketRoute />} />

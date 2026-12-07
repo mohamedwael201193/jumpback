@@ -64,7 +64,17 @@ export default function Overview() {
             <div className="jb-eyebrow">Your journey</div>
             <h1 className="jb-h2" id="journey-title">Your pay lands Friday. SOL may not wait.</h1>
           </div>
-          <span className="jb-chip jb-chip--stamp">LADDER {FRIDAY.ladderId}</span>
+          <span className="jb-chip">
+            Opened{' '}
+            {new Date(FRIDAY.basePub * 1000).toLocaleString('en-GB', {
+              weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC',
+            })}{' '}
+            ·{' '}
+            {new Date(FRIDAY.basePub * 1000).toLocaleTimeString('en-GB', {
+              hour: '2-digit', minute: '2-digit', timeZone: 'UTC',
+            })}{' '}
+            UTC
+          </span>
         </div>
         <Journey steps={steps} />
         <div className="flex flex-wrap items-center justify-between gap-3" style={{ borderTop: '1px solid var(--rule)', paddingTop: 12 }}>
@@ -126,6 +136,13 @@ export default function Overview() {
             feed keeps no history; nothing here is backfilled or smoothed. The dashed lines are the four strikes, fixed
             when the ladder opened at {usd(FRIDAY.baseSolUsd, 4)}.
           </p>
+          <p className="jb-tiny" style={{ marginTop: 4 }}>
+            Charts by{' '}
+            <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" style={{ color: 'var(--ink)', textDecoration: 'underline' }}>
+              TradingView Lightweight Charts
+            </a>
+            , Apache-2.0.
+          </p>
         </section>
 
         <section className="jb-card" aria-labelledby="quote-title">
@@ -143,7 +160,10 @@ export default function Overview() {
                   <div className="jb-row" key={r.rung} style={{ gridTemplateColumns: '1fr auto auto', gap: 8 }}>
                     <div>
                       <div className="jb-row__key">+{(r.offsetBps / 100).toFixed(0)}% · {usd(r.strikeUsd)}</div>
-                      <div className="jb-row__sub">spot {pct(r.priceYes)} · after the 2% fee and price impact</div>
+                      <div className="jb-row__sub">
+                        spot {pct(r.priceYes)} · you get {(q.payoutPerRungUsd[i] ?? 0).toFixed(2)} YES for {usd(1)} ·
+                        average {((q.payoutPerRungUsd[i] ?? 0) > 0 ? 100 / (q.payoutPerRungUsd[i] as number) : 0).toFixed(1)}c per YES
+                      </div>
                     </div>
                     <div className="jb-row__sub" style={{ textAlign: 'right' }}>pays</div>
                     <div className="jb-row__val jb-good">{usd(q.payoutPerRungUsd[i] ?? 0)}</div>

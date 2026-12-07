@@ -1,0 +1,72 @@
+{
+ "ladderId": 1796614395,
+ "rounds": [
+  {
+   "roundId": 17966143951,
+   "market": "2tRVaSBuE1qs2UpyiZjrQpDnGRW4bG3sVXw6hySbZGm1",
+   "offsetBps": -20,
+   "strikeRaw": 6114818591,
+   "state": 1,
+   "outcome": 1,
+   "printRaw": 6127398997,
+   "printPub": 1796614826,
+   "hasPrint": 1,
+   "resolvedAt": 1796614858,
+   "strikeUsd": 61.14818591,
+   "printUsd": 61.27398997,
+   "resolvedAtIso": "2026-12-07T03:40:58+00:00"
+  },
+  {
+   "roundId": 17966143954,
+   "market": "BscYyyb6hd2zK5VVkuWUYQf6BchLSGcmYY22BZn9Ng5f",
+   "offsetBps": 300,
+   "strikeRaw": 6310884919,
+   "state": 1,
+   "outcome": 2,
+   "printRaw": 6127398997,
+   "printPub": 1796614826,
+   "hasPrint": 1,
+   "resolvedAt": 1796614862,
+   "strikeUsd": 63.10884919,
+   "printUsd": 61.27398997,
+   "resolvedAtIso": "2026-12-07T03:41:02+00:00"
+  },
+  {
+   "roundId": 17966143953,
+   "market": "BdrUstRwkDS6gaSX9EgZRY2wmHcL3gRfv3ivDrNin2JH",
+   "offsetBps": 10,
+   "strikeRaw": 6133199809,
+   "state": 1,
+   "outcome": 2,
+   "printRaw": 6127398997,
+   "printPub": 1796614826,
+   "hasPrint": 1,
+   "resolvedAt": 1796614860,
+   "strikeUsd": 61.33199809,
+   "printUsd": 61.27398997,
+   "resolvedAtIso": "2026-12-07T03:41:00+00:00"
+  },
+  {
+   "roundId": 17966143952,
+   "market": "5sFXkUKZej568PBAvy3gkJibJykXqdkzfMQngDnUfkZJ",
+   "offsetBps": -10,
+   "strikeRaw": 6120945664,
+   "state": 1,
+   "outcome": 1,
+   "printRaw": 6127398997,
+   "printPub": 1796614826,
+   "hasPrint": 1,
+   "resolvedAt": 1796614859,
+   "strikeUsd": 61.20945664,
+   "printUsd": 61.27398997,
+   "resolvedAtIso": "2026-12-07T03:40:59+00:00"
+  }
+ ],
+ "ladderPda": "EhbFo44R7sNneFNsZRXPL2eot38WpWsV9pnJ4m4V1QYJ",
+ "endTs": 1796614815,
+ "baseSolRaw": 6127072737,
+ "expo": -8,
+ "creator": "HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ",
+ "baseSolUsd": 61.27072737,
+ "endIso": "2026-12-07T03:40:15+00:00"
+}

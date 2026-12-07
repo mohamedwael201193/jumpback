@@ -29,8 +29,12 @@
         font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 12px;
         color: #5c5545; letter-spacing: 0.06em; text-transform: uppercase;
       }
-      #first-paint .fp-h { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; margin: 10px 0 6px; }
-      #first-paint .fp-sub { font-size: 15px; color: #5c5545; margin: 0; }
+      #first-paint .fp-h {
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+        font-size: clamp(34px, 6vw, 72px); line-height: 0.92; letter-spacing: -0.02em;
+        font-weight: 700; margin: 14px 0 18px; max-width: 860px;
+      }
+      #first-paint .fp-sub { font-size: clamp(17px, 2vw, 21px); line-height: 1.45; color: #5c5545; margin: 0; max-width: 700px; }
       @media (max-width: 860px) {
         #first-paint { grid-template-columns: 1fr; }
         #first-paint .fp-rail { display: none; }
@@ -43,10 +47,10 @@
         <div class="fp-mark">JUMPBACK</div>
       </div>
       <div class="fp-main">
-        <div class="fp-card">
-          <div class="fp-line">Devnet · the ladder</div>
-          <div class="fp-h">Reading the live ladder</div>
-          <p class="fp-sub">One print from Pyth sets the strikes. Four pm-AMM markets price the ticket.</p>
+        <div class="fp-card" style="border:0;background:transparent;padding:0;max-width:none">
+          <div class="fp-line">WEEKLY · DEVNET</div>
+          <div class="fp-h">Your pay lands Friday.<br>SOL may not wait.</div>
+          <p class="fp-sub">A weekly ticket on SOL: four strikes on the Friday ladder, bought with the pay you are waiting for.</p>
         </div>
       </div>
     </div>
