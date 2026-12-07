@@ -369,3 +369,15 @@ button { font: inherit; color: inherit; }
   .jb-print-anim { animation: none; }
   .jb-stamp { animation: none; transform: rotate(-6deg); }
 }
+
+/* Landing header at narrow widths: the nav must never ride over the wordmark. */
+@media (max-width: 620px) {
+  .jb-landing-head { padding: 12px 14px !important; gap: 10px; }
+  .jb-landing-nav { gap: 8px !important; }
+  .jb-landing-nav__secondary { display: none; }
+}
+
+/* Fixed bottom nav must never eat the last line of content. */
+@media (max-width: 900px) {
+  .jb-main { padding-bottom: 118px; }
+}

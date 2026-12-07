@@ -102,6 +102,7 @@ export default function Landing() {
   return (
     <div style={{ background: 'var(--paper)', color: 'var(--ink)', minHeight: '100vh' }}>
       <header
+        className="jb-landing-head"
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           padding: '18px 26px', borderBottom: '1px solid rgba(21,19,13,0.12)',
@@ -112,8 +113,8 @@ export default function Landing() {
           <img src="/mark.svg" alt="" width={24} height={24} />
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, letterSpacing: '0.14em' }}>JUMPBACK</span>
         </Link>
-        <nav style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Link className="jb-btn jb-btn--sm jb-btn--ghost" to="/app/proof">Read the proof</Link>
+        <nav className="jb-landing-nav" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <Link className="jb-btn jb-btn--sm jb-btn--ghost jb-landing-nav__secondary" to="/app/proof">Read the proof</Link>
           <Link className="jb-btn jb-btn--sm jb-btn--primary" to="/app">Open the app</Link>
         </nav>
       </header>
