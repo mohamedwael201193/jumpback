@@ -54,6 +54,7 @@
   --rule-soft:rgba(22,17,11,.13);
   --field:#141009;        /* the press room, unlit */
   --m:72px;               /* the margin */
+  --pmax:600px;           /* the phone column's ceiling: the phone document is served up to 899 */
 }
 html,body{margin:0;background:var(--paper)}
 body{width:1440px;font-family:'Instrument Sans',system-ui,sans-serif;color:var(--ink);
@@ -299,8 +300,11 @@ html.shot #ledger{opacity:1!important;transform:none!important}
 
 /* ================= phone: 390 ================= */
 @media (max-width:899px){
-  body{width:390px}
-  .sheet{width:390px}
+  /* this document is served for every width below 900, so the sheet is a column rather than a
+     390 sheet pinned to the left: full width up to --pmax, centred, and type on a clamp ramp that
+     equals the 390 values exactly at 390 and stops at the ceiling */
+  body{width:100%;max-width:var(--pmax);margin:0 auto}
+  .sheet{width:100%;max-width:var(--pmax);margin:0 auto}
   nav{height:64px;padding:0 22px;gap:0}
   .brand{font-size:21px}
   .navlinks{display:none}
@@ -310,11 +314,11 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   .hero{height:auto;padding:0 22px 30px}
   .hero-strip{display:none}
   .hero-copy{position:static;width:auto;padding-top:26px}
-  h1{font-size:44px;margin-top:18px}
+  h1{font-size:clamp(44px,11.282vw,66px);margin-top:18px}
   .eyebrow{font-size:9.5px;letter-spacing:.09em;gap:8px}
   .eyebrow .dot{width:6px;height:6px}
-  .sub{width:auto;font-size:15.5px;margin-top:20px}
-  .sub b{font-size:13.5px}
+  .sub{width:auto;font-size:clamp(15.5px,3.974vw,19px);margin-top:20px}
+  .sub b{font-size:clamp(13.5px,3.462vw,16.5px)}
   .cta{flex-direction:column;align-items:stretch;gap:11px;margin-top:24px}
   .cta-note{max-width:none}
   .btn{justify-content:space-between;box-shadow:4px 4px 0 var(--ink)}
@@ -324,8 +328,8 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   .step h5{margin:0;font-size:13px}
   .step p{margin:2px 0 0;font-size:12px}
   .step h5,.step p{grid-column:2}
-  .hero-plate{position:relative;right:auto;top:auto;width:346px;height:390px;margin:26px 0 0 auto}
-  .hero-plate svg{width:346px;height:390px}
+  .hero-plate{position:relative;right:auto;top:auto;width:clamp(346px,88.72vw,520px);height:auto;aspect-ratio:346/390;margin:26px 0 0 auto}
+  .hero-plate svg{width:100%;height:auto;aspect-ratio:346/390}
   .hero{display:flex;flex-direction:column}
   .hero-copy{order:1}
   .panel{order:2;position:relative;right:auto;top:auto;width:100%;margin-top:24px;transform:rotate(-.8deg)}
@@ -333,30 +337,30 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   .hero-plate{order:3}
   .steps{order:4}
   .panel .in{padding:18px 16px 16px;box-shadow:8px 8px 0 var(--ink)}
-  .panel h4{font-size:21px}
+  .panel h4{font-size:clamp(21px,5.385vw,26px)}
   .ladder{padding:56px 22px 46px;margin-top:0}
-  h2{font-size:34px}
+  h2{font-size:clamp(34px,8.718vw,50px)}
   .ladder-head{grid-template-columns:1fr;gap:22px}
   .ladder h2{max-width:none}
   .ladder-fig{margin-top:20px}
-  .ladder .lead{font-size:15px;margin-top:18px}
+  .ladder .lead{font-size:clamp(15px,3.846vw,18.5px);margin-top:18px}
   .stair-wrap{margin-top:26px}
   .stair-wrap{margin-top:22px}
   .stair-wrap svg{width:346px;height:auto;aspect-ratio:1296/322}
   #hopmascot{display:none}
   .stair-list{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:16px}
   .stair-list div{border-top:1px solid rgba(244,237,223,.22);padding-top:8px}
-  .stair-list b{display:block;font-family:'JetBrains Mono',monospace;font-size:15px}
+  .stair-list b{display:block;font-family:'JetBrains Mono',monospace;font-size:clamp(15px,3.846vw,18px)}
   .stair-list span{display:block;font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.1em;color:rgba(244,237,223,.6);margin-top:3px}
   .stair-list i{font-style:normal}
   .depth{grid-template-columns:1fr;gap:10px;margin-top:30px;padding-top:22px}
-  .depth-body p{font-size:15.5px;line-height:1.55;margin-bottom:14px}
-  .depth-body b{font-size:13.5px}
+  .depth-body p{font-size:clamp(15.5px,3.974vw,19px);line-height:1.55;margin-bottom:14px}
+  .depth-body b{font-size:clamp(13.5px,3.462vw,16.5px)}
   .limits{grid-template-columns:1fr;gap:24px;margin-top:28px;padding-top:22px}
   .lim h3{font-size:15px}.lim p{font-size:13.5px}
   .settled{padding:56px 22px 50px}
   .set-in{grid-template-columns:1fr;gap:34px}
-  .set-copy .lead{font-size:15px;margin-top:18px}
+  .set-copy .lead{font-size:clamp(15px,3.846vw,18.5px);margin-top:18px}
   .stair-wrap svg{display:none}
   .pcap{display:none}
   .set-plate{margin-bottom:26px;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:10px}
@@ -367,7 +371,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   .num{padding:22px 14px 18px;border-bottom:1px solid var(--rule-soft)}
   .num:nth-child(odd){padding-left:0}
   .num:nth-child(2){border-right:0}
-  .num .n{font-size:42px}
+  .num .n{font-size:clamp(42px,10.769vw,56px)}
   .num .k{font-size:9.5px;letter-spacing:.1em;margin-top:8px}
   .foot-note{font-size:12.5px;margin-top:26px}
   footer{padding:0 22px 40px}
@@ -841,7 +845,12 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   [0,150,600,1500].forEach(function(t){setTimeout(sync,t);});
   if(mq.addEventListener)mq.addEventListener('change',sync);
   var base=390;
-  function fit(){document.documentElement.style.zoom=String(Math.min(1,(document.documentElement.clientWidth||innerWidth)/base));}
+  // The phone document is a fluid column and needs no shrink-to-fit. The desktop document is a
+  // fixed 1440 sheet, so it is scaled down when the window is narrower than that.
+  function fit(){
+    if(base<900){document.documentElement.style.zoom='1';return;}
+    document.documentElement.style.zoom=String(Math.min(1,(document.documentElement.clientWidth||innerWidth)/base));
+  }
   fit();addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,400);
 })();
 </script>
