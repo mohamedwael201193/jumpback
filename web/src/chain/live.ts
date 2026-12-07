@@ -1,7 +1,6 @@
 // Live data: recorded snapshot first, upgraded in place to LIVE on RPC success.
 // Devnet only. Read-only getAccountInfo. No keys, no signing.
 import snapshot from '../public/snapshot.json';
-import tractionRaw from '../public/pmamm-traction.json';
 
 export type Snap = typeof snapshot;
 export const SNAP: Snap = snapshot;
@@ -117,28 +116,16 @@ export const fmtUsd = (n: number, d = 2) =>
 export const fmtTime = (unix: number) =>
   new Date(unix * 1000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 
-// ------------------------------------------------------- pm-AMM live quoter
-// F-04 — the live quote for a planned buy, read from the pm-AMM pools.
-// BUILD-PLAN §5/§8: a ticket for a $100 planned buy holds 3 YES per rung
-// (each landed rung pays $3); the quote is the sum of the pm-AMM's quoted
-// cost for those tokens on each rung, read live from pool state just before
-// signing; "max you pay" is the slippage-guard number; worst case is the
-// ticket price. No key, no signing, devnet only — one read-only
-// getMultipleAccounts call, /rpc proxy first (key server-side only, same as
-// fetchLivePrice), public devnet RPC as fallback.
+// ------------------------------------------------- pm-AMM math, shared
+// The pm-AMM curve, decoded once and shared. src/friday.ts is the only
+// quoter: it spends a fixed $1.00 per rung and takes the YES the pool
+// returns. The token-plan quoter that used to live here - fix a YES count,
+// derive the cost - was the exact inverse of the chain and was deleted so
+// nobody reuses it: nothing imported it, and a plausible-looking function
+// with the wrong direction is a trap.
 //
-// CORRECTION to the brief: the 4 rung market ADDRESSES are not in
-// public/snapshot.json (it carries no market addresses) — they are in
-// public/pmamm-traction.json `ticketMarkets` (parsed from the create_round
-// txs). Addresses are read from that file, never hard-coded; no PRICE is
-// ever hard-coded. Verified live 2026-12-07 ~12:00 EET from the public
-// devnet RPC (keyless): all 4 markets exist, 443 bytes, owner = the pm-AMM
-// program, endTs 1796614815, resolved = 1, winning sides 1/1/2/2 — so the
-// recorded ladder has NO live quote (reserves zeroed on resolve, trading
-// closed, same as api/src/quote.js). The quoter therefore reports
-// NO_LIVE_MARKET for these markets and shows the recorded quote labelled
-// RECORDED — never a live-looking price. The live path below is real and
-// validated (see the math note) for any OPEN ladder.
+// What stays: decodeMarketAccount, priceFromReserves, estimateYesOutput and
+// SWAP_FEE_BPS, used by src/friday.ts and by the Pyth print above.
 //
 // MATH — faithful port of the YES branch of @pm-amm/sdk@0.2.0 math
 // (estimateSwapOutput / priceFromReserves / capitalPhi / phi, Apache-style
@@ -163,18 +150,8 @@ export const fmtTime = (unix: number) =>
 // (The IDL accounts for 429 bytes; deployed accounts are 443 — 14 trailing
 // bytes are unread and unused by the quote.)
 
-export const PLANNED_USD_DEFAULT = 100;
-/** YES tokens per rung per $100 planned (BUILD-PLAN §5: each landed rung pays $3). */
-export const TOKENS_PER_RUNG_PER_100 = 3;
 /** 2% on the USDC leg (pm-AMM program constant SWAP_FEE_BPS = 200). */
 export const SWAP_FEE_BPS = 200;
-
-const TRACTION = tractionRaw as unknown as { ticketMarkets: { rung: number; address: string }[] };
-
-/** The 4 rung market addresses, rung order, from the traction file. */
-export function marketAddresses(): string[] {
-  return [...TRACTION.ticketMarkets].sort((a, b) => a.rung - b.rung).map((m) => m.address);
-}
 
 function u128LE(b: Uint8Array, off: number): bigint {
   let v = 0n;
@@ -261,207 +238,4 @@ export function decodeMarketAccount(dataB64: string, address: string): MarketSta
     resolved: b[312] !== 0,
     winningSide: b[313],
   };
-}
-
-export interface RungQuote {
-  rung: number;
-  address: string;
-  offsetBps: number;
-  strikeUsd: number;
-  /** Marginal YES price (live) or average $/YES actually paid (recorded). */
-  priceYes: number;
-  /** YES tokens bought on this rung (human units). */
-  yesOut: number;
-  costNetUsd: number;
-  feeUsd: number;
-  costGrossUsd: number;
-  /** Live only: YES price after this buy; 0 impact on the recorded quote. */
-  priceAfter: number;
-  priceImpact: number;
-}
-
-export interface TicketQuote {
-  tag: 'LIVE' | 'RECORDED';
-  plannedUsd: number;
-  tokensPerRung: number;
-  /** ISO timestamp — live read time, or the snapshot capture time when RECORDED. */
-  fetchedAt: string;
-  slot: number | null;
-  rungs: RungQuote[];
-  totalNetUsd: number;
-  totalFeeUsd: number;
-  totalGrossUsd: number;
-  /** Max you pay = total gross (the slippage-guard number). */
-  maxPayUsd: number;
-  /** Worst case = the ticket price (lose the whole ticket, nothing more). */
-  worstCaseUsd: number;
-  /** Max payout = tokensPerRung × 4 rungs × $1 per winning token. */
-  maxPayoutUsd: number;
-}
-
-export type QuoteResult =
-  | { tag: 'LIVE'; quote: TicketQuote; fetchedAt: string; slot: number }
-  | { tag: 'NO_LIVE_MARKET'; quote: TicketQuote; fetchedAt: string; slot: number; reasons: string[] };
-
-function finishQuote(tag: 'LIVE' | 'RECORDED', plannedUsd: number, tokensPerRung: number, fetchedAt: string, slot: number | null, rungs: RungQuote[]): TicketQuote {
-  const totalNetUsd = rungs.reduce((a, r) => a + r.costNetUsd, 0);
-  const totalFeeUsd = rungs.reduce((a, r) => a + r.feeUsd, 0);
-  const totalGrossUsd = rungs.reduce((a, r) => a + r.costGrossUsd, 0);
-  return {
-    tag, plannedUsd, tokensPerRung, fetchedAt, slot, rungs,
-    totalNetUsd, totalFeeUsd, totalGrossUsd,
-    maxPayUsd: totalGrossUsd, worstCaseUsd: totalGrossUsd,
-    maxPayoutUsd: tokensPerRung * 4,
-  };
-}
-
-/**
- * The recorded quote for a planned buy, from the committed snapshot: each
- * rung's $0.98 net bought buyYesRaw YES, so the average $/YES is
- * 0.98 / (buyYesRaw / 1e6) and 3 YES cost 3× that. Gross = net / 0.98.
- * Every number traces to snapshot.json — nothing invented, nothing live.
- * H-28: buyYesRaw understates the YES actually received on-chain; the
- * recorded quote is labelled as computed from the recorded figure (the
- * verdict cards show the true per-YES prices from buyYesActualRaw).
- */
-export function recordedQuote(plannedUsd = PLANNED_USD_DEFAULT): TicketQuote {
-  const tokensPerRung = (TOKENS_PER_RUNG_PER_100 * plannedUsd) / 100;
-  const addresses = marketAddresses();
-  const feeFactor = 1 - SWAP_FEE_BPS / 10000;
-  const rungs: RungQuote[] = SNAP.rungs.map((r) => {
-    const buyYes = Number(r.buyYesRaw) / 1e6;
-    const priceYes = buyYes > 0 ? 0.98 / buyYes : 0;
-    const costNetUsd = tokensPerRung * priceYes;
-    const costGrossUsd = costNetUsd / feeFactor;
-    return {
-      rung: r.rung, address: addresses[r.rung - 1] ?? '', offsetBps: r.offsetBps,
-      strikeUsd: r.strikeUsd, priceYes, yesOut: tokensPerRung,
-      costNetUsd, feeUsd: costGrossUsd - costNetUsd, costGrossUsd,
-      priceAfter: priceYes, priceImpact: 0,
-    };
-  });
-  return finishQuote('RECORDED', plannedUsd, tokensPerRung, SNAP.capturedAt, null, rungs);
-}
-
-/**
- * Gross µUSDC in (fee included) that buys targetYesRaw YES on an open
- * market — bisection on the gross input, fee applied before the AMM math.
- * Null when the pool cannot yield the target below a $1,000 gross cap
- * (too shallow for the size — refused before signing, nothing spent).
- */
-function costForYesOutput(x: number, y: number, lEff: number, targetYesRaw: number): {
-  grossRaw: number; netRaw: number; priceAfter: number; priceImpact: number;
-} | null {
-  const feeFactor = 1 - SWAP_FEE_BPS / 10000;
-  const outAt = (grossRaw: number) =>
-    estimateYesOutput(x, y, lEff, Math.floor(grossRaw * feeFactor)).output;
-  let hi = Math.max(targetYesRaw * 2, 1);
-  while (outAt(hi) < targetYesRaw) {
-    if (hi >= 1_000_000_000) return null;
-    hi *= 2;
-  }
-  let lo = 0;
-  for (let i = 0; i < 40; i++) {
-    const mid = (lo + hi) / 2;
-    if (outAt(mid) < targetYesRaw) lo = mid;
-    else hi = mid;
-  }
-  const grossRaw = Math.ceil((lo + hi) / 2);
-  const netRaw = Math.floor(grossRaw * feeFactor);
-  const { priceAfter, priceImpact } = estimateYesOutput(x, y, lEff, netRaw);
-  return { grossRaw, netRaw, priceAfter, priceImpact };
-}
-
-type RungOutcome =
-  | { ok: true; quote: RungQuote }
-  | { ok: false; reason: string };
-
-function quoteOpenMarket(m: MarketState, rung: number, offsetBps: number, strikeUsd: number, tokensPerRung: number, now: number): RungOutcome {
-  if (m.resolved) {
-    const side = m.winningSide === 1 ? 'YES' : m.winningSide === 2 ? 'NO' : `${m.winningSide}`;
-    return { ok: false, reason: `Rung ${rung} market is resolved (${side} won) — trading is closed and the pm-AMM reserves are zeroed on resolve, so there is no live price to quote.` };
-  }
-  const remaining = m.endTs - now;
-  if (remaining <= 0) return { ok: false, reason: `Rung ${rung} market end_ts ${m.endTs} has passed (now ${now}) — trading is closed.` };
-  if (!(m.lZero > 0) || !Number.isFinite(m.lZero)) return { ok: false, reason: `Rung ${rung} market lZero is not positive — cannot compute L_eff.` };
-  const lEffNow = m.lZero * Math.sqrt(remaining);
-  const accrualRemaining = Math.max(m.endTs - m.lastAccrualTs, 0);
-  const lEffAccrual = m.lZero * Math.sqrt(accrualRemaining);
-  // Stored reserves are as of lastAccrualTs; rescale to now (the on-chain
-  // accrue step). Never scale UP and never divide by 0 — same guard as
-  // api/src/quote.js.
-  let scale = 1;
-  if (lEffAccrual > 0 && lEffNow <= lEffAccrual) scale = lEffNow / lEffAccrual;
-  const x = m.reserveYes * scale;
-  const y = m.reserveNo * scale;
-  if (!(x >= 0) || !(y >= 0) || !(lEffNow > 0)) return { ok: false, reason: `Rung ${rung} market reserves / L_eff are not usable for a quote.` };
-  const priceYes = priceFromReserves(x, y, lEffNow);
-  if (!Number.isFinite(priceYes) || priceYes <= 0 || priceYes >= 1) {
-    return { ok: false, reason: `Rung ${rung} implied YES price ${priceYes} is outside (0, 1) — reserves are not quotable.` };
-  }
-  const targetYesRaw = tokensPerRung * 1_000_000;
-  const cost = costForYesOutput(x, y, lEffNow, targetYesRaw);
-  if (!cost) return { ok: false, reason: `Rung ${rung} pool is too shallow for ${tokensPerRung} YES — the buy is refused before signing.` };
-  return {
-    ok: true,
-    quote: {
-      rung, address: m.address, offsetBps, strikeUsd, priceYes, yesOut: tokensPerRung,
-      costNetUsd: cost.netRaw / 1e6, feeUsd: (cost.grossRaw - cost.netRaw) / 1e6,
-      costGrossUsd: cost.grossRaw / 1e6, priceAfter: cost.priceAfter, priceImpact: cost.priceImpact,
-    },
-  };
-}
-
-/** Read the 4 rung markets live (one getMultipleAccounts call). Throws on RPC failure. */
-async function fetchQuotesFrom(url: string, signal: AbortSignal, plannedUsd: number): Promise<QuoteResult> {
-  const addresses = marketAddresses();
-  const r = await fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getMultipleAccounts', params: [addresses, { encoding: 'base64' }] }),
-    signal,
-  });
-  const j = await r.json();
-  if (j.error || !Array.isArray(j.result?.value)) throw new Error('RPC read failed');
-  const slot: number = typeof j.result?.context?.slot === 'number' ? j.result.context.slot : 0;
-  const fetchedAt = new Date().toISOString();
-  const now = Math.floor(Date.now() / 1000);
-  const tokensPerRung = (TOKENS_PER_RUNG_PER_100 * plannedUsd) / 100;
-  const rungs: RungQuote[] = [];
-  const reasons: string[] = [];
-  for (let i = 0; i < addresses.length; i++) {
-    const v = j.result.value[i] as { owner?: string; data?: [string, string] } | null;
-    const snap = SNAP.rungs[i];
-    if (!v || !v.data?.[0]) { reasons.push(`Rung ${i + 1} market not found on devnet RPC.`); continue; }
-    if (v.owner !== SNAP.pmAmm) { reasons.push(`Rung ${i + 1} market owner is not the pm-AMM program.`); continue; }
-    const m = decodeMarketAccount(v.data[0], addresses[i]);
-    if (!m) { reasons.push(`Rung ${i + 1} market account is too short to decode.`); continue; }
-    const out = quoteOpenMarket(m, snap.rung, snap.offsetBps, snap.strikeUsd, tokensPerRung, now);
-    if (out.ok) rungs.push(out.quote);
-    else reasons.push(out.reason);
-  }
-  if (reasons.length === 0 && rungs.length === addresses.length) {
-    return { tag: 'LIVE', quote: finishQuote('LIVE', plannedUsd, tokensPerRung, fetchedAt, slot, rungs), fetchedAt, slot };
-  }
-  // No live quote: show the recorded quote, labelled RECORDED, with the
-  // live-read reasons attached — never a stale price dressed as live.
-  return { tag: 'NO_LIVE_MARKET', quote: recordedQuote(plannedUsd), fetchedAt, slot, reasons };
-}
-
-/**
- * Live quote for a planned buy. /rpc proxy first (key server-side only),
- * public devnet RPC fallback — same pattern as fetchLivePrice. Throws when
- * both RPC paths fail; the caller then keeps the recorded quote.
- */
-export async function fetchMarketQuotes(signal: AbortSignal, plannedUsd = PLANNED_USD_DEFAULT): Promise<QuoteResult> {
-  const ctrl = new AbortController();
-  const t = window.setTimeout(() => ctrl.abort(), 8000);
-  try {
-    return await fetchQuotesFrom('/rpc', ctrl.signal, plannedUsd);
-  } catch (e) {
-    if (signal.aborted) throw e;
-    return await fetchQuotesFrom(RPC, signal, plannedUsd);
-  } finally {
-    window.clearTimeout(t);
-  }
 }
