@@ -378,6 +378,21 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   .foot-in{flex-direction:column;gap:18px;padding-top:20px}
   .flic{text-align:left;font-size:11.5px}
 }
+
+/* 320 and other very narrow phones: the header is a single row, so it has to
+   give up width in every part rather than push the row past the edge. The
+   wordmark, the devnet stamp and the connect button shrink; the button never
+   wraps to a second line. */
+@media (max-width:360px){
+  nav{gap:10px;padding:0 12px}
+  .brandwrap{gap:7px}
+  .mark{width:22px;height:20px}
+  .brand{font-size:19px}
+  .navlinks{display:none}
+  .navright{gap:7px}
+  .stamp{font-size:9px;letter-spacing:.12em;padding:4px 5px 3px;border-width:1.2px}
+  .navbtn{font-size:11.5px;padding:7px 9px;box-shadow:3px 3px 0 var(--ink);white-space:nowrap}
+}
 </style>
 </head>
 <body>
