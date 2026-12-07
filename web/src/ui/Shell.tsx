@@ -62,8 +62,7 @@ export default function Shell() {
             {n.label}
           </NavLink>
         ))}
-        <div className="jb-rail__label">Devnet only</div>
-        <span className="jb-chip jb-chip--stamp" style={{ marginLeft: 10, width: 'fit-content' }}>DEVNET</span>
+        <span className="jb-chip jb-chip--stamp" style={{ marginLeft: 10, marginTop: 6, width: 'fit-content' }}>DEVNET ONLY</span>
         <div className="jb-rail__label">Read the proof</div>
         <a className="jb-rail__item" href="https://github.com/mohamedwael201193/jumpback" target="_blank" rel="noreferrer">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
