@@ -7,12 +7,15 @@
 // devDependency only — it never ships to the browser.
 import { describe, expect, test } from 'vitest';
 import { Connection, Keypair, PublicKey } from '@solana/web3.js';
-// @anchor-lang/core is CommonJS: named ESM imports fail under vitest's
-// transform ("Named export 'BN' not found"). Default-import the module
-// and destructure — the documented CJS workaround.
-import AnchorPkg from '@anchor-lang/core';
-const { AnchorProvider, Wallet } = AnchorPkg;
-import { PmAmmClient } from '@pm-amm/sdk';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+// Load the SDK + Anchor through Node's CJS loader: the SDK ships both
+// builds, but its ESM build does a named `BN` import from CommonJS
+// @anchor-lang/core, which Vite's SSR transform cannot resolve
+// ("Named export 'BN' not found"). The CJS builds load natively via
+// require, where the interop works.
+const { PmAmmClient } = require('@pm-amm/sdk') as typeof import('@pm-amm/sdk');
+const { AnchorProvider, Wallet } = require('@anchor-lang/core') as typeof import('@anchor-lang/core');
 import {
   BUY_RAW_PER_RUNG, FRIDAY, buildSwapIx, buildTicketIx, ticketPda, u64le,
 } from './friday';
