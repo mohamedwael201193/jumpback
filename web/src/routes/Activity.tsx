@@ -32,7 +32,7 @@ export default function Activity() {
             ? 'Every row here is a real devnet account. This page reads the program when it loads, so it cannot show anything that is not on chain.'
             : census.source === 'unavailable'
               ? 'The devnet RPC did not answer, so this page cannot tell you what is on chain. It is not saying there is nothing: reload to try again.'
-              : 'Read from the program account itself when this page loaded. Every row is an account that exists on devnet, with a link to the explorer.'}
+              : 'Read from the program account itself when this page loaded. Every row is an account that exists on devnet, with a link to the explorer. These are fills, not quotes: the YES count is what the money bought at that moment, and the pool has moved since, so the live quote on the ticket page will not match an old fill.'}
         </p>
         {census?.source === 'live' && (
           <p className="jb-tiny" style={{ marginTop: 8 }}>

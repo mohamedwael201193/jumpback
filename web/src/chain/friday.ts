@@ -214,13 +214,18 @@ export async function fetchFridayQuote(signal: AbortSignal): Promise<FridayQuote
   }
   const totalGrossUsd = rungs.reduce((a, r) => a + r.costGrossUsd, 0);
   const totalFeeUsd = rungs.reduce((a, r) => a + r.feeUsd, 0);
-  const maxPayoutUsd = rungs.reduce((a, r) => a + r.yesOut, 0);
+  // One payout number, computed one way: each rung pays its YES count at $1.00
+  // each, rounded to cents once, and the ticket total is the sum of those cents.
+  // Every surface reads these two values, so a reader can multiply a row out by
+  // hand and reach the same number the receipt prints.
+  const payoutPerRung = rungs.map((r) => Math.round(r.yesOut * 100) / 100);
+  const maxPayoutUsd = Math.round(payoutPerRung.reduce((a, v) => a + v, 0) * 100) / 100;
   return {
     tag: 'LIVE',
     quote: {
       tag: 'LIVE', fetchedAt, slot, rungs, totalGrossUsd, totalFeeUsd,
       maxPayUsd: MAX_COST_RAW / 1e6, worstCaseUsd: totalGrossUsd,
-      maxPayoutUsd, payoutPerRungUsd: rungs.map((r) => r.yesOut),
+      maxPayoutUsd, payoutPerRungUsd: payoutPerRung,
     },
     fetchedAt, slot,
   };

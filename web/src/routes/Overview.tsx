@@ -155,8 +155,9 @@ export default function Overview() {
                     <div>
                       <div className="jb-row__key">+{(r.offsetBps / 100).toFixed(0)}% · {usd(r.strikeUsd)}</div>
                       <div className="jb-row__sub">
-                        spot {pct(r.priceYes)} · you receive {(q.payoutPerRungUsd[i] ?? 0).toFixed(2)} YES for {usd(1)} ·
-                        average {((q.payoutPerRungUsd[i] ?? 0) > 0 ? 100 / (q.payoutPerRungUsd[i] as number) : 0).toFixed(1)}c per YES
+                        spot {pct(r.priceYes)} · you receive {(q.payoutPerRungUsd[i] ?? 0).toFixed(2)} YES ·
+                        filled at {((q.payoutPerRungUsd[i] ?? 0) > 0 ? 100 / (q.payoutPerRungUsd[i] as number) : 0).toFixed(1)}c
+                        average for {usd(1)}
                       </div>
                     </div>
                     <div className="jb-row__sub" style={{ textAlign: 'right' }}>pays</div>
@@ -170,6 +171,11 @@ export default function Overview() {
                 one market read four times.
               </div>
               <div className="jb-tiny" style={{ marginTop: 6 }}>
+                Check any row by hand: the YES you receive is what $1.00 filled at, and each one pays a dollar, so
+                {(q.payoutPerRungUsd[0] ?? 0).toFixed(2)} YES pays {usd(q.payoutPerRungUsd[0] ?? 0)}. Spot is the
+                pool&apos;s last price; the average is what this order actually filled at, price impact included.
+              </div>
+              <div className="jb-tiny" style={{ marginTop: 6 }}>
                 Each rung pays on its own: a rung that finishes above its strike pays its full $1.00 per YES whether or
                 not the others do. The maximum below is the best case, not the only one.
               </div>
@@ -177,7 +183,7 @@ export default function Overview() {
               <div className="jb-receipt__line"><span>Ticket, all four rungs, as quoted</span><b>{usd(q.totalGrossUsd)}</b></div>
               <div className="jb-receipt__line"><span>pm-AMM fee, inside that</span><span>{usd(q.totalFeeUsd)}</span></div>
               <div className="jb-receipt__line"><span>Most you can lose, the on-chain cap</span><b>{usd(q.maxPayUsd)}</b></div>
-              <div className="jb-receipt__line"><span>Pays if all four rungs land</span><b>{usd(q.rungs.reduce((a, r) => a + Math.round(r.yesOut * 100) / 100, 0))}</b></div>
+              <div className="jb-receipt__line"><span>Pays if all four rungs land</span><b>{usd(q.maxPayoutUsd)}</b></div>
               <div className="flex items-center justify-between" style={{ marginTop: 12 }}>
                 <span className="jb-tiny">read at slot {q.rungs.length ? quote?.slot : '—'}</span>
                 <Link className="jb-btn jb-btn--sm jb-btn--ghost" to="/app/ticket">Open the ticket</Link>
