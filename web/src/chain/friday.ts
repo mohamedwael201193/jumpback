@@ -28,7 +28,6 @@
 // create_ticket tx (tokens_per_rung = actual YES balances, preUsdc read
 // before buy 1, max_cost 4,050,000). The in-buy-tx ticket append failed
 // (tx too large 1303 > 1232 bytes) — never attempted here.
-import { Buffer } from 'buffer';
 import {
   ComputeBudgetProgram, Connection, PublicKey, SystemProgram,
   TransactionInstruction,
@@ -102,6 +101,14 @@ export const ticketPda = (owner: PublicKey, ladderId: number, ticketId: number):
   PublicKey.findProgramAddressSync(
     [enc.encode('ticket'), owner.toBuffer(), u64le(ladderId), u64le(ticketId)], PROGRAM_ID,
   )[0];
+
+/**
+ * Instruction data without the Node Buffer global: the browser has none, and a
+ * polyfill is one more thing to keep alive. Uint8Array is what web3.js encodes
+ * anyway; this cast only satisfies its v1 Buffer type.
+ */
+const ixData = (bytes: Uint8Array): TransactionInstruction['data'] =>
+  bytes as unknown as TransactionInstruction['data'];
 
 export const ata = (mint: PublicKey, owner: PublicKey, offCurve = false): PublicKey =>
   getAssociatedTokenAddressSync(mint, owner, offCurve);
@@ -295,12 +302,12 @@ export function buildSwapIx(owner: PublicKey, rung: number, amountInRaw: number,
       { pubkey: ata(USDC_MINT, owner), isSigner: false, isWritable: true },
       { pubkey: ata(yesMint, owner), isSigner: false, isWritable: true },
       { pubkey: ata(noMint, owner), isSigner: false, isWritable: true },
-      { pubkey: ata(USDC_MINT, DAO), isSigner: false, isWritable: true },
+      { pubkey: ata(USDC_MINT, DAO, true), isSigner: false, isWritable: true },
       { pubkey: ata(USDC_MINT, auth, true), isSigner: false, isWritable: true },
       { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
     ],
     // web3.js v1 types the ix data as Buffer; concat() yields Uint8Array.
-    data: Buffer.from(data),
+    data: ixData(data),
   });
 }
 
@@ -319,7 +326,7 @@ export function buildPrepIx(owner: PublicKey): TransactionInstruction[] {
     ixs.push(createAssociatedTokenAccountIdempotentInstruction(owner, ata(noMint, owner), owner, noMint));
     ixs.push(createAssociatedTokenAccountIdempotentInstruction(owner, ata(USDC_MINT, auth, true), auth, USDC_MINT));
     if (k === 0) {
-      ixs.push(createAssociatedTokenAccountIdempotentInstruction(owner, ata(USDC_MINT, DAO), DAO, USDC_MINT));
+      ixs.push(createAssociatedTokenAccountIdempotentInstruction(owner, ata(USDC_MINT, DAO, true), DAO, USDC_MINT));
     }
   });
   return ixs;
@@ -355,5 +362,5 @@ export function buildTicketIx(
   for (const t of tokensPerRungRaw) parts.push(u64le(t));
   parts.push(u64le(preUsdcRaw), u64le(MAX_COST_RAW));
   // web3.js v1 types the ix data as Buffer; concat() yields Uint8Array.
-  return new TransactionInstruction({ programId: PROGRAM_ID, keys, data: Buffer.from(concat(...parts)) });
+  return new TransactionInstruction({ programId: PROGRAM_ID, keys, data: ixData(concat(...parts)) });
 }

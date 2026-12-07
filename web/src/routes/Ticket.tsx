@@ -74,10 +74,15 @@ export default function TicketRoute() {
     try {
       // 1. ATA prep (idempotent)
       setLine(0, { status: 'run' });
-      const prep = new Transaction().add(cuIx(CU_PREP), ...buildPrepIx(publicKey));
-      const prepSig = await sendTransaction(prep, connection);
-      await connection.confirmTransaction(prepSig, 'confirmed');
-      sigs.push(prepSig);
+      // 13 creates do not fit one transaction (1264 bytes against the 1232 limit),
+      // so they go out in batches. Idempotent, so a retry is safe.
+      const prepIxs = buildPrepIx(publicKey);
+      for (let i = 0; i < prepIxs.length; i += 4) {
+        const prep = new Transaction().add(cuIx(CU_PREP), ...prepIxs.slice(i, i + 4));
+        const prepSig = await sendTransaction(prep, connection);
+        await connection.confirmTransaction(prepSig, 'confirmed');
+        sigs.push(prepSig);
+      }
       setLine(0, { status: 'ok', sig: prepSig });
 
       // USDC balance before the first buy: the ticket records what was actually spent.
