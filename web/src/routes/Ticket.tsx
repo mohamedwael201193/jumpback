@@ -77,9 +77,10 @@ export default function TicketRoute() {
       // 13 creates do not fit one transaction (1264 bytes against the 1232 limit),
       // so they go out in batches. Idempotent, so a retry is safe.
       const prepIxs = buildPrepIx(publicKey);
+      let prepSig = '';
       for (let i = 0; i < prepIxs.length; i += 4) {
         const prep = new Transaction().add(cuIx(CU_PREP), ...prepIxs.slice(i, i + 4));
-        const prepSig = await sendTransaction(prep, connection);
+        prepSig = await sendTransaction(prep, connection);
         await connection.confirmTransaction(prepSig, 'confirmed');
         sigs.push(prepSig);
       }
