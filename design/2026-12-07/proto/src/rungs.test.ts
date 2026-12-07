@@ -14,7 +14,9 @@ import {
   buildDemoRungs,
   buildRungs,
   FAIR_TOTAL,
+  FRIDAY_S0_RAW,
   INCREMENTAL_PAY,
+  RUNGS,
   rungFairValue,
   S0_RAW,
   SETTLE_USD,
@@ -69,6 +71,28 @@ describe('buildRungs — Friday-spec payout-table ladder', () => {
 
   it('carries the BUILD-PLAN §7 MODEL probabilities at 75% vol', () => {
     expect(rungs.map((r) => r.modelProb75)).toEqual([0.368, 0.27, 0.189, 0.127]);
+  });
+});
+
+describe('RUNGS — the payout table is built from the LIVE Friday S0 (H-34)', () => {
+  it('FRIDAY_S0_RAW is the live Friday ladder S0 (friday-ladder.json baseSolRaw)', () => {
+    expect(FRIDAY_S0_RAW).toBe(6016386232);
+  });
+
+  it('Friday-spec strikes are the live Friday S0 x 1.03 / 1.06 / 1.09 / 1.12', () => {
+    expect(RUNGS.map((r) => r.strikeRaw)).toEqual([
+      6196877818, 6377369405, 6557860992, 6738352579,
+    ]);
+    const expected = [61.9688, 63.7737, 65.5786, 67.3835];
+    RUNGS.forEach((r, i) => {
+      expect(Math.abs(r.strikeUsd - expected[i])).toBeLessThan(0.0001);
+    });
+  });
+
+  it('is never the demo-S0 strikes ($63.1088 / $64.9470 / $66.7851 / $68.6232)', () => {
+    expect(RUNGS.map((r) => r.strikeRaw)).not.toEqual([
+      6310884919, 6494697101, 6678509283, 6862321465,
+    ]);
   });
 });
 

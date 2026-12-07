@@ -15,10 +15,11 @@
 //  - THE DEMO RUN, drawn on this chart: its own strikes were
 //    −20/−10/+10/+300 bps off S0 and resolved YES / YES / NO / NO
 //    (TICKET-EVIDENCE §2). These are the only rung lines on the chart.
-//  - THE NEXT LADDER (Friday spec), in the payout table below the chart:
-//    +3/+6/+9/+12% (S0 × 1.03/1.06/1.09/1.12), paying $3/$6/$9/$12 per
-//    $100 planned. The table is labelled as the next ladder, never as
-//    this demo run.
+//  - THE FRIDAY LADDER (live spec), in the payout table below the chart:
+//    +3/+6/+9/+12% off the LIVE Friday ladder's S0 ($60.1639, ladder
+//    1797019200, ends Fri 11 Dec 20:00 UTC), paying $3/$6/$9/$12 per
+//    $100 planned. The table is labelled as the live Friday ladder, never
+//    as this demo run.
 // Payout math: BUILD-PLAN §7 — model probabilities at 75% vol, labelled MODEL.
 // The live quote comes from the pm-AMM pools, not from this model.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -68,20 +69,29 @@ export const RECORDED_TICKS: ChartTick[] = [
 /* formula the /verify RulesLocked recompute uses. The round-1 code    */
 /* multiplied by (100 + bps) / 10000 instead, i.e. S0 × 0.04 for +3%  */
 /* ($2.45 instead of $63.11) — honesty verdict round 2, H-22.         */
-/* Hand-checked against S0 raw 6127072737 ($61.27072737):              */
-/*   Friday spec: +300 → 6310884919 = $63.1088 · +600 → 6494697101 =   */
-/*   $64.9470 · +900 → 6678509283 = $66.7851 · +1200 → 6862321465 =    */
-/*   $68.6232.                                                        */
-/*   Demo run: −20 → 6114818591 = $61.1482 (matches the RulesLocked    */
-/*   recompute) · −10 → 6120945664 = $61.2095 · +10 → 6133199809 =     */
-/*   $61.3320 · +300 → 6310884919 = $63.1088.                        */
-/* ------------------------------------------------------------------ */
+/* Hand-checked against S0 raw 6127072737 ($61.27072737) for the demo run,
+ * and against the LIVE Friday ladder's S0 raw 6016386232 ($60.16386232,
+ * friday-ladder.json, ladder 1797019200, created 2026-12-07) for the
+ * Friday spec (honesty H-34 — the Friday spec must use the live Friday
+ * S0, not the demo S0):
+ *   Friday spec (live Friday S0): +300 → 6196877818 = $61.9688 ·
+ *   +600 → 6377369405 = $63.7737 · +900 → 6557860992 = $65.5786 ·
+ *   +1200 → 6738352579 = $67.3835.
+ *   Demo run: −20 → 6114818591 = $61.1482 (matches the RulesLocked
+ *   recompute) · −10 → 6120945664 = $61.2095 · +10 → 6133199809 =
+ *   $61.3320 · +300 → 6310884919 = $63.1088.
+ * ------------------------------------------------------------------ */
 export function strikeRawFor(s0Raw: number, bps: number): number {
   return Math.floor((s0Raw * (10000 + bps)) / 10000);
 }
 
 /* ------------------------------------------------------------------ */
-/* Next ladder (Friday spec) — the payout table's rungs. BUILD-PLAN §7. */
+/* Friday ladder — LIVE spec — the payout table's rungs. BUILD-PLAN §7. */
+/* The strikes are built from the LIVE Friday ladder's S0 ($60.16386232, */
+/* raw 6016386232, public/friday-ladder.json, ladder 1797019200), NOT    */
+/* the demo S0 (honesty H-34). MODEL probabilities and fair values do   */
+/* not depend on S0 — they are unchanged ($1.10 / $0.81 / $0.57 / $0.38, */
+/* total $2.86).                                                         */
 /* ------------------------------------------------------------------ */
 export interface Rung {
   rung: number;
@@ -97,6 +107,13 @@ export interface Rung {
 const FRIDAY_BPS = [300, 600, 900, 1200];
 const FRIDAY_PROBS = [0.368, 0.27, 0.189, 0.127];
 const FRIDAY_PAYS = [3, 6, 9, 12];
+
+/** The LIVE Friday ladder's S0 (ladder 1797019200, created 2026-12-07,
+ *  public/friday-ladder.json: baseSolRaw 6016386232, baseSolUsd
+ *  60.16386232). The Friday-spec table is built from this S0, never from
+ *  the demo S0 (S0_RAW below, $61.27072737) — honesty H-34. */
+export const FRIDAY_S0_RAW = 6016386232;
+export const FRIDAY_S0_USD = 60.16386232;
 
 /** Pure: Friday-spec strikes from S0. Exported for the regression test. */
 export function buildRungs(s0Raw: number): Rung[] {
@@ -115,7 +132,7 @@ export function buildRungs(s0Raw: number): Rung[] {
   });
 }
 
-export const RUNGS = buildRungs(S0_RAW);
+export const RUNGS = buildRungs(FRIDAY_S0_RAW);
 
 /** Incremental fair value of one rung: MODEL P × the $3 that rung alone
  *  adds. The rungs nest (a +12% jump also clears +3/+6/+9%), so the fair
@@ -691,19 +708,20 @@ export default function LiveChart() {
         <span>Every dot is a real Pyth print. No candles, no backfill, no smoothing.</span>
       </div>
 
-      {/* payout table — the NEXT ladder (Friday spec), clearly separated
-          from the demo run drawn above. Strikes come from buildRungs, so
-          they are the corrected S0 × 1.03/1.06/1.09/1.12 (H-22, N-4).
-          The wrapper scrolls horizontally: at 390px the six columns
-          cannot fit the card, and the old un-wrapped table clipped its
-          last columns off the card's right edge (a752191 mobile still). */}
+      {/* payout table — the LIVE Friday ladder (Friday spec), clearly
+          separated from the demo run drawn above. Strikes come from
+          buildRungs(FRIDAY_S0_RAW), so they are the corrected live-Friday
+          S0 × 1.03/1.06/1.09/1.12 (H-22, H-34). The wrapper scrolls
+          horizontally: at 390px the six columns cannot fit the card, and
+          the old un-wrapped table clipped its last columns off the card's
+          right edge (a752191 mobile still). */}
       {/* N-17 (fix round 3): the heading lives OUTSIDE the table — as a
           <caption> it was squeezed into a ~70px column by the stacked-table
           CSS at ≤640px ("Next / ladder / — / Friday / spec · …", one word
           per line) while the stacked cards below it were full-width.
           Outside the table it is full-width at every size. */}
       <p style={{ fontWeight: 600, fontSize: 16, lineHeight: 1.4, margin: '24px 0 8px' }}>
-        Next ladder — Friday spec · payouts per $100 planned (not the demo run above)
+        Friday ladder — live spec · payouts per $100 planned (not the demo run above)
       </p>
       <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
       <table className="jb-payout">
@@ -766,8 +784,8 @@ export default function LiveChart() {
           <tr>
             <td colSpan={6}>
               <span style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                <span>Total MODEL fair value — all four rungs</span>
-                <span className="jb-mono">${FAIR_TOTAL.toFixed(2)}</span>
+                <span style={{ whiteSpace: 'nowrap' }}>Total MODEL fair value</span>
+                <span className="jb-mono" style={{ whiteSpace: 'nowrap' }}>${FAIR_TOTAL.toFixed(2)}</span>
               </span>
             </td>
           </tr>
@@ -775,8 +793,9 @@ export default function LiveChart() {
       </table>
       </div>
       <p className="jb-payout__note">
-        Strikes are S0 × 1.03 / 1.06 / 1.09 / 1.12 with S0 = ${S0_USD.toFixed(4)} (next ladder,
-        Friday spec — NOT the demo run drawn on the chart above, whose own strikes were
+        Strikes are S0 × 1.03 / 1.06 / 1.09 / 1.12 with S0 = ${FRIDAY_S0_USD.toFixed(4)} — the LIVE
+        Friday ladder's S0 (ladder 1797019200, ends Fri 11 Dec 20:00 UTC, 2 tickets sold), NOT the
+        demo run drawn on the chart above, whose own S0 was ${S0_USD.toFixed(4)} and whose strikes were
         −20/−10/+10/+300 bps and resolved YES / YES / NO / NO, TICKET-EVIDENCE §2). Each
         landed rung pays $3 per $100 planned, so +3% pays $3, +6% pays $6, +12% or more pays
         $12. Probabilities and fair values are the BUILD-PLAN §7 MODEL at 75% vol — estimates,
