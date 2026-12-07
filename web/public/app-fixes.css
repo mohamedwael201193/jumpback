@@ -1,0 +1,26 @@
+/* ==========================================================================
+   Jumpback /app  -  app-side corrections layered over identity.css
+   identity.css is committed exactly as the designer sent it, so the handful of
+   changes this app needs on top of it live here, loaded after it.
+   ========================================================================== */
+
+/* 1. The price gate. identity.css sets .jb-chip--live to font-size 0 to hide the
+   app's own text while the display is mirrored beside it. That rule is
+   unconditional, so a blocked or broken identity.js would take the live price
+   off the page entirely. The class below is added by identity.js on its first
+   successful paint; until then the chip keeps its own type. */
+html.jb-price-ready .jb-chip.jb-chip--live{font-size:0}
+
+/* 2. Contrast, measured on the deployed pages. The rail's DEVNET ONLY chip
+   inherited the app's dark ink onto the dark field (1.96:1); the ghost button
+   that ends the proof page sits on the dark field, not on a sheet, and drew
+   dark ink on it (1.01:1); the primary button's border was the same red as its
+   fill, reaching 2.98:1, where --rule-strong composites to 5.13. */
+.jb-rail .jb-chip--stamp{color:rgba(244,237,223,.86);border-color:rgba(244,237,223,.5)}
+.jb-stack > .jb-btn--ghost{color:var(--paper);border-color:rgba(244,237,223,.55)}
+.jb-btn--primary{border-color:var(--rule-strong)}
+
+/* 3. Clearance under the fixed phone nav. The skin's phone block sets 90px,
+   which is exactly the nav's height plus a notched phone's safe-area inset, so
+   the last line of a route sat flush against the nav. */
+@media (max-width:560px){ .jb-main{padding-bottom:118px} }

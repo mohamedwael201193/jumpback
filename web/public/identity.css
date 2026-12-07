@@ -115,21 +115,13 @@ body{color:var(--paper)}
 /* ---------- 4. the price: the one thing that leads ---------------------- */
 .jb-chip.jb-chip--live{
   height:auto;padding:0;border:0;background:transparent;
-  /* font-size is NOT set here: the app's own text stays visible until
-     identity.js has painted the display beside it (see the gate below). */
+  font-size:0;                 /* the app's own text stays, invisible: the display reads it */
   display:inline-flex;align-items:center;gap:10px;
   font-family:var(--font-mono);
   color:var(--red);
   letter-spacing:-.03em;
   line-height:1;
 }
-/* The gate. identity.js adds this class to <html> on its first successful
-   paint, and only then does the chip's own text go invisible. If the script
-   is blocked, errors or never runs, the class is never added and the live
-   price keeps reading in the app's own type. Not gated on jb-motion: the
-   script skips that class under reduced motion, where the mirror still paints. */
-html.jb-price-ready .jb-chip.jb-chip--live{font-size:0}
-
 .jb-chip.jb-chip--live .jb-dot{
   width:9px;height:9px;background:var(--red);
   box-shadow:0 0 0 4px rgba(206,46,21,.14);
@@ -325,20 +317,6 @@ details.jb-tiny p{font-size:12.5px;color:var(--ink-2);padding:8px 0 2px}
   section[aria-labelledby="quote-title"]::after{width:150px;height:150px;right:-40px;bottom:-40px}
 }
 
-/* App-side: the bottom nav is fixed and grows by the safe-area inset. At 90px
-   the last line of a route sat exactly at the nav's top edge on a notched
-   phone, so the phone keeps 118px of clearance instead. */
-@media (max-width:560px){ .jb-main{padding-bottom:118px} }
-
-/* App-side contrast fixes, measured on the deployed pages:
-   the rail's DEVNET ONLY chip inherited the app's dark ink onto the dark field
-   (1.96:1); the ghost button that ends the proof page sits on the dark field,
-   not on a sheet, and drew dark ink on it (1.01:1); the primary button's border
-   was the same red as its fill, reaching 2.98:1 - --rule-strong composites 5.13. */
-.jb-rail .jb-chip--stamp{color:rgba(244,237,223,.86);border-color:rgba(244,237,223,.5)}
-.jb-stack > .jb-btn--ghost{color:var(--paper);border-color:rgba(244,237,223,.55)}
-.jb-btn--primary{border-color:var(--rule-strong)}
-
 /* ---------- 12. the desktop: ladder leads the row ----------------------- */
 @media (min-width:901px){
   .jb-main{padding:26px 30px 44px}
@@ -389,5 +367,77 @@ html.jb-motion .jb-card.is-in{opacity:1;transform:none}
     font-size:11.5px;
     line-height:1.5;
     overflow-wrap:anywhere;
+  }
+}
+
+/* ==========================================================================
+   Jumpback /app  -  14. the ticket card prints itself
+   The receipt is a sheet coming off the press: a perforated bottom edge, then
+   the lines feed in stepped, 40ms apart, with a 2px settle at the end.
+
+   Layout and motion only. No number, no label, no row content, no endpoint.
+   Append after identity.css, or keep as its own file loaded after it.
+   ========================================================================== */
+
+/* ---------- the perforated edge ------------------------------------------
+   Two 135/225deg gradients make a row of teeth along the bottom edge. The
+   notches are painted in the press-room field, so the sheet reads as torn
+   against the dark shell and the card's hard shadow survives underneath.
+   border-bottom goes, so the edge is paper rather than a ruled line. */
+.jb-card:has(.jb-receipt__sep){
+  border-bottom:0;
+  padding-bottom:26px;
+  background-color:var(--surface);
+  background-image:
+    linear-gradient(135deg,var(--field) 25%,transparent 25%),
+    linear-gradient(225deg,var(--field) 25%,transparent 25%);
+  background-size:12px 12px;
+  background-repeat:repeat-x;
+  background-position:0 100%;
+}
+
+/* ---------- the feed ------------------------------------------------------
+   Rows advance in six steps rather than gliding, the way paper moves through
+   a printer. Fill mode is backwards, not both, so nothing is left holding a
+   transform once the feed ends and the row's own hover still works. */
+@keyframes jb-printfeed-y{
+  0%{transform:translateY(-9px)}
+  72%{transform:translateY(2px)}
+  100%{transform:translateY(0)}
+}
+@keyframes jb-printfeed-o{
+  0%{opacity:0}
+  100%{opacity:1}
+}
+
+@media (prefers-reduced-motion: no-preference){
+  .jb-card:has(.jb-receipt__sep) .jb-receipt__line,
+  .jb-card:has(.jb-receipt__sep) .jb-row{
+    animation:
+      jb-printfeed-y .58s steps(6,end) backwards,
+      jb-printfeed-o .14s linear backwards;
+  }
+
+  /* the four quoted lines first */
+  .jb-card:has(.jb-receipt__sep) .jb-receipt__line:nth-of-type(1){animation-delay:0s}
+  .jb-card:has(.jb-receipt__sep) .jb-receipt__line:nth-of-type(2){animation-delay:.04s}
+  .jb-card:has(.jb-receipt__sep) .jb-receipt__line:nth-of-type(3){animation-delay:.08s}
+  .jb-card:has(.jb-receipt__sep) .jb-receipt__line:nth-of-type(4){animation-delay:.12s}
+
+  /* then the four rungs, as if the quote printed under the lines */
+  .jb-card:has(.jb-receipt__sep) .jb-row:nth-of-type(1){animation-delay:.2s}
+  .jb-card:has(.jb-receipt__sep) .jb-row:nth-of-type(2){animation-delay:.24s}
+  .jb-card:has(.jb-receipt__sep) .jb-row:nth-of-type(3){animation-delay:.28s}
+  .jb-card:has(.jb-receipt__sep) .jb-row:nth-of-type(4){animation-delay:.32s}
+}
+
+/* Under reduced motion nothing is hidden and nothing moves: the sheet is
+   already on the table, teeth and all. */
+@media (prefers-reduced-motion: reduce){
+  .jb-card:has(.jb-receipt__sep) .jb-receipt__line,
+  .jb-card:has(.jb-receipt__sep) .jb-row{
+    animation:none;
+    opacity:1;
+    transform:none;
   }
 }
