@@ -782,11 +782,19 @@ export default function LiveChart() {
             value total: $2.86. */}
         <tfoot>
           <tr>
+            {/* N-35 (fix round 4): ONE cell, not two — the stacked-table CSS
+                labels every 2nd td "Jump", which leaked onto this total's
+                value cell ("Jump $2.86"). The total's real meaning is the
+                MODEL fair value total: $2.86. The label + value are plain
+                inline content (no flex space-between): on mobile the flex
+                row's value was pushed past the card's right edge and the
+                "6" was clipped ($2.8) in the 9f68142 stills. Inline, the
+                total starts at the card's left edge and its natural width
+                fits the card; if it ever did not fit, the value would wrap
+                to a second line in the same card — visible, never clipped. */}
             <td colSpan={6}>
-              <span style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                <span style={{ whiteSpace: 'nowrap' }}>Total MODEL fair value</span>
-                <span className="jb-mono" style={{ whiteSpace: 'nowrap' }}>${FAIR_TOTAL.toFixed(2)}</span>
-              </span>
+              <span style={{ whiteSpace: 'nowrap' }}>Total MODEL fair value</span>{' '}
+              <span className="jb-mono" style={{ whiteSpace: 'nowrap' }}>${FAIR_TOTAL.toFixed(2)}</span>
             </td>
           </tr>
         </tfoot>
