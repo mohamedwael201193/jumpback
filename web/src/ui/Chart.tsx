@@ -124,18 +124,18 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
         rightOffset: 0,
         fixLeftEdge: true,
         fixRightEdge: true,
-        // A tick label is drawn centred on its tick, so the one on either edge
-        // is cut in half by the plot boundary. Those two are left blank, so the
-        // axis shows only labels that read whole.
+        // A tick label is drawn centred on its tick, so a label wider than half
+        // the gap to the plot edge is cut in half. Over a short window the label
+        // drops the hour and reads mm:ss, which fits inside the first and last
+        // bar instead of overhanging them; a long window keeps hh:mm:ss.
         tickMarkFormatter: (time: unknown) => {
           const t = Number(time);
           const { first, last } = spanRef.current;
-          const span = last - first;
-          if (span > 0 && (t - first < span * 0.14 || last - t < span * 0.14)) return '';
           const d = new Date(t * 1000);
-          const hh = String(d.getUTCHours()).padStart(2, '0');
           const mm = String(d.getUTCMinutes()).padStart(2, '0');
           const ss = String(d.getUTCSeconds()).padStart(2, '0');
+          if (last - first <= 900) return `${mm}:${ss}`;
+          const hh = String(d.getUTCHours()).padStart(2, '0');
           return `${hh}:${mm}:${ss}`;
         },
       },

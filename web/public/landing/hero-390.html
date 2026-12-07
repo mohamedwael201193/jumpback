@@ -298,29 +298,6 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   #platen{transform:none}#voidstamp{opacity:1;transform:rotate(-7deg)}
 }
 
-/* ================= laptop band: 561 to 1199 ================= */
-/* This document serves every width below 1200, and below 561 it stays exactly as
-   it is: ladder card first, price on top. Above 561 the hero read copy, card,
-   plate, steps, which put the illustration 348px below the fold at 1199. Here the
-   copy block is dissolved into the hero's own flex flow so the plate sits directly
-   under the subhead, and the card and the steps follow it. */
-@media (min-width:561px) and (max-width:1199px){
-  .hero{display:flex;flex-direction:column;padding-top:26px}
-  .hero-copy{display:contents}
-  .hero .eyebrow{order:1}
-  .hero h1{order:2}
-  .hero .sub{order:3}
-  .hero-plate{
-    order:4;position:relative;right:auto;top:auto;
-    width:auto;max-height:min(52vh,586px);
-    aspect-ratio:346/390;margin:18px 0 0 auto;
-  }
-  .hero-plate svg{width:auto;height:100%;max-height:min(52vh,586px);aspect-ratio:346/390}
-  .hero .cta{order:5;margin-top:18px}
-  .panel{order:6}
-  .steps{order:7}
-}
-
 /* ================= phone: 390 ================= */
 @media (max-width:1199px){
   /* this document is served for every width below 1200, so the sheet is a column rather than a
@@ -418,6 +395,29 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   .eyebrow{display:block;font-size:10.5px;letter-spacing:.14em;line-height:1.7}
   .eyebrow .dot{display:inline-block;vertical-align:middle;margin:0 6px 2px 0}
 }
+/* ================= laptop band: 561 to 1199 ================= */
+/* This document serves every width below 1200, and below 561 it stays exactly as
+   it is: ladder card first, price on top. Above 561 the hero read copy, card,
+   plate, steps, which put the illustration 348px below the fold at 1199. Here the
+   copy block is dissolved into the hero's own flex flow so the plate sits directly
+   under the subhead, and the card and the steps follow it. */
+@media (min-width:561px) and (max-width:1199px){
+  .hero{display:flex;flex-direction:column;padding-top:26px}
+  .hero-copy{display:contents}
+  .hero .eyebrow{order:1}
+  .hero h1{order:2}
+  .hero .sub{order:3}
+  .hero-plate{
+    order:4;position:relative;right:auto;top:auto;
+    width:auto;max-height:min(52vh,586px);
+    aspect-ratio:346/390;margin:18px 0 0 auto;
+  }
+  .hero-plate svg{width:auto;height:100%;max-height:min(52vh,586px);aspect-ratio:346/390}
+  .hero .cta{order:5;margin-top:18px}
+  .panel{order:6}
+  .steps{order:7}
+}
+
 </style>
 </head>
 <body>
