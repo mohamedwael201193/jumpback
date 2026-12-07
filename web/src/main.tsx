@@ -7,7 +7,7 @@ import '@fontsource-variable/jetbrains-mono';
 import './index.css';
 
 import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react';
-import { PhantomWalletAdapter, SolflareWalletAdapter } from '@solana/wallet-adapter-wallets';
+import { PhantomWalletAdapter } from '@solana/wallet-adapter-wallets';
 import { clusterApiUrl } from '@solana/web3.js';
 
 import Shell from './ui/Shell';
@@ -28,13 +28,25 @@ function plainWalletError(e: Error): string {
   return 'The wallet did not answer. Try once more.';
 }
 
+// Phantom only, and nothing connects by itself.
+//
+// Two rules, both learned the hard way. A connector that mounts its own UI on
+// load is a connector that can cover the app: Solflare's SDK mounts a
+// full-screen iframe as soon as its adapter connects, and the adapter connects
+// on page load when the wallet was chosen in an earlier session. So there is no
+// autoConnect here: the app touches a wallet only after the user picks one from
+// the sheet. And the Solflare adapter is gone entirely, because its iframe is
+// constructed for mainnet-beta by default and this app is devnet only; a
+// wallet option that can put a mainnet prompt on a devnet page is worse than a
+// missing option. Phantom opens its own extension prompt, which the page does
+// not render and cannot be covered by.
 function WalletProviders({ children }: { children: ReactNode }) {
-  const wallets = useMemo(() => [new PhantomWalletAdapter(), new SolflareWalletAdapter()], []);
+  const wallets = useMemo(() => [new PhantomWalletAdapter()], []);
   return (
     <ConnectionProvider endpoint={ENDPOINT}>
       <WalletProvider
         wallets={wallets}
-        autoConnect
+        autoConnect={false}
         onError={(e) => window.dispatchEvent(new CustomEvent('jb:wallet-error', { detail: plainWalletError(e) }))}
       >
         {children}
