@@ -110,16 +110,19 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
       color: 'rgba(12,107,65,0.85)',
       lineWidth: 1,
       lineStyle: LineStyle.Dashed,
-      axisLabelVisible: true,
-      title: `+${(r.offsetBps / 100).toFixed(0)}% · $${r.strikeUsd.toFixed(2)}`,
+      // No label on the axis: the axis is where the ticks are, and a strike chip drawn
+      // there sits on top of 68.00 / 66.00 / 64.00. The dashed line marks the level and
+      // the legend under the chart names each strike with its price.
+      axisLabelVisible: false,
+      title: '',
     }));
     created.push(line.createPriceLine({
       price: FRIDAY.baseSolUsd,
       color: 'rgba(21,19,13,0.55)',
       lineWidth: 1,
       lineStyle: LineStyle.Solid,
-      axisLabelVisible: true,
-      title: `base $${FRIDAY.baseSolUsd.toFixed(2)}`,
+      axisLabelVisible: false,
+      title: '',
     }));
     return () => { created.forEach((p) => { try { line.removePriceLine(p); } catch { /* chart gone */ } }); };
   }, [showStrikes]);

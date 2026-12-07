@@ -47,7 +47,7 @@ export default function Proof() {
             ? 'Counted from the program\'s own accounts at page load, by account size: tickets are 242 bytes, ladders 70. No indexer, no database, no cached list.'
             : census?.source === 'unavailable'
               ? 'The devnet RPC did not answer, so these counts are unknown rather than zero. Reload to try again.'
-              : 'Reading the program…'}
+              : 'These three counts are read from the program itself on every load, by account size: tickets are 242 bytes, ladders 70. No indexer, no database, no cached list. They fill in as soon as the devnet RPC answers.'}
         </p>
       </section>
 
