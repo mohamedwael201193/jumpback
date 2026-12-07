@@ -4,6 +4,10 @@ import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey, Transaction } from '@solana/web3.js';
 
 import Connect from '../ui/Connect';
+import {
+  STEP_ORDER, clearPurchase, newPurchase, readPurchase, reconcile, withTimeout, writePurchase,
+  type Landed, type PurchaseRecord, type Step,
+} from '../ui/purchase';
 import Receipt, { Stamp } from '../ui/Receipt';
 import { useFridayQuote } from '../ui/useLive';
 import {
@@ -29,6 +33,9 @@ export default function TicketRoute() {
   const [done, setDone] = useState<{ sigs: string[]; yesRaw: number[]; preUsdc: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [balances, setBalances] = useState<{ usdc: number | null; sol: number | null }>({ usdc: null, sol: null });
+  const [rec, setRec] = useState<PurchaseRecord | null>(null);
+  const [landed, setLanded] = useState<Landed | null>(null);
+  const [checking, setChecking] = useState(false);
 
   const q = quote?.tag === 'LIVE' ? quote.quote : null;
 
@@ -49,6 +56,31 @@ export default function TicketRoute() {
     return () => { alive = false; };
   }, [publicKey, connection]);
 
+  // A purchase outlives the tab. On load, read the record and then read the chain: the
+  // chain decides what already happened, not the record.
+  useEffect(() => {
+    let alive = true;
+    if (!publicKey) { setRec(null); setLanded(null); return; }
+    const r = readPurchase(publicKey.toBase58());
+    setRec(r);
+    setLanded(null);
+    if (!r || r.status === 'done') return;
+    setChecking(true);
+    reconcile(connection, publicKey, r)
+      .then((l) => {
+        if (!alive) return;
+        setLanded(l);
+        if (l.next === 'done') {
+          const done = { ...r, status: 'done' as const, ticketId: l.ticketId ?? undefined };
+          writePurchase(done);
+          setRec(done);
+        }
+      })
+      .catch(() => { if (alive) setLanded(null); })
+      .finally(() => { if (alive) setChecking(false); });
+    return () => { alive = false; };
+  }, [publicKey, connection]);
+
   const enough = useMemo(() => {
     if (balances.usdc === null || balances.sol === null) return null;
     return balances.usdc >= BUY_RAW_PER_RUNG * 4 && balances.sol >= 0.02;
@@ -57,95 +89,109 @@ export default function TicketRoute() {
   const setLine = (i: number, patch: Partial<Line>) =>
     setLines((prev) => prev.map((l, k) => (k === i ? { ...l, ...patch } : l)));
 
-  async function buy() {
-    if (!publicKey || !q) return;
+  const when = (ms: number) => new Date(ms).toISOString().slice(11, 16) + ' UTC';
+
+  async function run(startStep: Step) {
+    if (!publicKey) return;
     setError(null);
     setDone(null);
     setBusy(true);
-    const sigs: string[] = [];
-    const plan: Line[] = [
-      { label: 'Create the four token accounts', status: 'idle' },
+    setLines([
+      { label: 'Create the token accounts', status: 'idle' },
       { label: 'Swap 1: rungs +3% and +6%', status: 'idle' },
       { label: 'Swap 2: rungs +9% and +12%', status: 'idle' },
       { label: 'Write the ticket on chain', status: 'idle' },
-    ];
-    setLines(plan);
+    ]);
 
+    let record = readPurchase(publicKey.toBase58());
     try {
-      // 1. ATA prep (idempotent)
-      setLine(0, { status: 'run' });
-      // 13 creates do not fit one transaction (1264 bytes against the 1232 limit),
-      // so they go out in batches. Idempotent, so a retry is safe.
-      const prepIxs = buildPrepIx(publicKey);
-      let prepSig = '';
-      for (let i = 0; i < prepIxs.length; i += 4) {
-        const prep = new Transaction().add(cuIx(CU_PREP), ...prepIxs.slice(i, i + 4));
-        prepSig = await sendTransaction(prep, connection);
-        await connection.confirmTransaction(prepSig, 'confirmed');
-        sigs.push(prepSig);
+      if (!record) {
+        // Balances are read and written down before the first prompt, so a reload can tell
+        // what the chain looked like before any money moved.
+        const preUsdc = Number((await connection.getTokenAccountBalance(ata(USDC_MINT, publicKey))).value.amount);
+        const yesBefore: number[] = [];
+        for (const x of FRIDAY.rungs) {
+          try {
+            yesBefore.push(Number((await connection.getTokenAccountBalance(ata(new PublicKey(x.yes), publicKey))).value.amount));
+          } catch {
+            yesBefore.push(0);
+          }
+        }
+        record = newPurchase(publicKey.toBase58(), preUsdc, yesBefore);
+        writePurchase(record);
       }
-      setLine(0, { status: 'ok', sig: prepSig });
+      const r = record;
+      setRec({ ...r });
 
-      // Balances before the first buy. The ticket records the deltas, not the balances:
-      // a wallet can hold several token accounts for one mint, and a balance carries
-      // every earlier ticket with it.
-      const preUsdc = Number((await connection.getTokenAccountBalance(ata(USDC_MINT, publicKey))).value.amount);
-      const yesBefore: number[] = [];
-      for (const r of FRIDAY.rungs) {
-        try {
-          const b = await connection.getTokenAccountBalance(ata(new PublicKey(r.yes), publicKey));
-          yesBefore.push(Number(b.value.amount));
-        } catch {
-          yesBefore.push(0);
+      for (let i = STEP_ORDER.indexOf(startStep); i < STEP_ORDER.length; i++) {
+        const step = STEP_ORDER[i];
+        setLine(i, { status: 'run' });
+
+        if (step === 'prep') {
+          // Idempotent: an account that already exists is not created or paid for twice.
+          const prepIxs = buildPrepIx(publicKey);
+          let last = '';
+          for (let b = 0; b < prepIxs.length; b += 6) {
+            const prep = new Transaction().add(cuIx(CU_PREP), ...prepIxs.slice(b, b + 6));
+            const sig = await withTimeout(sendTransaction(prep, connection));
+            await withTimeout(connection.confirmTransaction(sig, 'confirmed'), 90_000, 'The network did not confirm');
+            last = sig;
+            r.prepSigs.push(sig);
+            writePurchase(r);
+          }
+          setLine(i, { status: 'ok', sig: last });
+        } else if (step === 'swap1' || step === 'swap2') {
+          if (!q) throw new Error('The quote has not loaded, so no swap was sent. Reload and try again.');
+          const pairs: Record<string, [number, number]> = { swap1: [1, 2], swap2: [3, 4] };
+          const tx = new Transaction().add(cuIx(CU_BUY));
+          for (const rung of pairs[step]) {
+            const rq = q.rungs[rung - 1];
+            tx.add(buildSwapIx(publicKey, rung, BUY_RAW_PER_RUNG, Math.floor(rq.yesOutRaw * (MIN_OUT_BPS / 10000))));
+          }
+          const sig = await withTimeout(sendTransaction(tx, connection));
+          await withTimeout(connection.confirmTransaction(sig, 'confirmed'), 90_000, 'The network did not confirm');
+          r.swapSigs.push(sig);
+          writePurchase(r);
+          setLine(i, { status: 'ok', sig });
+        } else {
+          const yesRaw: number[] = [];
+          for (let k = 0; k < FRIDAY.rungs.length; k++) {
+            const x = FRIDAY.rungs[k];
+            try {
+              const b = await connection.getTokenAccountBalance(ata(new PublicKey(x.yes), publicKey));
+              yesRaw.push(Math.max(0, Number(b.value.amount) - (r.yesBefore[k] ?? 0)));
+            } catch {
+              yesRaw.push(0);
+            }
+          }
+          const id = r.ticketId ?? (await findFreeTicketId(connection, publicKey));
+          if (id === null) throw new Error('This wallet already holds three tickets on this ladder.');
+          const ttx = new Transaction().add(cuIx(CU_TICKET), buildTicketIx(publicKey, id, yesRaw, r.preUsdc));
+          const tSig = await withTimeout(sendTransaction(ttx, connection));
+          await withTimeout(connection.confirmTransaction(tSig, 'confirmed'), 90_000, 'The network did not confirm');
+          r.ticketSig = tSig;
+          r.ticketId = id;
+          r.status = 'done';
+          writePurchase(r);
+          setLine(i, { status: 'ok', sig: tSig });
+          setDone({ sigs: [...r.prepSigs, ...r.swapSigs, tSig], yesRaw, preUsdc: r.preUsdc });
         }
       }
-
-      // 2 and 3. two swaps per tx, the proven devnet path
-      const pairs: [number, number][] = [[1, 2], [3, 4]];
-      for (let p = 0; p < pairs.length; p++) {
-        const idx = p + 1;
-        setLine(idx, { status: 'run' });
-        const tx = new Transaction().add(cuIx(CU_BUY));
-        for (const rung of pairs[p]) {
-          const r = q.rungs[rung - 1];
-          const minOut = Math.floor(r.yesOutRaw * (MIN_OUT_BPS / 10000));
-          tx.add(buildSwapIx(publicKey, rung, BUY_RAW_PER_RUNG, minOut));
-        }
-        const sig = await sendTransaction(tx, connection);
-        await connection.confirmTransaction(sig, 'confirmed');
-        sigs.push(sig);
-        setLine(idx, { status: 'ok', sig });
-      }
-
-      // 4. read the real YES balances, then write the ticket
-      setLine(3, { status: 'run' });
-      const yesRaw: number[] = [];
-      for (let i = 0; i < FRIDAY.rungs.length; i++) {
-        const r = FRIDAY.rungs[i];
-        try {
-          const b = await connection.getTokenAccountBalance(ata(new PublicKey(r.yes), publicKey));
-          yesRaw.push(Math.max(0, Number(b.value.amount) - yesBefore[i]));
-        } catch {
-          yesRaw.push(0);
-        }
-      }
-      const id = await findFreeTicketId(connection, publicKey);
-      if (id === null) throw new Error('This wallet already holds three tickets on this ladder.');
-      const ttx = new Transaction().add(cuIx(CU_TICKET), buildTicketIx(publicKey, id, yesRaw, preUsdc));
-      const tSig = await sendTransaction(ttx, connection);
-      await connection.confirmTransaction(tSig, 'confirmed');
-      sigs.push(tSig);
-      setLine(3, { status: 'ok', sig: tSig });
-
-      setDone({ sigs, yesRaw, preUsdc });
+      setRec({ ...r });
       setOpen(false);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      const friendly = /reject|declin|denied|cancel/i.test(msg)
-        ? 'You closed the wallet prompt. The step you were on did not send; the steps above it did.'
+      const note = /reject|declin|denied|cancel/i.test(msg)
+        ? 'You closed the wallet prompt. Nothing after that step was sent, and the steps above it did.'
         : msg;
-      setError(friendly);
-      setLines((prev) => prev.map((l) => (l.status === 'run' ? { ...l, status: 'fail', note: friendly } : l)));
+      if (record) {
+        record.status = 'stopped';
+        record.note = note;
+        writePurchase(record);
+        setRec({ ...record });
+      }
+      setError(note);
+      setLines((prev) => prev.map((l) => (l.status === 'run' ? { ...l, status: 'fail', note } : l)));
     } finally {
       setBusy(false);
     }
@@ -168,6 +214,61 @@ export default function TicketRoute() {
           The most you can lose is the ticket price, and the price you see is read from the four markets right now.
         </p>
       </section>
+
+      {rec && rec.status !== 'done' && (
+        <section className="jb-card" style={{ borderColor: 'var(--ink)' }}>
+          <div className="jb-eyebrow">Unfinished purchase</div>
+          <h2 className="jb-card__title" style={{ marginTop: 4 }}>
+            You started a purchase at {when(rec.startedAt)} and it did not finish.
+          </h2>
+          <p className="jb-sub" style={{ marginTop: 6 }}>
+            {checking || !landed
+              ? 'Reading the chain for what actually went through…'
+              : landed.next === 'ticket'
+                ? 'Both swaps confirmed and the ticket was not written. Finishing writes the ticket only: it will not buy anything a second time.'
+                : landed.swaps === 1
+                  ? 'One of the two swaps confirmed. Finishing sends the second swap, then writes the ticket.'
+                  : 'No mUSDC has moved. Finishing starts at the first swap, and the token accounts already created are reused rather than paid for again.'}
+          </p>
+          {rec.note && <p className="jb-tiny jb-bad" style={{ marginTop: 6 }}>{rec.note}</p>}
+          <div className="flex gap-2" style={{ marginTop: 12, flexWrap: 'wrap' }}>
+            <button
+              className="jb-btn jb-btn--primary"
+              disabled={busy || !landed || landed.next === 'done'}
+              onClick={() => { if (landed && landed.next !== 'done') void run(landed.next); }}
+            >
+              {busy ? 'Sending…' : landed?.next === 'ticket' ? 'Finish the ticket' : 'Finish the purchase'}
+            </button>
+            <button className="jb-btn jb-btn--ghost" disabled={busy} onClick={() => { clearPurchase(); setRec(null); setLanded(null); }}>
+              Abandon it
+            </button>
+          </div>
+        </section>
+      )}
+
+      {rec?.status === 'done' && rec.ticketId && publicKey && !done && (
+        <section className="jb-card">
+          <div className="jb-eyebrow">Your ticket on this ladder</div>
+          <h2 className="jb-card__title" style={{ marginTop: 4 }}>Ticket {rec.ticketId}, written at {when(rec.startedAt)}</h2>
+          <p className="jb-sub" style={{ marginTop: 6 }}>
+            The receipt shows the YES each rung received and the dollars paid for it, read out of the two swap
+            transactions rather than from a balance.
+          </p>
+          <div className="flex gap-2" style={{ marginTop: 12, flexWrap: 'wrap' }}>
+            <Link
+              className="jb-btn jb-btn--primary"
+              to={`/app/activity#${ticketPda(publicKey, FRIDAY.ladderId, rec.ticketId).toBase58()}`}
+            >
+              See this receipt
+            </Link>
+            {rec.ticketSig && (
+              <a className="jb-btn jb-btn--ghost" href={solscan(rec.ticketSig)} target="_blank" rel="noreferrer">
+                Ticket transaction ↗
+              </a>
+            )}
+          </div>
+        </section>
+      )}
 
       <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
         <section className="jb-card">
@@ -361,7 +462,7 @@ export default function TicketRoute() {
               </ol>
             </details>
             <div className="flex gap-2" style={{ marginTop: 16 }}>
-              <button className="jb-btn jb-btn--primary" disabled={busy} onClick={() => void buy()}>
+              <button className="jb-btn jb-btn--primary" disabled={busy} onClick={() => void run('prep')}>
                 {busy ? 'Sending…' : 'Sign the purchase'}
               </button>
               <button className="jb-btn jb-btn--ghost" disabled={busy} onClick={() => setOpen(false)}>Not now</button>
