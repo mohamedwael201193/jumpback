@@ -14,7 +14,7 @@
   --surface: #fffdf7;
   --ink: #15130d;
   --ink-2: #5c5545;
-  --ink-3: #8a8271;
+  --ink-3: #6e6757;
   --rule: #dcd3bd;
   --yes: #0c6b41;
   --no: #a4392b;
@@ -93,7 +93,7 @@ button { font: inherit; color: inherit; }
 
 .jb-rail__label {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -143,7 +143,7 @@ button { font: inherit; color: inherit; }
   }
   .jb-bottomnav a {
     display: flex; flex-direction: column; align-items: center; gap: 3px;
-    font-size: 10.5px; color: var(--ink-3); padding: 4px 0;
+    font-size: 12px; color: var(--ink-3); padding: 4px 0;
   }
   .jb-bottomnav a.is-active { color: var(--ink); }
   .jb-bottomnav svg { width: 18px; height: 18px; }
@@ -161,7 +161,7 @@ button { font: inherit; color: inherit; }
 .jb-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .jb-card__title { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
 .jb-eyebrow {
-  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em;
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.14em;
   text-transform: uppercase; color: var(--ink-3);
 }
 
@@ -187,7 +187,7 @@ button { font: inherit; color: inherit; }
 .jb-chip {
   display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
   border-radius: var(--radius-pill); border: 1px solid var(--rule);
-  background: var(--paper-2); font-family: var(--font-mono); font-size: 11px;
+  background: var(--paper-2); font-family: var(--font-mono); font-size: 12px;
   letter-spacing: 0.04em; color: var(--ink-2);
 }
 .jb-chip--live { border-color: rgba(12, 107, 65, 0.3); background: rgba(12, 107, 65, 0.08); color: var(--yes); }
@@ -203,7 +203,7 @@ button { font: inherit; color: inherit; }
 .jb-step { position: relative; padding-right: 10px; }
 .jb-step__dot {
   width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--rule);
-  display: grid; place-items: center; font-family: var(--font-mono); font-size: 11px;
+  display: grid; place-items: center; font-family: var(--font-mono); font-size: 12px;
   background: var(--surface); color: var(--ink-3); margin-bottom: 8px; position: relative; z-index: 1;
 }
 .jb-step.is-done .jb-step__dot { background: var(--yes); border-color: var(--yes); color: #fff; }
@@ -213,20 +213,20 @@ button { font: inherit; color: inherit; }
 }
 .jb-step.is-done .jb-step__line { background: var(--yes); }
 .jb-step__label { font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em; }
-.jb-step__hint { font-size: 11.5px; color: var(--ink-3); margin-top: 1px; }
+.jb-step__hint { font-size: 12.5px; color: var(--ink-3); margin-top: 1px; }
 .jb-step.is-now .jb-step__label { color: var(--ink); }
 .jb-step.is-todo .jb-step__label { color: var(--ink-3); font-weight: 500; }
 
 @media (max-width: 720px) {
   .jb-stepper { grid-template-columns: repeat(5, 1fr); gap: 0; }
-  .jb-step__label { font-size: 11px; }
+  .jb-step__label { font-size: 12px; }
   .jb-step__hint { display: none; }
   .jb-step { padding-right: 4px; }
 }
 
 /* ---------- KPI ---------- */
 .jb-kpi { display: flex; flex-direction: column; gap: 2px; }
-.jb-kpi__label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
+.jb-kpi__label { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
 .jb-kpi__value { font-family: var(--font-mono); font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
 .jb-kpi__note { font-size: 12px; color: var(--ink-3); }
 
@@ -239,7 +239,7 @@ button { font: inherit; color: inherit; }
 .jb-row:first-child { border-top: 0; }
 .jb-row__key { font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); }
 .jb-row__val { font-family: var(--font-mono); font-size: 13.5px; font-weight: 600; text-align: right; }
-.jb-row__sub { font-size: 11.5px; color: var(--ink-3); }
+.jb-row__sub { font-size: 12.5px; color: var(--ink-3); }
 
 /* ---------- the ticket object ---------- */
 .jb-ticket {
@@ -257,9 +257,9 @@ button { font: inherit; color: inherit; }
   position: absolute; left: 0; right: 0; top: 50%;
   border-top: 2px dashed rgba(255, 255, 255, 0.32);
 }
-.jb-ticket__label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.8; }
+.jb-ticket__label { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.8; }
 .jb-ticket__price { font-family: var(--font-mono); font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
-.jb-ticket__meta { font-family: var(--font-mono); font-size: 11px; opacity: 0.85; }
+.jb-ticket__meta { font-family: var(--font-mono); font-size: 12px; opacity: 0.85; }
 
 /* ---------- printer + receipt ---------- */
 .jb-printer { position: relative; }
@@ -269,7 +269,7 @@ button { font: inherit; color: inherit; }
 }
 .jb-printer__row { display: flex; align-items: center; justify-content: space-between; }
 .jb-printer__led { width: 8px; height: 8px; border-radius: 50%; background: #35d07f; box-shadow: 0 0 8px rgba(53, 208, 127, 0.8); }
-.jb-printer__status { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #8f8b7e; }
+.jb-printer__status { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: #8f8b7e; }
 .jb-printer__slot {
   height: 8px; margin: 10px 0 0; border-radius: 4px;
   background: linear-gradient(180deg, #000, #2a271f);
@@ -320,7 +320,7 @@ button { font: inherit; color: inherit; }
 .jb-chart { width: 100%; height: 320px; }
 @media (max-width: 900px) { .jb-chart { height: 260px; } }
 .jb-chart__legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
-.jb-chart__key { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); }
+.jb-chart__key { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); }
 .jb-chart__swatch { width: 14px; height: 0; border-top: 2px dashed var(--ink-3); }
 .jb-chart__swatch--yes { border-top-color: var(--yes); }
 
@@ -343,7 +343,7 @@ button { font: inherit; color: inherit; }
 .jb-h1 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.05; letter-spacing: -0.035em; }
 .jb-h2 { font-size: 20px; line-height: 1.15; }
 .jb-sub { color: var(--ink-2); font-size: 14.5px; }
-.jb-tiny { font-size: 11.5px; color: var(--ink-3); }
+.jb-tiny { font-size: 12.5px; color: var(--ink-3); }
 .jb-good { color: var(--yes); }
 .jb-bad { color: var(--no); }
 .jb-link { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--rule); }

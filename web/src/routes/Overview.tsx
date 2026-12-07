@@ -46,7 +46,7 @@ export default function Overview() {
     const bought = ticketOnChain === true;
     return [
       { label: 'Connect', hint: connected ? 'Wallet linked' : 'Your wallet', state: connected ? 'done' : 'now' },
-      { label: 'Price', hint: priced ? 'Live from the pm-AMM' : 'Read the four markets', state: priced ? 'done' : connected ? 'now' : 'todo' },
+      { label: 'Price', hint: priced ? 'Live from the pm-AMM' : 'Read the four markets', state: priced && connected ? 'done' : connected ? 'now' : 'todo' },
       { label: 'Sign', hint: bought ? 'Signed' : 'Two swaps, one ticket', state: bought ? 'done' : priced && connected ? 'now' : 'todo' },
       { label: 'Receipt', hint: bought ? 'Held on chain' : 'Prints when the ticket lands', state: bought ? 'done' : 'todo' },
       { label: 'Settle', hint: 'Fri 11 Dec, 20:00 UTC', state: 'todo' },
@@ -84,13 +84,14 @@ export default function Overview() {
               ? `The four rungs are quotable now: ${usd(q.totalGrossUsd)} buys the ticket, and the fee is already inside that number.`
               : 'The four markets are being read. If one is not quotable, the reason is shown rather than a made-up price.')}
             {nextStep === 'buy' && `The ticket is priced at ${usd(q?.totalGrossUsd ?? 0)}. Sign two swaps and the ticket is yours.`}
-            {nextStep === 'receipt' && 'Your ticket is on chain. The receipt prints below and in Activity.'}
+            {nextStep === 'receipt' && 'Your ticket is on chain. You can buy another: each ticket is its own set of four rungs on the same ladder, and the receipt prints below.'}
           </p>
           <div className="flex items-center gap-2">
             {nextStep === 'connect' && <Connect primary />}
             {nextStep === 'price' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Price your ticket <span className="jb-btn__arrow">→</span></Link>}
             {nextStep === 'buy' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Sign and buy <span className="jb-btn__arrow">→</span></Link>}
-            {nextStep === 'receipt' && <Link className="jb-btn jb-btn--primary" to="/app/activity">See your receipt <span className="jb-btn__arrow">→</span></Link>}
+            {nextStep === 'receipt' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Buy another ticket <span className="jb-btn__arrow">→</span></Link>}
+            {nextStep === 'receipt' && <Link className="jb-btn" to="/app/activity">See your receipt</Link>}
             {connected && nextStep !== 'connect' && <Connect />}
           </div>
         </div>
@@ -136,13 +137,6 @@ export default function Overview() {
             feed keeps no history; nothing here is backfilled or smoothed. The dashed lines are the four strikes, fixed
             when the ladder opened at {usd(FRIDAY.baseSolUsd, 4)}.
           </p>
-          <p className="jb-tiny" style={{ marginTop: 4 }}>
-            Charts by{' '}
-            <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" style={{ color: 'var(--ink)', textDecoration: 'underline' }}>
-              TradingView Lightweight Charts
-            </a>
-            , Apache-2.0.
-          </p>
         </section>
 
         <section className="jb-card" aria-labelledby="quote-title">
@@ -161,7 +155,7 @@ export default function Overview() {
                     <div>
                       <div className="jb-row__key">+{(r.offsetBps / 100).toFixed(0)}% · {usd(r.strikeUsd)}</div>
                       <div className="jb-row__sub">
-                        spot {pct(r.priceYes)} · you get {(q.payoutPerRungUsd[i] ?? 0).toFixed(2)} YES for {usd(1)} ·
+                        spot {pct(r.priceYes)} · you receive {(q.payoutPerRungUsd[i] ?? 0).toFixed(2)} YES for {usd(1)} ·
                         average {((q.payoutPerRungUsd[i] ?? 0) > 0 ? 100 / (q.payoutPerRungUsd[i] as number) : 0).toFixed(1)}c per YES
                       </div>
                     </div>
@@ -171,15 +165,20 @@ export default function Overview() {
                 ))}
               </div>
               <div className="jb-tiny" style={{ marginTop: 8 }}>
+                The +6%, +9% and +12% rungs quote alike because all four markets were created at the pm-AMM's default
+                parity price and no arbitrage has moved them yet. They are four separate markets in the same state, not
+                one market read four times.
+              </div>
+              <div className="jb-tiny" style={{ marginTop: 6 }}>
                 Each rung pays on its own: a rung that finishes above its strike pays its full $1.00 per YES whether or
                 not the others do. The maximum below is the best case, not the only one.
               </div>
               <div className="jb-receipt__sep" />
               <div className="jb-receipt__line"><span>Ticket, all four rungs</span><b>{usd(q.totalGrossUsd)}</b></div>
               <div className="jb-receipt__line"><span>pm-AMM fee, inside that</span><span>{usd(q.totalFeeUsd)}</span></div>
-              <div className="jb-receipt__line"><span>Most you can lose</span><b>{usd(q.worstCaseUsd)}</b></div>
+              <div className="jb-receipt__line"><span>Ticket, quoted</span><span>{usd(q.totalGrossUsd)}</span></div>
+              <div className="jb-receipt__line"><span>Most you can lose, the on-chain cap</span><b>{usd(q.maxPayUsd)}</b></div>
               <div className="jb-receipt__line"><span>Pays if all four rungs land</span><b>{usd(q.rungs.reduce((a, r) => a + Math.round(r.yesOut * 100) / 100, 0))}</b></div>
-              <div className="jb-receipt__line"><span>Most you can be charged (on-chain cap)</span><span>{usd(q.maxPayUsd)}</span></div>
               <div className="flex items-center justify-between" style={{ marginTop: 12 }}>
                 <span className="jb-tiny">read at slot {q.rungs.length ? quote?.slot : '—'}</span>
                 <Link className="jb-btn jb-btn--sm jb-btn--ghost" to="/app/ticket">Open the ticket</Link>

@@ -203,7 +203,7 @@ export default function TicketRoute() {
               <span className="jb-row__val">{q ? usd(q.totalFeeUsd) : '—'}</span>
             </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
-              <span className="jb-row__key">Most you can be charged (on-chain cap)</span>
+              <span className="jb-row__key">Most you can lose (the on-chain cap)</span>
               <span className="jb-row__val">{q ? usd(q.maxPayUsd) : '—'}</span>
             </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
@@ -215,6 +215,13 @@ export default function TicketRoute() {
               <span className="jb-row__val">{balances.sol === null ? '—' : balances.sol.toFixed(4)}</span>
             </div>
           </div>
+
+          {connected && balances.sol === 0 && (
+            <p className="jb-tiny" style={{ marginTop: 10 }}>
+              This wallet holds nothing on devnet. If your wallet app is set to Mainnet, switch it to Devnet and reload:
+              this app only ever reads and writes devnet, so a mainnet wallet will look empty and cannot sign here.
+            </p>
+          )}
 
           <div style={{ marginTop: 14 }}>
             {!connected ? (
@@ -313,10 +320,9 @@ export default function TicketRoute() {
             <div className="jb-rows">
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Ladder</span><span className="jb-row__val">{FRIDAY.ladderId}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Rungs</span><span className="jb-row__val">+3 / +6 / +9 / +12%</span></div>
-              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">You spend</span><span className="jb-row__val">{usd(q.totalGrossUsd)} mUSDC</span></div>
+              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Ticket, quoted</span><span className="jb-row__val">{usd(q.totalGrossUsd)} mUSDC</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Fee included</span><span className="jb-row__val">{usd(q.totalFeeUsd)}</span></div>
-              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Max the program will let you spend</span><span className="jb-row__val">{usd(q.maxPayUsd)}</span></div>
-              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Most you can lose</span><span className="jb-row__val">{usd(q.worstCaseUsd)}</span></div>
+              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Most you can lose, the on-chain cap</span><span className="jb-row__val">{usd(q.maxPayUsd)}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Wallet</span><span className="jb-row__val">{publicKey?.toBase58().slice(0, 6)}…{publicKey?.toBase58().slice(-4)}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Program</span><span className="jb-row__val">{PROGRAM_ID.toBase58().slice(0, 6)}…</span></div>
             </div>

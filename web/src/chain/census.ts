@@ -1,0 +1,66 @@
+// Live census of what this program has actually done on devnet.
+// Everything here is read from the chain at page load; nothing is a static list.
+const PROGRAM = '9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa';
+const PUBLIC_RPC = 'https://api.devnet.solana.com';
+
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function b58(bytes: Uint8Array): string {
+  let n = 0n;
+  for (const b of bytes) n = n * 256n + BigInt(b);
+  let s = '';
+  while (n > 0n) { s = B58[Number(n % 58n)] + s; n /= 58n; }
+  for (const b of bytes) { if (b !== 0) break; s = '1' + s; }
+  return s;
+}
+const u64 = (d: Uint8Array, o: number) => Number(new DataView(d.buffer, d.byteOffset).getBigUint64(o, true));
+const i64 = (d: Uint8Array, o: number) => Number(new DataView(d.buffer, d.byteOffset).getBigInt64(o, true));
+
+async function gpa(path: string, dataSize: number): Promise<Array<{ pubkey: string; data: Uint8Array }>> {
+  const body = JSON.stringify({
+    jsonrpc: '2.0', id: 1, method: 'getProgramAccounts',
+    params: [PROGRAM, { encoding: 'base64', filters: [{ dataSize }] }],
+  });
+  const j = await (await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body })).json();
+  if (j.error || !Array.isArray(j.result)) throw new Error(j.error?.message || 'RPC read failed');
+  return j.result.map((a: { pubkey: string; account: { data: [string, string] } }) => {
+    const bin = atob(a.account.data[0]);
+    const d = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) d[i] = bin.charCodeAt(i);
+    return { pubkey: a.pubkey, data: d };
+  });
+}
+
+export interface TicketRow {
+  pubkey: string; owner: string; ladderId: number; paidUsd: number; capUsd: number;
+  tokens: number[]; createdAt: number; avgCents: number;
+}
+export interface LadderRow { pubkey: string; ladderId: number; endTs: number; creator: string; baseUsd: number }
+
+export interface Census { tickets: TicketRow[]; ladders: LadderRow[]; source: 'live' | 'unavailable' }
+
+export async function fetchCensus(): Promise<Census> {
+  for (const path of ['/rpc', PUBLIC_RPC]) {
+    try {
+      const [tRaw, lRaw] = await Promise.all([gpa(path, 242), gpa(path, 70)]);
+      const tickets = tRaw.map(({ pubkey, data }) => {
+        const tokens = [0, 1, 2, 3].map((i) => u64(data, 58 + i * 8) / 1e6);
+        const paidUsd = u64(data, 218) / 1e6;
+        const sum = tokens.reduce((a, b) => a + b, 0);
+        return {
+          pubkey, owner: b58(data.subarray(10, 42)), ladderId: u64(data, 42),
+          paidUsd, capUsd: u64(data, 226) / 1e6, tokens, createdAt: i64(data, 234),
+          avgCents: sum > 0 ? (paidUsd / sum) * 100 : 0,
+        };
+      }).sort((a, b) => b.createdAt - a.createdAt);
+      const ladders = lRaw.map(({ pubkey, data }) => ({
+        pubkey, ladderId: u64(data, 2), endTs: i64(data, 10), creator: b58(data.subarray(38, 70)),
+        baseUsd: u64(data, 22) / 1e6,
+      })).sort((a, b) => b.ladderId - a.ladderId);
+      return { tickets, ladders, source: 'live' };
+    } catch { /* try the next RPC path */ }
+  }
+  return { tickets: [], ladders: [], source: 'unavailable' };
+}
+
+export const explorer = (addr: string) => `https://explorer.solana.com/address/${addr}?cluster=devnet`;
+export const PROGRAM_ID = PROGRAM;

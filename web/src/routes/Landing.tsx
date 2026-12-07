@@ -232,8 +232,8 @@ export default function Landing() {
               <p style={{ color: 'var(--ink-2)', marginTop: 16, lineHeight: 1.55 }}>
                 The four markets on the live Friday ladder opened at the same price and no arbitrage has moved them, so
                 all four rungs quote alike. A ladder should price a bigger jump as less likely. The fix is to seed each
-                market at the model&apos;s probability, which needs a program upgrade; until then the app prints what the
-                market charges beside what the model says each rung is worth.
+                market at the model&apos;s probability, which needs a program upgrade. Until then the app prints what the
+                market actually charges and nothing else: no model column, no implied probability we have not measured.
               </p>
             </div>
           </section>
@@ -253,8 +253,9 @@ export default function Landing() {
                 ['Ladders created', '10'],
                 ['Rungs created', '41'],
                 ['Tickets bought', '8'],
-                ['Wallets that have ever traded', '1'],
-                ['Rounds settled', '4'],
+                ['Wallets that have bought', '2'],
+                ['Wallets that have ever traded', '5'],
+                ['Rounds resolved, inside one settled ladder', '4'],
                 ['Rungs stranded by the print window', '33'],
                 ['Wallets outside the team', '0'],
               ].map(([k, v]) => (
@@ -266,8 +267,10 @@ export default function Landing() {
             </div>
             <p className="jb-tiny" style={{ marginTop: 12 }}>
               Counted from the resolver program on devnet: getProgramAccounts on 9Gcq1Fxx…, accounts classified by byte
-              length against the on-chain layouts. Every wallet that has ever traded is one of ours; the roles are
-              listed in the repo.
+              length against the on-chain layouts. The zero is checkable rather than asserted: every address that has
+              ever touched this program traces to one treasury funding transaction, 3nCVAo…, slot 530214754, and the
+              five are the deployer, the creator and LP, the buyer, the settler and the cranker. Two of them have
+              bought a ticket; all five are ours.
             </p>
           </section>
         </Reveal>
@@ -278,6 +281,9 @@ export default function Landing() {
           <Link className="jb-tiny" to="/app" style={{ color: 'var(--ink)' }}>The app</Link>
           <Link className="jb-tiny" to="/app/proof" style={{ color: 'var(--ink)' }}>Proof</Link>
           <Link className="jb-tiny" to="/app/activity" style={{ color: 'var(--ink)' }}>Activity</Link>
+          <a className="jb-tiny" href="https://github.com/mohamedwael201193/jumpback/blob/main/NOTICE" target="_blank" rel="noreferrer" style={{ color: 'var(--ink)' }}>
+            Licences
+          </a>
         </footer>
       </main>
     </div>

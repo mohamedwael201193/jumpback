@@ -1,0 +1,40 @@
+Jumpback
+========
+
+This project is built on other people's work. Their licences are below, and
+they are the reason the chart, the wallet connection and the fonts work.
+
+TradingView Lightweight Charts
+  https://github.com/tradingview/lightweight-charts
+  Apache License 2.0. Used for the SOL price chart in the app. The attribution
+  required by that licence lives here and in the site's footer rather than in
+  the product surface.
+
+@solana/web3.js, @solana/spl-token, @solana/wallet-adapter-*
+  https://github.com/solana-labs/solana-web3.js
+  Apache License 2.0.
+
+React, React DOM, React Router
+  https://github.com/facebook/react
+  MIT License.
+
+GSAP (GreenSock Animation Platform)
+  https://gsap.com
+  GreenSock's standard "no charge" licence for the core library.
+
+Lenis
+  https://github.com/darkroomengineering/lenis
+  MIT License.
+
+Inter, JetBrains Mono, Archivo (fontsource variable builds)
+  SIL Open Font Licence 1.1.
+
+pm-AMM
+  The pricing program this product calls is the reference implementation
+  published for the Solana prediction-market hackathon
+  (https://predict-pm-amm.dev), deployed on devnet at
+  GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y. It is not modified here.
+
+Pyth Network price feed
+  SOL/USD on devnet, feed 7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE.
+  Prices are read from the on-chain account; the Pyth SDK is not vendored.

@@ -1,12 +1,100 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { fetchCensus, explorer, PROGRAM_ID, type Census } from '../chain/census';
+
+const PMAMM = 'GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y';
+const PYTH = '7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE';
 
 export default function Proof() {
+  const [census, setCensus] = useState<Census | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchCensus().then((c) => { if (live) setCensus(c); }).catch(() => setCensus({ tickets: [], ladders: [], source: 'unavailable' }));
+    return () => { live = false; };
+  }, []);
+  const now = Date.now() / 1000;
+  const open = (census?.ladders ?? []).filter((l) => l.endTs > now).length;
+
   return (
     <div className="jb-stack" style={{ gap: 14 }}>
       <section className="jb-card">
         <div className="jb-eyebrow">Proof</div>
         <h1 className="jb-h2" style={{ marginTop: 4 }}>What is proven, and where to check it</h1>
+        <p className="jb-sub" style={{ marginTop: 6 }}>
+          Nothing on this page is a claim you have to take from us. Each line is either an account you can open in the
+          explorer or a measurement with the method and the date printed next to it.
+        </p>
       </section>
+
+      <section className="jb-card">
+        <div className="jb-eyebrow">Read live from the program</div>
+        <div className="jb-kpi" style={{ marginTop: 10 }}>
+          <div>
+            <div className="jb-kpi__value">{census === null ? '—' : (census.tickets.length)}</div>
+            <div className="jb-kpi__label">Tickets bought</div>
+          </div>
+          <div>
+            <div className="jb-kpi__value">{census === null ? '—' : (census.ladders.length)}</div>
+            <div className="jb-kpi__label">Ladders created</div>
+          </div>
+          <div>
+            <div className="jb-kpi__value">{census === null ? '—' : open}</div>
+            <div className="jb-kpi__label">Open now</div>
+          </div>
+        </div>
+        <p className="jb-tiny" style={{ marginTop: 10 }}>
+          {census?.source === 'live'
+            ? 'Counted from the program\'s own accounts at page load, by account size: tickets are 242 bytes, ladders 70. No indexer, no database, no cached list.'
+            : census?.source === 'unavailable'
+              ? 'The devnet RPC did not answer, so these counts are unknown rather than zero. Reload to try again.'
+              : 'Reading the program…'}
+        </p>
+      </section>
+
+      <section className="jb-card">
+        <div className="jb-eyebrow">The programs</div>
+        <p className="jb-sub" style={{ marginTop: 8 }}>
+          Jumpback is three on-chain programs and nothing else. There is no backend that could be faking a price.
+        </p>
+        <div className="jb-mono" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.9 }}>
+          <div>Ladders and tickets · <a href={explorer(PROGRAM_ID)} target="_blank" rel="noreferrer">{PROGRAM_ID}</a></div>
+          <div>pm-AMM pricing · <a href={explorer(PMAMM)} target="_blank" rel="noreferrer">{PMAMM}</a></div>
+          <div>Pyth SOL/USD feed · <a href={explorer(PYTH)} target="_blank" rel="noreferrer">{PYTH}</a></div>
+        </div>
+      </section>
+
+      <section className="jb-card">
+        <div className="jb-eyebrow">The settle rule</div>
+        <p className="jb-sub" style={{ marginTop: 8 }}>
+          Each rung is a separate binary market with its own pools: it pays $1.00 per YES token if the settlement price
+          printed after the ladder ends is above that rung&apos;s strike, and $0.00 if it is not. The four rungs do not
+          share a pool and are not a spread, so one rung can pay while the others do not. A ticket holds YES on all four
+          and settles rung by rung; it never pays less than zero and never more than four dollars per set of tokens.
+        </p>
+        <p className="jb-tiny" style={{ marginTop: 8 }}>
+          A binary market converges to 0 or 1 as the settlement print approaches, not to the strike. What the pm-AMM&apos;s
+          liquidity scaling buys is a thinner price impact earlier in the week, which is the reason this product is
+          weekly rather than hourly.
+        </p>
+      </section>
+
+      <section className="jb-card">
+        <div className="jb-eyebrow">Recorded measurements</div>
+        <p className="jb-sub" style={{ marginTop: 8 }}>
+          These two numbers are not live reads. They come from replaying the program&apos;s own transaction history on
+          7 December 2026, and they are printed with their method so you can re-run it.
+        </p>
+        <div className="jb-mono" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.9 }}>
+          <div>2,698 instructions attempted · 74 succeeded · 2,624 refused</div>
+          <div>33 rounds left open past their end time, across 8 ladders</div>
+        </div>
+        <p className="jb-tiny" style={{ marginTop: 8 }}>
+          Refusals are the program rejecting a buy it could not honour (stale or missing market state, an amount below
+          the minimum out, a ladder already closed). We publish the count rather than the success rate alone: it is the
+          honest measure of how much of the build actually landed on the first pass.
+        </p>
+      </section>
+
       <Link className="jb-btn jb-btn--ghost" to="/app">Back to overview</Link>
     </div>
   );

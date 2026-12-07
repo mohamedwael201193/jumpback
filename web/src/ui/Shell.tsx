@@ -50,7 +50,7 @@ export default function Shell() {
   return (
     <div className="jb-shell">
       <aside className="jb-rail" aria-label="Sections">
-        <Link to="/app" className="jb-mark jb-focus">
+        <Link to="/" className="jb-mark jb-focus" title="Jumpback, back to the site">
           <img src="/mark.svg" alt="" width={24} height={24} />
           JUMPBACK
         </Link>
@@ -71,7 +71,7 @@ export default function Shell() {
       </aside>
 
       <header className="jb-topbar">
-        <Link to="/app" className="jb-mark" style={{ padding: 0 }}>
+        <Link to="/" className="jb-mark" style={{ padding: 0 }} title="Jumpback, back to the site">
           <img src="/mark.svg" alt="" width={22} height={22} />
           JUMPBACK
         </Link>

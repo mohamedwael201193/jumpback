@@ -23,7 +23,7 @@ export default function Journey({ steps }: { steps: Step[] }) {
               i + 1
             )}
           </span>
-          <div className="jb-step__label">{s.label}</div>
+          <div className="jb-step__label">{i + 1}. {s.label}</div>
           <div className="jb-step__hint">{s.hint}</div>
         </li>
       ))}
