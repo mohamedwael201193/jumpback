@@ -106,7 +106,7 @@ function guard(el: HTMLElement | null, bad: boolean | null) {
     note.textContent = bad === true
       ? 'Even if all four clear, this quote does not repay the ticket.'
       : note.dataset.jbNote;
-    note.classList.toggle('is-warn', bad === true);
+    note.classList.toggle('warn', bad === true);
   }
   if (bad === true && cta) {
     if (!cta.dataset.jbLabel) cta.dataset.jbLabel = cta.innerHTML;
