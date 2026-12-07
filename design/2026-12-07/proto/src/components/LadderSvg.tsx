@@ -7,7 +7,7 @@ import { SNAP } from '../live';
  * `printProgress` (0..1) optionally overrides the print line position for the
  * scroll-scrubbed story (0 = below rung 1, 1 = above rung 4).
  */
-const W = 560, H = 360, PAD_L = 8, PAD_R = 8, TOP = 30, BOT = 210;
+const W = 560, H = 344, PAD_L = 8, PAD_R = 8, TOP = 30, BOT = 210;
 const LO = 6100000000, HI = 6330000000; // raw price bounds framing all 4 strikes
 const yFor = (raw: number) => BOT - ((raw - LO) / (HI - LO)) * (BOT - TOP);
 /* Rung-label LANES (fix round 2, P0-3): the round-1 lane strip fixed the
@@ -28,8 +28,8 @@ const yFor = (raw: number) => BOT - ((raw - LO) / (HI - LO)) * (BOT - TOP);
    CI must verify: at 390px and 1440px the five lane texts are each on
    their own row with no overlap against each other, "$0", "S0 $61.2707"
    or the PRINT callout, and no claim value is cut at the right edge. */
-const LANE_BY_RUNG: Record<number, number> = { 4: 240, 3: 262, 2: 306, 1: 328 };
-const S0_LANE_Y = 284;
+const LANE_BY_RUNG: Record<number, number> = { 4: 232, 3: 252, 2: 292, 1: 312 };
+const S0_LANE_Y = 272;
 const GREEN = '#157a3a'; // identity ok-green: YES rungs + print, never rust
 
 export function LadderSvg({ printProgress, livePriceUsd, showLiveDot = true, idPrefix = 'hero' }: {
@@ -48,8 +48,13 @@ export function LadderSvg({ printProgress, livePriceUsd, showLiveDot = true, idP
         </pattern>
       </defs>
       <rect x="0" y="0" width={W} height={H} fill={`url(#${idPrefix}-dots)`} stroke="none" />
-      {/* halftone ridgeline backdrop */}
-      <path d="M0 208 L70 185 L150 193 L230 166 L310 175 L390 144 L470 155 L560 127 L560 360 L0 360 Z" fill="#f1ebe0" stroke="none" opacity="0.7" />
+      {/* halftone ridgeline backdrop — fix round 4, N-32: the old ridge sat
+          low (peaks y 127–208), leaving the middle (y 60–170) vacant between
+          the R4 line at y 45 and the rung bunch at y 185–198, so the chart
+          read as a dotted arc over empty white. The ridge rises 70px (same
+          zigzag, peaks y 57–138) to fill the middle; the linear y-domain
+          and the rung lines' true prices are untouched. */}
+      <path d="M0 138 L70 115 L150 123 L230 96 L310 105 L390 74 L470 85 L560 57 L560 344 L0 344 Z" fill="#f1ebe0" stroke="none" opacity="0.7" />
       {/* S0 baseline — the label lives in the lane strip below (S0_LANE_Y),
           never beside the line: the line sits inside the rung cluster and
           any label there is struck through. The spine crosses the S0 line;

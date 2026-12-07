@@ -343,9 +343,12 @@ export function PriceTicket() {
             EXAMPLE" line was wider than the stub at every width and its final
             E was cut at the right border. 14px cap + 0.01em tracking + 16px
             left padding fits: ~144px of a 150px mobile stub, ~146px of a
-            212px desktop stub. The floor stays 12px (never under 12px). */}
+            212px desktop stub. The floor stays 12px (never under 12px).
+            Fix round 4, N-31: the label still sat ~0 from the notched
+            right edge — translateX(-8px) + 0 tracking adds ~8px of right
+            clearance without breaking the 12px floor. */}
         <span style={{ fontSize: 'clamp(24px, 4vw, 44px)', fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap' }}>$2.40</span>
-        <span style={{ fontSize: 'clamp(12px, 1.4vw, 14px)', fontWeight: 700, letterSpacing: '0.01em', whiteSpace: 'nowrap' }}>TICKET · EXAMPLE</span>
+        <span style={{ fontSize: 'clamp(12px, 1.4vw, 14px)', fontWeight: 700, letterSpacing: 0, whiteSpace: 'nowrap', transform: 'translateX(-8px)' }}>TICKET · EXAMPLE</span>
       </div>
     </div>
   );
