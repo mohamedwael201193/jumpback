@@ -126,7 +126,8 @@ body{color:var(--paper)}
 /* The gate. identity.js adds this class to <html> on its first successful
    paint, and only then does the chip's own text go invisible. If the script
    is blocked, errors or never runs, the class is never added and the live
-   price keeps reading in the app's own type. */
+   price keeps reading in the app's own type. Not gated on jb-motion: the
+   script skips that class under reduced motion, where the mirror still paints. */
 html.jb-price-ready .jb-chip.jb-chip--live{font-size:0}
 
 .jb-chip.jb-chip--live .jb-dot{
@@ -346,4 +347,22 @@ html.jb-motion .jb-card.is-in{opacity:1;transform:none}
   .jb-strike-head{animation:none !important}
   .jb-chip.jb-chip--live .jb-dot{animation:none !important}
   .jb-btn,.jb-row,.jb-chart__key{transition:none !important}
+}
+
+/* Phone: the four-rung rows are a 4-column inline grid. At 390 that leaves ~90px per
+   column and the payout sentence stacks word by word. Re-flow to 2x2; the app's inline
+   grid-template-columns needs !important to be overridden. Layout only, no values touched. */
+@media (max-width:560px){
+  /* Only the four-cell rows (the four rungs) reflow; two- and three-cell receipt rows
+     keep the app's own inline grid. */
+  .jb-rows > .jb-row:has(> div:nth-child(4)){
+    grid-template-columns:0.7fr 1.3fr !important;
+    gap:1px 12px !important;
+    align-items:start;
+    padding-bottom:14px;
+  }
+  .jb-rows > .jb-row:has(> div:nth-child(4)) > div:first-child{grid-row:1 / span 3}
+  .jb-rows > .jb-row:has(> div:nth-child(4)) > div:not(:first-child){text-align:right}
+  .jb-rows > .jb-row:has(> div:nth-child(4)) .jb-row__val{font-size:17px}
+  .jb-rows > .jb-row:has(> div:nth-child(4)) .jb-row__sub{font-size:11.5px;line-height:1.35}
 }
