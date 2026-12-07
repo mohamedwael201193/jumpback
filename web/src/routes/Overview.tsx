@@ -143,7 +143,7 @@ export default function Overview() {
                   <div className="jb-row" key={r.rung} style={{ gridTemplateColumns: '1fr auto auto', gap: 8 }}>
                     <div>
                       <div className="jb-row__key">+{(r.offsetBps / 100).toFixed(0)}% · {usd(r.strikeUsd)}</div>
-                      <div className="jb-row__sub">YES at {pct(r.priceYes)}</div>
+                      <div className="jb-row__sub">spot {pct(r.priceYes)} · after the 2% fee and price impact</div>
                     </div>
                     <div className="jb-row__sub" style={{ textAlign: 'right' }}>pays</div>
                     <div className="jb-row__val jb-good">{usd(q.payoutPerRungUsd[i] ?? 0)}</div>
@@ -154,7 +154,7 @@ export default function Overview() {
               <div className="jb-receipt__line"><span>Ticket, all four rungs</span><b>{usd(q.totalGrossUsd)}</b></div>
               <div className="jb-receipt__line"><span>pm-AMM fee, inside that</span><span>{usd(q.totalFeeUsd)}</span></div>
               <div className="jb-receipt__line"><span>Most you can lose</span><b>{usd(q.worstCaseUsd)}</b></div>
-              <div className="jb-receipt__line"><span>Pays if all four rungs land</span><b>{usd(q.maxPayoutUsd)}</b></div>
+              <div className="jb-receipt__line"><span>Pays if all four rungs land</span><b>{usd(q.rungs.reduce((a, r) => a + Math.round(r.yesOut * 100) / 100, 0))}</b></div>
               <div className="jb-receipt__line"><span>Most you can be charged (on-chain cap)</span><span>{usd(q.maxPayUsd)}</span></div>
               <div className="flex items-center justify-between" style={{ marginTop: 12 }}>
                 <span className="jb-tiny">read at slot {q.rungs.length ? quote?.slot : '—'}</span>

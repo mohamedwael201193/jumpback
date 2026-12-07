@@ -48,7 +48,7 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
     const line = chart.addLineSeries({
       color: '#15130d',
       lineWidth: 2,
-      priceLineVisible: true,
+      priceLineVisible: false,
       priceLineColor: '#15130d',
       priceLineStyle: LineStyle.Dotted,
       lastValueVisible: true,
