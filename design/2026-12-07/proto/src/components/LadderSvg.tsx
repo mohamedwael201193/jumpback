@@ -7,7 +7,7 @@ import { SNAP } from '../live';
  * `printProgress` (0..1) optionally overrides the print line position for the
  * scroll-scrubbed story (0 = below rung 1, 1 = above rung 4).
  */
-const W = 560, H = 344, PAD_L = 8, PAD_R = 8, TOP = 30, BOT = 210;
+const W = 560, H = 368, PAD_L = 8, PAD_R = 8, TOP = 30, BOT = 210;
 const LO = 6100000000, HI = 6330000000; // raw price bounds framing all 4 strikes
 const yFor = (raw: number) => BOT - ((raw - LO) / (HI - LO)) * (BOT - TOP);
 /* Rung-label LANES (fix round 2, P0-3): the round-1 lane strip fixed the
@@ -30,6 +30,14 @@ const yFor = (raw: number) => BOT - ((raw - LO) / (HI - LO)) * (BOT - TOP);
    at 232, 4px below the LIVE label's baseline (228 when the live price
    sits below LO and the dot clamps to BOT), so the label overwrote the
    R4 claim "$0" (b020831 stills). Lanes stay at 22px pitch.
+   Fix round 5, N-37 / F-30: the LIVE label itself moved OUT of the plot —
+   it sat at liveY + 18 (baseline 228 when the price clamps to BOT), where
+   the isometric plinth (BOT+8 → BOT+26, i.e. y 218–236) drew straight
+   through it and it crowded the R4 lane (240, 12px below). The label now
+   lives on its own footer row below the lane strip (baseline 356), with
+   a hairline divider above it — no line or lane can reach it at any live
+   price, since the label no longer tracks liveY at all. Claim values
+   also move 10 units off the right edge (W-PAD_R-16, not -6).
    CI must verify: at 390px and 1440px the five lane texts are each on
    their own row with no overlap against each other, "$0", "S0 $61.2707"
    or the PRINT callout, and no claim value is cut at the right edge. */
@@ -86,7 +94,7 @@ export function LadderSvg({ printProgress, livePriceUsd, showLiveDot = true, idP
             <text x={PAD_L + 10} y={laneY} fontFamily="JetBrains Mono, monospace" fontSize="12" fill={yes ? GREEN : '#0e1219'}>
               R{r.rung} {r.offsetBps > 0 ? '+' : ''}{r.offsetBps} bps · ${r.strikeUsd.toFixed(4)} · {r.outcome}
             </text>
-            <text x={W - PAD_R - 6} y={laneY} textAnchor="end" fontFamily="JetBrains Mono, monospace" fontSize="12" fill="#4d4a44">
+            <text x={W - PAD_R - 16} y={laneY} textAnchor="end" fontFamily="JetBrains Mono, monospace" fontSize="12" fill="#4d4a44">
               {r.claimMusdc > 0 ? `+$${r.claimMusdc.toFixed(3)}` : '$0'}
             </text>
           </g>
@@ -106,13 +114,23 @@ export function LadderSvg({ printProgress, livePriceUsd, showLiveDot = true, idP
       <text x={PAD_L + 8} y={22} fontFamily="JetBrains Mono, monospace" fontSize="12" fill="#157a3a" fontWeight={600}>
         PRINT ${SNAP.settlingPrint.priceUsd.toFixed(4)} · PUB {SNAP.settlingPrint.publishTime}
       </text>
-      {/* live price dot — label BELOW the dot, right-anchored (the rung
-          claims now live in the lane strip below, so this row is clear). */}
+      {/* live price dot — the label lives on its own footer row below the
+          lane strip (N-37 / F-30, fix round 5): the old label at liveY + 18
+          was struck through by the isometric plinth whenever the live price
+          sat below LO and the dot clamped to BOT. The dot + dashed line
+          stay in the plot; the text cannot collide with any line now. */}
       {showLiveDot && (
         <g>
           <line x1={PAD_L} y1={liveY} x2={W - PAD_R} y2={liveY} stroke="#0e1219" strokeWidth="1" strokeDasharray="2 4" opacity="0.55" />
           <circle cx={PAD_L + 14} cy={liveY} r="6" fill="#0e1219" stroke="#fffdf8" strokeWidth="2" />
-          <text x={W - PAD_R - 6} y={liveY + 18} textAnchor="end" fontFamily="JetBrains Mono, monospace" fontSize="12" fill="#0e1219">
+        </g>
+      )}
+      {/* LIVE footer row — hairline divider above, label right-anchored with
+          the same 16-unit right clearance as the claim values. */}
+      {showLiveDot && (
+        <g>
+          <line x1={PAD_L} y1={344} x2={W - PAD_R} y2={344} stroke="#0e1219" strokeWidth="1" opacity="0.25" />
+          <text x={W - PAD_R - 16} y={362} textAnchor="end" fontFamily="JetBrains Mono, monospace" fontSize="12" fill="#0e1219" fontWeight={600}>
             LIVE ${livePriceUsd.toFixed(4)}
           </text>
         </g>
