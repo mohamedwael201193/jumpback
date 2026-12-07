@@ -79,9 +79,9 @@ export default function Overview() {
         <Journey steps={steps} />
         <div className="flex flex-wrap items-center justify-between gap-3" style={{ borderTop: '1px solid var(--rule)', paddingTop: 12 }}>
           <p className="jb-sub" style={{ maxWidth: 560 }}>
-            {nextStep === 'connect' && 'Connect a devnet wallet to price the ticket against the four live pm-AMM markets.'}
+            {nextStep === 'connect' && 'Connect a devnet wallet to sign the purchase. The prices above need no wallet; signing does.'}
             {nextStep === 'price' && (q
-              ? `The four rungs are quotable now: ${usd(q.totalGrossUsd)} buys the ticket, and the fee is already inside that number.`
+              ? `The four rungs are quotable now: ${usd(q.totalGrossUsd)} buys the ticket, and the fee is already inside that number. Connect a wallet when you are ready to sign.`
               : 'The four markets are being read. If one is not quotable, the reason is shown rather than a made-up price.')}
             {nextStep === 'buy' && `The ticket is priced at ${usd(q?.totalGrossUsd ?? 0)}. Sign two swaps and the ticket is yours.`}
             {nextStep === 'receipt' && 'Your ticket is on chain. You can buy another: each ticket is its own set of four rungs on the same ladder, and the receipt prints below.'}
@@ -217,9 +217,9 @@ export default function Overview() {
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="jb-kpi">
-              <span className="jb-kpi__label">You pay, at most</span>
-              <span className="jb-kpi__value">{q ? usd(q.worstCaseUsd) : '—'}</span>
-              <span className="jb-kpi__note">the ticket price. No liquidation, no margin, no debt.</span>
+              <span className="jb-kpi__label">Ticket, quoted</span>
+              <span className="jb-kpi__value">{q ? usd(q.totalGrossUsd) : '—'}</span>
+              <span className="jb-kpi__note">the quoted price. The only maximum is the on-chain cap, $4.05.</span>
             </div>
             <div className="jb-kpi">
               <span className="jb-kpi__label">It pays if SOL jumps</span>

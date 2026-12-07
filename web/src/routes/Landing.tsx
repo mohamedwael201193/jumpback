@@ -231,8 +231,7 @@ export default function Landing() {
               </h2>
               <p style={{ color: 'var(--ink-2)', marginTop: 16, lineHeight: 1.55 }}>
                 The four markets on the live Friday ladder were created at the pm-AMM&apos;s default parity price. Trading
-                has moved the near rung since: +3% quotes about 73.5% while the three far rungs still sit near 63.5%,
-                because nothing has traded them yet. The near rung pricing higher than the far ones is the direction a
+                has moved the near rung since: it quotes well above the three far rungs, because only it has been traded. The near rung pricing higher than the far ones is the direction a
                 ladder should go. What has not happened is a proper spread across all four, and that needs each market
                 seeded at the model&apos;s probability, which is a program upgrade. Until then the app prints what the market
                 actually charges and nothing else: no model column, no implied probability we have not measured.
@@ -254,7 +253,7 @@ export default function Landing() {
               {[
                 ['Ladders created', '10'],
                 ['Rungs created', '41'],
-                ['Tickets bought', '8'],
+                ['Tickets bought, as of 19:10 UTC', '9'],
                 ['Wallets that have bought', '2'],
                 ['Wallets that have ever traded', '5'],
                 ['Rounds resolved, inside one settled ladder', '4'],
