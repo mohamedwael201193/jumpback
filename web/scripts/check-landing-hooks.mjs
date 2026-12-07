@@ -20,6 +20,7 @@ function scan(file) {
   const html = readFileSync(file, 'utf8');
   const stack = [];
   const hits = [];
+  let candidates = 0, excepted = 0;
   let i = 0;
   const tag = /<\/?([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>/g;
   let m;
@@ -27,9 +28,12 @@ function scan(file) {
     const text = html.slice(i, m.index);
     if (text.trim() && stack.length) {
       const top = stack[stack.length - 1];
-      if (!top.hooked && !top.record && !top.raw) {
-        const found = text.match(LIVE);
-        if (found) hits.push({ at: found[0], in: top.tag + (top.cls ? '.' + top.cls : ''), text: text.trim().slice(0, 90) });
+      const found = text.match(LIVE);
+      if (found) {
+        candidates++;
+        if (!top.hooked && !top.record && !top.raw) {
+          hits.push({ at: found[0], in: top.tag + (top.cls ? '.' + top.cls : ''), text: text.trim().slice(0, 90) });
+        } else excepted++;
       }
     }
     i = tag.lastIndex;
@@ -55,15 +59,15 @@ function scan(file) {
       // attributes of a void element are not page text; nothing to check
     }
   }
-  return hits;
+  return { hits, candidates, excepted };
 }
 
 let failed = false;
 for (const f of FILES) {
-  const hits = scan(f);
+  const { hits, candidates, excepted } = scan(f);
+  console.log(`check-landing-hooks: ${f} - ${candidates} candidates, ${excepted} excepted, ${hits.length} flagged`);
   if (hits.length) {
     failed = true;
-    console.log(`check-landing-hooks: ${f}`);
     for (const h of hits) console.log(`  stale-able "${h.at}" in <${h.in}>: ${h.text}`);
   }
 }

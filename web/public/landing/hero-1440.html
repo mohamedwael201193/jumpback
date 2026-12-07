@@ -401,13 +401,13 @@ html.shot #ledger{opacity:1!important;transform:none!important}
       <span><i>Four strikes.</i></span>
       <span><i>One <em>$4.00</em> ticket.</i></span>
     </h1>
-    <p class="sub fade d1">Four strikes above Friday's <b>20:00 UTC</b> print. Each YES pays <b>$1.00</b> if its strike clears, alone or not.</p>
+    <p class="sub fade d1">Four strikes above Friday's print. Each YES pays <b>$1.00</b> if its strike clears, alone or not.</p>
     <div class="cta fade d2">
       <a class="btn ghost" href="/app/proof" target="_top">The print record<span class="m">&#8599;</span></a>
     </div>
     <div class="steps fade d3">
       <div class="step"><span class="sn">01</span><h5>Buy the ticket</h5><p>$4.00 buys four strikes, once.</p></div>
-      <div class="step"><span class="sn">02</span><h5>The print lands</h5><p>Friday 20:00 UTC, one Pyth print for all four.</p></div>
+      <div class="step"><span class="sn">02</span><h5>The print lands</h5><p>Friday, one Pyth print for all four.</p></div>
       <div class="step"><span class="sn">03</span><h5>Each YES pays</h5><p>$1.00 if its strike clears, alone or not.</p></div>
     </div>
   </div>
@@ -614,7 +614,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
       <h2 class="rv d1">One print.<br>Four <em>strikes</em>.<br>One ticket.</h2>
     </div>
     <div class="ladder-side">
-      <p class="lead rv d2">Every Friday at <b>20:00 UTC</b> a Pyth print decides all four rungs at once. Each YES pays <b>$1.00</b> if its strike clears, and a rung pays whether or not the others do.</p>
+      <p class="lead rv d2">Every Friday a Pyth print decides all four rungs at once. Each YES pays <b>$1.00</b> if its strike clears, and a rung pays whether or not the others do.</p>
       <div class="ladder-fig rv d3"><span class="k">The print</span><span class="v" data-jb-print>&#8212;</span><span class="k" data-jb-time>&#8212;</span></div>
     </div>
   </div>
@@ -680,7 +680,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
         <text x="890" y="106" font-size="11" opacity=".7" letter-spacing="1.6"><tspan data-jb-offset="3">+12%</tspan> &#183; PAYS <tspan data-jb-pay="3">&#8212;</tspan></text>
         <text x="96" y="322" font-size="10" opacity=".5" letter-spacing="2">BASE PRINT <tspan data-jb-base>&#8212;</tspan></text>
         <text x="686" y="322" font-size="10" opacity=".5" letter-spacing="2" text-anchor="middle">STAIR DIAGRAM &#183; NOT TO SCALE</text>
-        <text x="1276" y="322" font-size="10" opacity=".5" letter-spacing="2" text-anchor="end">THE PRINT, FRI 20:00 UTC</text>
+        <text x="1276" y="322" font-size="10" opacity=".5" letter-spacing="2" text-anchor="end">THE PRINT, <tspan data-jb-print>&#8212;</tspan> &middot; <tspan data-jb-time>&#8212;</tspan></text>
       </g>
 
       <!-- the strike, hopping the ladder as you scroll -->
@@ -707,7 +707,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
     <span class="n">01</span>
     <div class="depth-body">
       <p>The ladder opens at the pm-AMM's default price, fifty cents on each strike, because our create instruction passes no seed price. Passing one is a change to our program, and we have not made one. So the opening price is not a model's probability. It is the default, and the market moves it from there.</p>
-      <p>Our own test buying moved it. Each of the four markets took <b data-slot="swap-count">ten</b> one-dollar swaps between <b data-slot="swap-window">14:39 and 20:12 UTC on 7 December</b>, and all four now quote at <b data-slot="ladder-state">the boundary</b>. That is what a shallow pool does under repeated buying, not a pricing error and not a market's verdict. A ladder seeded deeper opens before the print.</p>
+      <p>Our own test buying moved it. <span data-jb-record>Each of the four markets took <b data-slot="swap-count">ten</b> one-dollar swaps between <b data-slot="swap-window">14:39 and 20:12 UTC on 7 December</b>, and all four now quote at <b data-slot="ladder-state">the boundary</b>.</span> That is what a shallow pool does under repeated buying, not a pricing error and not a market's verdict. A ladder seeded deeper opens before the print.</p>
     </div>
   </div>
 
