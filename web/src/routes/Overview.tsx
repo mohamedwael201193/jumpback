@@ -171,7 +171,7 @@ export default function Overview() {
                 one market read four times.
               </div>
               <div className="jb-tiny" style={{ marginTop: 6 }}>
-                Check any row by hand: the YES you receive is what $1.00 filled at, and each one pays a dollar, so
+                Check any row by hand: the YES you receive is what $1.00 filled at, and each one pays a dollar, so{' '}
                 {(q.payoutPerRungUsd[0] ?? 0).toFixed(2)} YES pays {usd(q.payoutPerRungUsd[0] ?? 0)}. Spot is the
                 pool&apos;s last price; the average is what this order actually filled at, price impact included.
               </div>

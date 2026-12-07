@@ -166,8 +166,10 @@ export default function TicketRoute() {
                     <div className="jb-row__sub">{usd(r.strikeUsd)}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div className="jb-row__val">{r.priceYes.toFixed(3)}</div>
-                    <div className="jb-row__sub">YES price</div>
+                    <div className="jb-row__val">{(q.payoutPerRungUsd[i] ?? 0).toFixed(2)}</div>
+                    <div className="jb-row__sub">
+                      YES at {((q.payoutPerRungUsd[i] ?? 0) > 0 ? 100 / (q.payoutPerRungUsd[i] as number) : 0).toFixed(1)}c average
+                    </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div className="jb-row__val">{usd(BUY_RAW_PER_RUNG / 1e6)}</div>
@@ -175,7 +177,7 @@ export default function TicketRoute() {
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div className="jb-row__val jb-good">{usd(q.payoutPerRungUsd[i] ?? 0)}</div>
-                    <div className="jb-row__sub">pays if it lands</div>
+                    <div className="jb-row__sub">pays if it lands, $1 a YES</div>
                   </div>
                 </div>
               ))}
