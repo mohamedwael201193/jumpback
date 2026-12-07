@@ -158,9 +158,9 @@ function FailureModes() {
       proof: <>SPECIFIED — NOT LIVE — the guardrail is not built yet.</>,
     },
     {
-      what: 'No print is ever recorded (two ladders stuck)',
-      money: 'Nothing settles and nothing refunds by itself. $8 of LP seed and $4 of buys are stranded on EACH stuck ladder — $16 seed + $8 buys unresolved in total.',
-      proof: <><a className="jb-mono" href={explorerAddr(SNAP.stuckLadderV3.account)} target="_blank" rel="noreferrer">v3-run stuck ladder {shortHash(SNAP.stuckLadderV3.account)} ↗</a> · <a className="jb-mono" href={explorerAddr(SNAP.stuckLadder.account)} target="_blank" rel="noreferrer">upgrade-run stuck ladder {shortHash(SNAP.stuckLadder.account)} ↗</a> · <Tag kind="recorded">NOT TESTED</Tag> — the recovery path is unproven.</>,
+      what: 'No print is ever recorded (seven ladders stuck)',
+      money: 'Nothing settles and nothing refunds by itself. $28 of buys is stranded across the seven stuck ladders ($4 each), unresolved. LP seed $8 on the v3-run ladder (snapshot); seed on the six short ladders not re-verified.',
+      proof: <><a className="jb-mono" href={explorerAddr(SNAP.stuckLadderV3.account)} target="_blank" rel="noreferrer">v3-run stuck ladder {shortHash(SNAP.stuckLadderV3.account)} ↗</a> · six more short ladders (1796651050, 1796651749, 1796652342, 1796653387, 1796659064, 1796661074) — ticket txs on /verify ↗ · <Tag kind="recorded">NOT TESTED</Tag> — the recovery path is unproven.</>,
     },
   ];
   return (
@@ -575,7 +575,7 @@ export default function App() {
     : null;
   const blobSrc = blobVariant === 'c' ? '/images/blob-field-c-sparse.webp' : '/images/blob-field-diagonal-open.webp';
   const blobSrcSet = undefined;
-  const blobImgStyle = { objectPosition: blobVariant === 'open' ? '20% 50%' : '50% 85%' };
+  const blobImgStyle = { objectPosition: blobVariant === 'open' ? '20% 50%' : '50% 100%' };
 
   // Fix round 4, P1-1 — compact proof strip: the 4 proofs + Live SOL in
   // one short strip ON the first screen, in both hero layouts. The full
@@ -873,8 +873,8 @@ export default function App() {
               Gaps between prints are shown as gaps; nothing is backfilled.</p>
           </Reveal>
           {/* P0-13 — "This week": what is live now, what ends when, what comes
-              next. No live ladder — said plainly, never a stale one. P0-5 compact
-              timeline: the recorded ticket's five stages, all done. */}
+              next. The Friday ladder is live — said plainly, never a stale one.
+              P0-5 compact timeline: the recorded ticket's five stages, all done. */}
           <ThisWeekStrip />
           <StatusTimeline compact />
           <Reveal delay={80}>
@@ -980,7 +980,10 @@ export default function App() {
             </div>
           </Reveal>
           <Reveal delay={100}>
-            <table className="jb-proof-table">
+            {/* Fix round 4, N-36: stack at 390px — the three ~90px columns
+                read as three threads. The --slots "Slot" label does NOT
+                apply here (3rd column is "What the pm-AMM does"). */}
+            <table className="jb-proof-table jb-proof-table--stack">
               <thead><tr><th>Instead of</th><th>What breaks</th><th>What the pm-AMM does</th></tr></thead>
               <tbody>
                 <tr>
@@ -1063,8 +1066,9 @@ export default function App() {
               <div className="jb-card jb-shatter__card" style={{ borderColor: 'var(--jb-accent)' }}>
                 <h3>The fix: the strict crossing rule.</h3>
                 <p className="jb-muted">Accept only the update that straddles end. Anything else is refused with the new
-                  error <b>PrintNotCrossing</b> — and an archiver keeper saves the crossing update and re-posts it, so the
-                  print can never be lost either.</p>
+                  error <b>PrintNotCrossing</b> — a keeper to save the crossing update and re-post it is
+                  planned, not yet proven: 7 ladders have lost their prints and no re-post has ever succeeded
+                  (re-frozen 2026-12-07 19:26 UTC).</p>
                 <PythPrint />
                 {/* P1-16 — legend dots are light on the dark ground (the old
                     ink dots were invisible here); the prohibition sign
@@ -1098,7 +1102,7 @@ export default function App() {
           <Reveal>
             <p className="jb-sectionlabel">Proof wall — every row is a real transaction</p>
             <h2 className="jb-h2">Don&rsquo;t take our word for it. Take the chain&rsquo;s.</h2>
-            {/* H-9 — the total re-derives from txCounts (74, full union:
+            {/* H-9 — the total re-derives from txCounts (2723, full union:
                 evidence ∪ ticket-program signatures), and the table states
                 what it shows: PROOF_ROWS.length key rows. /verify lists the
                 named rows and re-derives the full total. */}
@@ -1125,7 +1129,7 @@ export default function App() {
         <div className="wrap">
           <details className="jb-fold">
             <summary><b>All {PROOF_ROWS.length} transactions — every hash, linked</b> · full table on /verify</summary>
-            <table className="jb-proof-table jb-proof-table--stack">
+            <table className="jb-proof-table jb-proof-table--stack jb-proof-table--slots">
               <thead><tr><th>Step</th><th>Transaction</th><th>Slot</th><th>Result</th></tr></thead>
               <tbody>
                 {PROOF_ROWS.map((r) => (
@@ -1156,13 +1160,13 @@ export default function App() {
             <Reveal>
               <ul className="jb-check">
                 {[
-                  { s: 'DONE', t: 'Ticket buys YES/NO on the official pm-AMM', n: '1 ticket, 4 rungs — 2 buy txs, $4.00 gross volume ($3.92 net + $0.08 fee)', links: SNAP.buys.map((b) => ({ label: `buy rungs ${b.rungs}`, href: txUrl(b.tx) })) },
+                  { s: 'DONE', t: 'Ticket buys YES/NO on the official pm-AMM', n: '9 tickets sold (re-frozen 2026-12-07 19:26 UTC): the recorded demo ticket — 4 rungs, 2 buy txs, $4.00 gross — plus 8 later $4.00 tickets; $36.00 gross volume ($35.28 net + $0.72 fee)', links: SNAP.buys.map((b) => ({ label: `buy rungs ${b.rungs}`, href: txUrl(b.tx) })) },
                   { s: 'DONE', t: 'Ladder resolves from the stored Pyth print', n: '4/4 rungs resolved · winning side 1 = YES, 2 = NO, on-chain', links: SNAP.rungs.map((r) => ({ label: `R${r.rung}`, href: txUrl(r.resolveTx) })) },
                   { s: 'DONE', t: 'Claims pay 1:1', n: '+$1.707 / +$1.708 landed in the buyer wallet', links: SNAP.rungs.filter((r) => r.claimMusdc > 0).map((r) => ({ label: `R${r.rung} claim`, href: txUrl(r.claimTx) })) },
                   { s: 'DONE', t: 'Unique-print strict rule (Option A)', n: 'Proven live in the upgrade run — a non-straddling print was refused (Custom 27). This demo run’s own prev_publish_time was not stored, so its check stays open on the proof verdicts.', links: [{ label: 'Custom 27 proof', href: txUrl(SNAP.custom27Tx) }, { label: 'upgrade', href: txUrl(SNAP.upgradeTxV3) }] },
                   { s: 'TESTED', t: 'max_cost revert', n: 'BUILD-PLAN §9 — refused on-chain (Custom 28) on the current build', links: [{ label: 'Custom 28 proof', href: txUrl(SNAP.maxCostTx) }] },
                   { s: 'TESTED', t: 'Creator-fee sweep', n: 'Swept live on v3 rung 1 — 10,000 raw mUSDC to the round creator (slot 530,474,904); rungs 2–4 fees not yet swept', links: [{ label: 'sweep tx', href: txUrl('3pDhaMn9QNR6gmhd31qxpT1eUjjsg6aYq8sQsL7aJgpgK2AUH6fH9gAPNdyKBmPWqP2vYWTyS4f7NFJSg17raSET') }] },
-                  { s: 'NOT DONE', t: 'Real-strike Friday ladder', n: 'Demo offsets only (−20 / −10 / +10 / +300 bps)', links: [] },
+                  { s: 'DONE', t: 'Real-strike Friday ladder', n: 'LIVE: ladder 1797019200, S0 $60.1639, strikes $61.9688 / $63.7737 / $65.5786 / $67.3835 (+300 / +600 / +900 / +1200 bps), 2 tickets sold (re-frozen 2026-12-07 19:26 UTC)', links: [{ label: 'Friday ladder', href: 'https://explorer.solana.com/address/4kiU2sHVnfPgRXmRMYFehJWnQ4VtsUXa7u1uWLdRpRux?cluster=devnet' }] },
                   { s: 'NOT DONE', t: 'Authority move off a single key', n: 'Single-key upgrade authority, disclosed', links: [] },
                   { s: '0', t: 'Independent tester loop', n: '1 team buyer, 0 independent testers — the gap to close', links: [] },
                   { s: 'NOT DONE', t: 'Public repo + short demo', n: 'Public repo: live (link in the footer). Short demo: BUILD-PLAN item — no public short demo exists yet; the desktop + mobile scroll videos are QA captures in a private directory, not a public demo.', links: [] },
@@ -1212,7 +1216,7 @@ export default function App() {
                     <a className="jb-btn jb-btn--secondary" href="/app" onClick={(e) => { e.preventDefault(); go('/app'); }}>Use with your wallet</a>
                   </div>
                   <p style={{ marginTop: 16, fontSize: 13, color: 'var(--jb-muted)' }}>
-                    Devnet only. The production app connects a wallet; this prototype never asks for one.
+                    Devnet only. The story demo on this page never asks for a wallet — the app (/app) connects one when you buy.
                   </p>
                   {/* B3 fix round 2 (P2-4): the tall card's left column ended
                       mid-card (~330px blank white below on desktop). Fill it

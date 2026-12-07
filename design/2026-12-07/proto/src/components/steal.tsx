@@ -76,15 +76,6 @@ function useNow() {
   return now;
 }
 
-/** The next Monday strictly after `from` (the weekly ladder opens Monday;
-    today is Monday and none is open, so the next opening is next Monday). */
-function nextMonday(from: Date): Date {
-  const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()));
-  const add = ((8 - d.getUTCDay()) % 7) || 7;
-  d.setUTCDate(d.getUTCDate() + add);
-  return d;
-}
-
 function fmtCountdown(ms: number): string {
   if (ms <= 0) return '0s';
   const s = Math.floor(ms / 1000);
@@ -93,12 +84,6 @@ function fmtCountdown(ms: number): string {
   const m = Math.floor((s % 3600) / 60);
   const ss = s % 60;
   return `${d}d ${h}h ${m}m ${ss}s`;
-}
-
-/** "14 Dec 2026" — no weekday: the copy already names it ("next opens Monday
-    14 Dec"), and toUTCString()'s weekday would double it ("Monday Mon, …"). */
-function fmtDay(d: Date): string {
-  return d.toUTCString().slice(5, 16);
 }
 
 /** Live countdown — its own component with its own 1 s tick, so the tick
@@ -132,16 +117,20 @@ const TOTAL_GROSS = TOTAL_NET + TOTAL_FEE;
  * H-2/H-21: 26 counts per-rung ENTRIES across the 4 rung lists — the two buy
  * txs each appear in two lists — so the headline is the distinct count, with
  * the 26-entry double-count disclosed, not hidden). "Ticket buys" counts
- * TICKETS — 1 ticket sold, 4 rungs (honesty H-3) — not the 2 buy txs.
- * Volume is GROSS buyer spend $4.00 = $3.92 net + $0.08 fee (2% of gross),
- * matching live /stats. Static final values only — no count-up animation
- * anywhere in this file (adversarial N-3): a KPI that climbs from $0 prints
- * false proof numbers on first paint. Team wallets are counted separately
- * and labelled (honesty H-14: 1 buyer + 3 operator signers); independent
- * testers read 0 — the gap, shown, not hidden. Source: the committed
+ * TICKETS — the live total is 9 (honesty H-31, re-frozen 2026-12-07 19:26 UTC:
+ * 1 recorded demo ticket + 8 later $4.00 tickets, all by the same team
+ * wallet), not the recorded run's 1. Volume is GROSS buyer spend $36.00 =
+ * $35.28 net + $0.72 fee (2% of gross) — the recorded demo run's own
+ * $4.00 = $3.92 net + $0.08 fee is re-derived on /verify. Static final
+ * values only — no count-up animation anywhere in this file (adversarial
+ * N-3): a KPI that climbs from $0 prints false proof numbers on first
+ * paint. Team wallets are counted separately and labelled (honesty H-14:
+ * 1 buyer + 3 operator signers); independent testers read 0 — the gap,
+ * shown, not hidden. Source: the live chain count, re-frozen 2026-12-07
+ * 19:26 UTC (program sigs 2,699; 9 ticket creations) + the committed
  * on-chain count (public/pmamm-traction.json, captured 2026-12-07 05:31
- * UTC, slot 530357965) + the re-frozen snapshot (13:02 UTC) — the same
- * numbers as the big-number strip below and the stats the API serves.
+ * UTC, slot 530357965) for the recorded-run cells — the same numbers as
+ * the big-number strip below and the stats the API serves.
  */
 export function TractionStrip() {
   return (
@@ -149,17 +138,18 @@ export function TractionStrip() {
       <div className="jb-traction__head">
         <b>Traction — counted from chain</b>
         <STag kind="live">DEVNET</STag>
+        <STag kind="recorded">RE-FROZEN 2026-12-07 19:26 UTC</STag>
         <span className="jb-traction__src">
-          Ticket markets only. One source of truth — re-derived on /verify.{' '}
+          Live chain totals. The recorded demo run — 1 ticket, $4.00 — is re-derived on /verify.{' '}
           <a href="/verify" onClick={(e) => { e.preventDefault(); go('/verify'); }}>Counted from chain ↗</a>
         </span>
       </div>
       <div className="jb-traction__grid">
-        <div><b>1</b><span>Ticket sold</span><i>4 rungs · 2 buy txs (911,693 / 912,644 CU)</i></div>
+        <div><b>9</b><span>Tickets sold</span><i>1 demo + 8 later · 1 buyer · RECORDED 2026-12-07 19:26 UTC</i></div>
         <div><b>{T.usersIndependent}</b><span>Independent testers</span><i><STag kind="gap">THE GAP</STag> 1 buyer + 3 operator signers, team</i></div>
-        <div><b>{T.distinctTxTicketMarkets}</b><span>Market txs</span><i>distinct signatures · 26 entries across 4 rung lists (each buy tx covers 2 rungs): 2 buys · 4 claims · 4 successful resolves (2 more failed) · 6 failed · 4 seed · 4 creates</i></div>
-        <div><b>{fmtUsd(T.volumeTicketMusdc)}</b><span>Volume</span><i>gross buyer spend · {fmtUsd(T.volumeNetTicketMusdc)} net + {fmtUsd(T.feesTicketMusdcAt2pct)} fee — seed excluded</i></div>
-        <div><b>{fmtUsd(T.feesTicketMusdcAt2pct)}</b><span>Fees</span><i>2% of gross volume — computed</i></div>
+        <div><b>{T.distinctTxTicketMarkets}</b><span>Market txs</span><i>recorded run — distinct signatures · 26 entries across 4 rung lists (each buy tx covers 2 rungs): 2 buys · 4 claims · 4 successful resolves (2 more failed) · 6 failed · 4 seed · 4 creates</i></div>
+        <div><b>$36.00</b><span>Volume</span><i>gross buyer spend, all 9 tickets · $35.28 net + $0.72 fee — seed excluded</i></div>
+        <div><b>$0.72</b><span>Fees</span><i>2% of gross volume — computed</i></div>
       </div>
     </div>
   );
@@ -168,35 +158,38 @@ export function TractionStrip() {
 // ---------------------------------------------------------- P0-13 this week
 /**
  * P0-13 — "This week" strip. The week is a visible object: what is live now,
- * what ends when, what comes next. The recorded ladder is a settled DEMO
- * (7-minute cycle, ended Mon 07 Dec 03:40 UTC) — so this strip says plainly
- * that no live ladder is open, instead of showing a stale one. The next
- * opening (Monday) is computed live, and the strip counts down to the OPEN —
- * not to the Friday end, which would count down to the end of a ladder that
- * has not opened yet. Neutral styling: no warning-banner look for a ladder
- * that simply has not opened.
+ * what ends when, what comes next. The Friday ladder (1797019200) IS live —
+ * it ends Fri 11 Dec 20:00 UTC with 2 tickets sold — so the strip counts down
+ * to its END, and says plainly that seven ladders are stuck ($28 of buys
+ * stranded), not two. The recorded demo ladder is settled history (7-minute
+ * cycle, ended Mon 07 Dec 03:40 UTC); its receipts are below. Honesty H-32:
+ * the old "No live ladder right now — next opens Monday" copy was false and
+ * is retired. Neutral styling: no warning-banner look for a ladder that
+ * simply has not opened.
  */
 export function ThisWeekStrip() {
-  const monday = nextMonday(new Date());
+  const fridayEnd = new Date(1797019200 * 1000);
   return (
     <div className="jb-week" aria-label="This week" style={{ background: 'var(--jb-surface)', borderColor: 'var(--jb-line)' }}>
       <div className="jb-week__main">
         <b>This week</b>
         <span>
-          No live ladder right now — next opens <b>Monday {fmtDay(monday)}</b>. The last ladder is the STUCK
-          v3-run ladder (ended {SNAP.stuckLadderV3.endTime}) — $8 of LP seed and $4 of buys are stranded,
-          unresolved; the recovery path is not tested. The upgrade-run ladder before it (ended {SNAP.stuckLadder.endTime}) is stuck the same way. The DEMO ladder before it (7-minute cycle, ended {fmtTime(SNAP.ladder.endTs)}) settled — its receipts are below.
+          The Friday ladder is <b>LIVE now</b> — ends <b>Fri 11 Dec 20:00 UTC</b>, 2 tickets sold
+          (re-frozen 2026-12-07 19:26 UTC). The DEMO ladder before it (7-minute cycle, ended{' '}
+          {fmtTime(SNAP.ladder.endTs)}) settled — its receipts are below. Seven ladders are stuck
+          (the v3-run ladder, ended {SNAP.stuckLadderV3.endTime}, and six short ladders created after
+          it) — $28 of buys stranded, unresolved; the recovery path is not tested.
         </span>
       </div>
       <div className="jb-week__count">
-        <span>Next ladder opens</span>
-        <b>Mon {fmtDay(monday)}</b>
-        <Countdown target={monday} style={{ color: 'var(--jb-ink)' }} />
+        <span>Friday ladder ends</span>
+        <b>Fri 11 Dec 20:00 UTC</b>
+        <Countdown target={fridayEnd} style={{ color: 'var(--jb-ink)' }} />
       </div>
       <p className="jb-week__stuck" style={{ borderTopColor: 'var(--jb-line)' }}>
-        <b>Two ladders are stuck.</b> The v3-run ladder ({shortHash(SNAP.stuckLadderV3.account)}) and the
-        upgrade-run ladder ({shortHash(SNAP.stuckLadder.account)}) never
-        recorded a print — $8 of LP seed and $4 of buys are stranded on each, unresolved, and the
+        <b>Seven ladders are stuck.</b> The v3-run ladder ({shortHash(SNAP.stuckLadderV3.account)}) and six
+        short ladders (1796651050, 1796651749, 1796652342, 1796653387, 1796659064, 1796661074) never
+        recorded a print — $28 of buys is stranded across the seven ($4 each), unresolved, and the
         recovery path is not tested. <a href="/verify" onClick={(e) => { e.preventDefault(); go('/verify'); }}>See /verify ↗</a>
       </p>
     </div>
@@ -275,7 +268,6 @@ export function StatusTimeline({ compact = false, goTo }: {
  * worst case is on the form, not in the docs.
  */
 export function TransparencyPanel() {
-  const monday = nextMonday(new Date());
   return (
     <div className="jb-transparency" aria-label="Before you sign — the recorded ticket, rung by rung">
       <div className="jb-transparency__head">
@@ -322,7 +314,7 @@ export function TransparencyPanel() {
       </details>
       <div className="jb-transparency__rows">
         <div><b>Worst case — recorded ticket</b><span>The most you can lose on this recorded ticket: <b>{fmtUsd(TOTAL_GROSS, 4)}</b> — no liquidation, no margin, no debt. $7.14 is the quote for a $100 planned buy (3 YES per rung, recorded quote — computed from the recorded buyYesRaw, which understates the YES actually received); $4.00 is the recorded ticket's actual worst case (4 × $1.00). (The worked example on this page is a $2.40 ticket — worst case $2.40.)</span></div>
-        <div><b>Next ladder</b><span>Recorded ticket ended {fmtTime(SNAP.ladder.endTs)} — settled. Next weekly ladder opens Mon {fmtDay(monday)} · <Countdown target={monday} /></span></div>
+        <div><b>Friday ladder — live now</b><span>The Friday ladder (1797019200) is live — ends Fri 11 Dec 20:00 UTC, 2 tickets sold (re-frozen 2026-12-07 19:26 UTC). The recorded ticket ended {fmtTime(SNAP.ladder.endTs)} — settled. <Countdown target={new Date(1797019200 * 1000)} /></span></div>
         <div><b>Settlement source</b><span>Pyth SOL/USD — this recorded run settled under the LEGACY rule (legacy-write-once-earliest): the crank recorded the first print it posted after end, and no prev_publish_time was stored or checked. The STRICT rule (prev_publish_time &lt; end ≤ publish_time) is the fix — proven live in the upgraded program (a non-straddling print was refused on-chain, Custom 27) and governs NEW ladders, not this run. The price itself is the proof.</span></div>
         <div><b>Quote freshness</b><span>Recorded run — captured {new Date(SNAP.capturedAt).toISOString().slice(0, 19).replace('T', ' ')} UTC. The live quote at signing comes from the pool.</span></div>
         <div><b>The ticket wins</b><span>The quote on this ticket is the price — if anything on the page differs, the ticket wins.</span></div>
@@ -550,9 +542,9 @@ export function FailureModes() {
       proof: <><STag kind="recorded">SPECIFIED — NOT LIVE</STag> — the guardrail is not built yet.</>,
     },
     {
-      what: 'No print is ever recorded (two ladders stuck)',
-      money: 'Nothing settles and nothing refunds by itself. $8 of LP seed and $4 of buys are stranded on EACH stuck ladder — $16 seed + $8 buys unresolved in total.',
-      proof: <><a className="jb-mono" href={explorerAddr(SNAP.stuckLadderV3.account)} target="_blank" rel="noreferrer">v3-run stuck ladder {shortHash(SNAP.stuckLadderV3.account)} ↗</a> · <a className="jb-mono" href={explorerAddr(SNAP.stuckLadder.account)} target="_blank" rel="noreferrer">upgrade-run stuck ladder {shortHash(SNAP.stuckLadder.account)} ↗</a> · <STag kind="recorded">NOT TESTED</STag> — the recovery path is unproven.</>,
+      what: 'No print is ever recorded (seven ladders stuck)',
+      money: 'Nothing settles and nothing refunds by itself. $28 of buys is stranded across the seven stuck ladders ($4 each), unresolved. LP seed $8 on the v3-run ladder (snapshot); seed on the six short ladders not re-verified.',
+      proof: <><a className="jb-mono" href={explorerAddr(SNAP.stuckLadderV3.account)} target="_blank" rel="noreferrer">v3-run stuck ladder {shortHash(SNAP.stuckLadderV3.account)} ↗</a> · six more short ladders (1796651050, 1796651749, 1796652342, 1796653387, 1796659064, 1796661074) — ticket txs on /verify ↗ · <STag kind="recorded">NOT TESTED</STag> — the recovery path is unproven.</>,
     },
   ];
   return (
@@ -695,8 +687,8 @@ export function HonestFAQ() {
     { q: 'What if no print is recorded?', a: 'Nothing settles. There is no fallback and no human who can settle it instead — the money stays in the pools.' },
     { q: 'Is the payout exact?', a: 'No — a step, approximate. A small jump pays a little, a big jump pays more; the table is exact.' },
     { q: 'Do liquidity providers earn fees?', a: 'No — pm-AMM LPs earn no fee. The 1% creator share offsets part of the seed’s loss, disclosed above.' },
-    { q: 'What if no ladder is live?', a: 'The strip at the top says so plainly — next opens Monday.' },
-    { q: 'What about the stuck ladder?', a: 'One upgrade-run ladder never recorded a print: $8 of LP seed and $4 of buys are stranded, unresolved, and the recovery path is not tested. It is disclosed on this page and on /verify — it is not hidden.' },
+    { q: 'What if no ladder is live?', a: 'A ladder is live right now — the Friday ladder, ends Fri 11 Dec 20:00 UTC. When none is live, the strip at the top says so plainly.' },
+    { q: 'What about the stuck ladders?', a: 'Seven ladders are stuck (verified, re-frozen 2026-12-07 19:26 UTC): the v3-run ladder and six short ladders — $28 of buys stranded, unresolved, and the recovery path is not tested. They are disclosed on this page and on /verify — they are not hidden.' },
   ];
   return (
     <div className="jb-faq" aria-label="Honest answers">

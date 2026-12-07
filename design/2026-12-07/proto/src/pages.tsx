@@ -56,22 +56,6 @@ function PageShell({ children, title }: { children: React.ReactNode; title: stri
 }
 
 // ------------------------------------------------------------------- /app
-/** Next Monday strictly after `from` (weekly ladder opens Monday) + the
- * Friday 20:00 UTC end of that week — same rule as the landing strip
- * (steal.tsx nextMonday/fridayEnd); computed live so the card never goes
- * stale. Formatted "Mon 14 Dec 2026" (no weekday doubling). */
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-function nextMonday(from: Date): Date {
-  const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()));
-  const add = ((8 - d.getUTCDay()) % 7) || 7;
-  d.setUTCDate(d.getUTCDate() + add);
-  return d;
-}
-function fmtDayUTC(d: Date): string {
-  const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()];
-  return `${wd} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
-}
-
 export function AppPage() {
   const [live, setLive] = useState<LivePrice>(() => recordedPrice());
   useEffect(() => {
@@ -82,8 +66,6 @@ export function AppPage() {
   // The figures are the recorded run's, re-derived from the snapshot the
   // page already reads — no new claim. The live price upgrades in place.
   const claimsPaid = SNAP.rungs.reduce((a, r) => a + r.claimMusdc, 0);
-  const monday = nextMonday(new Date());
-  const friday = new Date(Date.UTC(monday.getUTCFullYear(), monday.getUTCMonth(), monday.getUTCDate() + 4, 20, 0, 0));
   // Activity, newest first (slot order: upgrade, claims, resolves, buys, ladder).
   const activity: { what: string; result: string; sig: string }[] = [
     { what: 'Ladder created', result: `Ladder PDA · S0 $${SNAP.ladder.baseSolUsd.toFixed(8)} · end ${fmtTime(SNAP.ladder.endTs)}`, sig: SNAP.ladderTx },
@@ -102,12 +84,10 @@ export function AppPage() {
             {live.tag === 'LIVE' ? `LIVE SOL $${live.priceUsd.toFixed(4)}` : 'RECORDED'}
           </span>
         </div>
-        <div id="jb-app-journey" className="jb-app-section">
-          <JourneyStepper />
-        </div>
-      </section>
-
-      <section id="jb-app-chart" className="jb-app-section" aria-label="Live chart">
+        {/* N-30 — the chart hero and the KPI strip live on the first screen,
+            directly under the head; the journey stepper follows them. The
+            old order (journey first, chart below the fold) left ~40% blank
+            cream on the first screen. */}
         <div className="jb-app-chartcard">
           <div className="jb-app-chartcard__head">
             <h2>The ladder, live</h2>
@@ -115,9 +95,6 @@ export function AppPage() {
           </div>
           <LiveChart />
         </div>
-      </section>
-
-      <section className="jb-app-section" aria-label="Key figures">
         <div className="jb-app-kpis">
           <div className="jb-app-kpi">
             <span className="jb-app-kpi__value">${live.priceUsd.toFixed(4)}</span>
@@ -140,10 +117,13 @@ export function AppPage() {
             <span className="jb-app-kpi__sub">buyer net {fmtSignedUsd(SNAP.buyerNetMusdc)} · rungs 3–4 paid $0</span>
           </div>
           <div className="jb-app-kpi">
-            <span className="jb-app-kpi__value jb-app-kpi__value--text"><span className="jb-nowrap">{fmtDayUTC(monday)}</span></span>
-            <span className="jb-app-kpi__label">Next ladder opens</span>
-            <span className="jb-app-kpi__sub">ends <span className="jb-nowrap">{fmtDayUTC(friday)}</span> 20:00 UTC</span>
+            <span className="jb-app-kpi__value jb-app-kpi__value--text">LIVE</span>
+            <span className="jb-app-kpi__label">Friday ladder 1797019200</span>
+            <span className="jb-app-kpi__sub">ends Fri 11 Dec 20:00 UTC · 2 tickets sold · counted 2026-12-07 19:26 UTC</span>
           </div>
+        </div>
+        <div id="jb-app-journey" className="jb-app-section">
+          <JourneyStepper />
         </div>
       </section>
 
@@ -196,8 +176,8 @@ export function TicketPage({ id }: { id: string }) {
     <PageShell title={isDemo ? 'Ticket — the recorded demo ticket' : `Ticket — ${id}`}>
       <p className="jb-lede">
         {isDemo
-          ? 'The one ticket ever sold: 4 rungs, 2 buy transactions, settled and collected. Every row below is from the recorded run — nothing here is a quote for a ticket you can buy today.'
-          : 'Unknown ticket id — the only ticket on record is the demo ticket.'}
+          ? 'The recorded demo ticket: 4 rungs, 2 buy transactions, settled and collected. It is the first of 9 tickets sold on devnet — the other 8 are $4.00 tickets on later ladders, all by the same team wallet, none settled (live chain count, re-frozen 2026-12-07 19:26 UTC). Every row below is from the recorded run — nothing here is a quote for a ticket you can buy today.'
+          : 'Unknown ticket id — the only settled ticket on record is the demo ticket; 8 later tickets exist on other ladders, none settled.'}
       </p>
       {!isDemo && (
         <p><a className="jb-btn jb-btn--primary" href="/ticket/demo" onClick={(e) => { e.preventDefault(); go('/ticket/demo'); }}>Open the demo ticket →</a></p>
@@ -252,6 +232,15 @@ export function VerifyPage() {
   // counts from the traction file's per-market rows.
   const txRows: { step: string; sig: string; result: string }[] = [
     { step: 'Ladder created', sig: SNAP.ladderTx, result: `Ladder PDA · S0 $61.27072737 · end ${SNAP.ladder.endTs}` },
+    // H-33 — the 4 rung-market-created txs: the landing says "All 30
+    // transactions — full table on /verify", so /verify must list 30, not
+    // 26. Slots and CU from the recorded run (same values as the landing's
+    // PROOF_ROWS CREATE_SLOTS / CREATE_CU).
+    ...TRACTION.ticketMarkets.map((m, i) => ({
+      step: `Rung ${m.rung} market created`,
+      sig: m.createRoundTx,
+      result: `Slot ${['530,328,618', '530,328,643', '530,328,648', '530,328,654'][i]} · ${['164,067', '149,067', '153,542', '152,053'][i]} CU · pm-AMM market for rung ${m.rung}`,
+    })),
     ...SNAP.buys.map((b) => ({ step: `Buy rungs ${b.rungs}`, sig: b.tx, result: `${b.cu.toLocaleString('en-US')} CU · 2 legs, one tx` })),
     ...SNAP.rungs.map((r) => ({ step: `Resolve rung ${r.rung}`, sig: r.resolveTx, result: `Resolved ${r.outcome} from the stored print` })),
     ...SNAP.rungs.map((r) => ({ step: `Claim rung ${r.rung}`, sig: r.claimTx, result: r.claimMusdc > 0 ? `Paid ${fmtSignedUsd(r.claimMusdc, 3)}, 1:1` : 'No payout — rung did not land' })),
@@ -299,9 +288,12 @@ export function VerifyPage() {
         <p>
           Buyer paid $4.00 gross ($3.92 net + $0.08 fee). Claims paid $3.415 (rungs 1–2). Buyer net −$0.585.
           The pools held the $4.00; the claims came out of the pools, 1:1, on-chain — see the claim txs below.
-          The stuck upgrade-run ladder is the exception: $8 of LP seed + $4 of buys stranded, unresolved —
-          ladder <CopyHash sig={SNAP.stuckLadder.account} kind="addr" /> (S0 $61.97595708, end{' '}
-          {fmtTime(SNAP.stuckLadder.endTs)}). Recovery not tested.
+          Seven ladders are stuck (verified, re-frozen 2026-12-07 19:26 UTC): the v3-run ladder —{' '}
+          <CopyHash sig={SNAP.stuckLadderV3.account} kind="addr" /> (end {SNAP.stuckLadderV3.endTime}) — and six
+          short ladders created after it (1796651050, 1796651749, 1796652342, 1796653387, 1796659064, 1796661074).
+          $28 of buys is stranded across the seven ($4 each), unresolved. The upgrade-run ladder{' '}
+          (S0 $61.97595708, end {fmtTime(SNAP.stuckLadder.endTs)}) is recorded as stuck in the snapshot — not
+          re-verified in this count. Recovery not tested.
         </p>
       </details>
       <details className="jb-fold">
@@ -315,11 +307,11 @@ export function VerifyPage() {
           <thead><tr><th>Count</th><th>Recomputed</th><th>How</th></tr></thead>
           <tbody>
             <tr><td>Market txs</td><td><b>{allTrades.length} entries · {distinctTradeSigs.size} distinct</b></td><td>Per-rung trade lists sum to {allTrades.length} entries; the 2 buy txs each appear under 2 rungs, so distinct signatures are {distinctTradeSigs.size}. Kinds: {kindCount('swap')} swaps · {kindCount('claim')} claims · {kindCount('resolve')} resolve attempts — {resolvesSucceeded} succeeded, {resolvesFailed} failed (6008) · {kindCount('deposit')} deposits · {kindCount('other')} other.</td></tr>
-            <tr><td>Ticket sold</td><td><b>1</b></td><td>{SNAP.buys.length} buy txs covering {SNAP.rungs.length} rungs of one ladder — one ticket, not {SNAP.buys.length} buys.</td></tr>
+            <tr><td>Ticket sold</td><td><b>9</b></td><td>Live chain count, re-frozen 2026-12-07 19:26 UTC: the recorded demo ticket ({SNAP.buys.length} buy txs covering {SNAP.rungs.length} rungs of one ladder — one ticket, not {SNAP.buys.length} buys) plus 8 later $4.00 tickets, all by the same team wallet, none settled. The recorded run's own count is 1; the live total is 9.</td></tr>
             <tr><td>Independent testers</td><td><b>{TRACTION.traction.usersIndependent}</b></td><td>Distinct wallets: 1 team wallet (the buyer — the only receipt wallet) and {TRACTION.traction.usersIndependent} others. The /stats count at capture: independentTesters.distinctWallets {TRACTION.traction.usersIndependent}.</td></tr>
             <tr><td>Swaps</td><td><b>{swaps.length}</b></td><td>Trade rows with kind "swap" — one per rung.</td></tr>
-            <tr><td>Gross volume</td><td><b>{fmtUsd(grossVol)}</b></td><td>Per-rung gross buyer spend sums to {fmtUsd(grossVol)} (4 × $1.00). Net vault receipts on the swaps are {fmtUsd(netSwapVol)}; {fmtUsd(netSwapVol)} ÷ 0.98 (2% fee) = {fmtUsd(grossVol)} — same answer both ways. The rolled-up field agrees: {fmtUsd(TRACTION.traction.volumeTicketMusdc)}.</td></tr>
-            <tr><td>Fees</td><td><b>{fmtUsd(grossVol * 0.02)}</b></td><td>2% of gross {fmtUsd(grossVol)}. The rolled-up field agrees: {fmtUsd(TRACTION.traction.feesTicketMusdcAt2pct)}.</td></tr>
+            <tr><td>Gross volume</td><td><b>$36.00</b></td><td>Live total, re-frozen 2026-12-07 19:26 UTC: 9 tickets × $4.00. The recorded demo run's $4.00 is re-derived from the per-market rows — per-rung gross buyer spend sums to {fmtUsd(grossVol)} (4 × $1.00). Net vault receipts on the swaps are {fmtUsd(netSwapVol)}; {fmtUsd(netSwapVol)} ÷ 0.98 (2% fee) = {fmtUsd(grossVol)} — same answer both ways. The rolled-up field agrees: {fmtUsd(TRACTION.traction.volumeTicketMusdc)}. The other $32.00 is 8 later tickets at $4.00 each.</td></tr>
+            <tr><td>Fees</td><td><b>$0.72</b></td><td>2% of the live gross $36.00. The recorded demo run's fee is {fmtUsd(grossVol * 0.02)}; the rolled-up field agrees: {fmtUsd(TRACTION.traction.feesTicketMusdcAt2pct)}.</td></tr>
             <tr><td>Claims paid</td><td><b>{fmtUsd(claimsPaid, 3)}</b></td><td>Rung claims sum to {fmtUsd(claimsPaid, 3)} (rungs 1–2 landed).</td></tr>
           </tbody>
         </table>
@@ -327,13 +319,15 @@ export function VerifyPage() {
       <details className="jb-fold" open>
         <summary><b>Transactions — {txRows.length} listed here, of {SNAP.txCounts.total} distinct in total, with copy buttons</b></summary>
         <p>
-          This fold lists the {txRows.length} transactions the snapshot names directly (ladder, buys,
-          resolves, claims, upgrade, Custom-27 proof, refusals). The snapshot + traction files between
-          them name {namedSigs.size} distinct signatures; the other {SNAP.txCounts.total - namedSigs.size} are
-          the evidence-only signatures in TICKET-EVIDENCE.md §5 and the program signatures listed in the
-          snapshot data (txCounts.furtherProgramSigs, txCounts.v3RunAggregateSigs, txCounts.stagingTx,
-          txCounts.sweepTx, plus ticketTx / maxCostTx / tokensMissingTx) — every member of the {SNAP.txCounts.total} is named in this fold, in §5, or in the snapshot file. The {SNAP.txCounts.total} total
-          re-derives as: {SNAP.txCounts.note}
+          This fold lists the {txRows.length} transactions the snapshot names directly (ladder, the 4 rung
+          markets it created, buys, resolves, claims, upgrade, Custom-27 proof, refusals). The snapshot +
+          traction files between them name {namedSigs.size} distinct signatures; the other{' '}
+          {SNAP.txCounts.total - namedSigs.size} are the evidence-only signatures in TICKET-EVIDENCE.md §5, the
+          program signatures listed in the snapshot data (txCounts.furtherProgramSigs,
+          txCounts.v3RunAggregateSigs, txCounts.stagingTx, txCounts.sweepTx, plus ticketTx / maxCostTx /
+          tokensMissingTx), and the 2,649 newer program invocations counted from live RPC
+          (getSignaturesForAddress) at the {SNAP.txCounts.asOf} count — those are counted, not listed
+          individually, in this file. The {SNAP.txCounts.total} total re-derives as: {SNAP.txCounts.note}
         </p>
         <table className="jb-proof-table jb-proof-table--stack">
           <thead><tr><th>Step</th><th>Transaction</th><th>Result</th></tr></thead>
