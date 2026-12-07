@@ -709,7 +709,7 @@ export default function App() {
                 </div>
               </div>
               <p className="jb-hero-a__holder">
-                Holder of the recorded ticket: <CopyHash sig={SNAP.buyer} kind="addr" /> (team — the only buyer so far)
+                Holder of the recorded ticket: <CopyHash sig={SNAP.buyer} kind="addr" /> (team wallet — one of 3 buyer wallets; re-frozen 2026-12-07 20:46 UTC)
               </p>
             </div>
           </div>
@@ -1072,7 +1072,7 @@ export default function App() {
                 <p className="jb-muted">Accept only the update that straddles end. Anything else is refused with the new
                   error <b>PrintNotCrossing</b> — a keeper to save the crossing update and re-post it is
                   planned, not yet proven: 7 ladders have lost their prints and no re-post has ever succeeded
-                  (re-frozen 2026-12-07 19:26 UTC).</p>
+                  (re-frozen 2026-12-07 20:46 UTC).</p>
                 <PythPrint />
                 {/* P1-16 — legend dots are light on the dark ground (the old
                     ink dots were invisible here); the prohibition sign
@@ -1106,7 +1106,7 @@ export default function App() {
           <Reveal>
             <p className="jb-sectionlabel">Proof wall — every row is a real transaction</p>
             <h2 className="jb-h2">Don&rsquo;t take our word for it. Take the chain&rsquo;s.</h2>
-            {/* H-9 — the total re-derives from txCounts (2723, full union:
+            {/* H-9 — the total re-derives from txCounts (2729, full union:
                 evidence ∪ ticket-program signatures), and the table states
                 what it shows: PROOF_ROWS.length key rows. /verify lists the
                 named rows and re-derives the full total. */}
@@ -1164,15 +1164,15 @@ export default function App() {
             <Reveal>
               <ul className="jb-check">
                 {[
-                  { s: 'DONE', t: 'Ticket buys YES/NO on the official pm-AMM', n: '9 tickets sold (re-frozen 2026-12-07 19:26 UTC): the recorded demo ticket — 4 rungs, 2 buy txs, $4.00 gross — plus 8 later $4.00 tickets; $36.00 gross volume ($35.28 net + $0.72 fee)', links: SNAP.buys.map((b) => ({ label: `buy rungs ${b.rungs}`, href: txUrl(b.tx) })) },
+                  { s: 'DONE', t: 'Ticket buys YES/NO on the official pm-AMM', n: '15 tickets sold (re-frozen 2026-12-07 20:46 UTC): 15 on-chain tickets at $4.00 each — 1 on the v3-run ladder, 6 on short ladders, 8 on the Friday ladder; $60.00 gross volume ($58.80 net + $1.20 fee). The recorded demo run is separate: 4 rungs, 2 buy txs, $4.00 gross.', links: SNAP.buys.map((b) => ({ label: `buy rungs ${b.rungs}`, href: txUrl(b.tx) })) },
                   { s: 'DONE', t: 'Ladder resolves from the stored Pyth print', n: '4/4 rungs resolved · winning side 1 = YES, 2 = NO, on-chain', links: SNAP.rungs.map((r) => ({ label: `R${r.rung}`, href: txUrl(r.resolveTx) })) },
                   { s: 'DONE', t: 'Claims pay 1:1', n: '+$1.707 / +$1.708 landed in the buyer wallet', links: SNAP.rungs.filter((r) => r.claimMusdc > 0).map((r) => ({ label: `R${r.rung} claim`, href: txUrl(r.claimTx) })) },
                   { s: 'DONE', t: 'Unique-print strict rule (Option A)', n: 'Proven live in the upgrade run — a non-straddling print was refused (Custom 27). This demo run’s own prev_publish_time was not stored, so its check stays open on the proof verdicts.', links: [{ label: 'Custom 27 proof', href: txUrl(SNAP.custom27Tx) }, { label: 'upgrade', href: txUrl(SNAP.upgradeTxV3) }] },
                   { s: 'TESTED', t: 'max_cost revert', n: 'BUILD-PLAN §9 — refused on-chain (Custom 28) on the current build', links: [{ label: 'Custom 28 proof', href: txUrl(SNAP.maxCostTx) }] },
                   { s: 'TESTED', t: 'Creator-fee sweep', n: 'Swept live on v3 rung 1 — 10,000 raw mUSDC to the round creator (slot 530,474,904); rungs 2–4 fees not yet swept', links: [{ label: 'sweep tx', href: txUrl('3pDhaMn9QNR6gmhd31qxpT1eUjjsg6aYq8sQsL7aJgpgK2AUH6fH9gAPNdyKBmPWqP2vYWTyS4f7NFJSg17raSET') }] },
-                  { s: 'DONE', t: 'Real-strike Friday ladder', n: 'LIVE: ladder 1797019200, S0 $60.1639, strikes $61.9688 / $63.7737 / $65.5786 / $67.3835 (+300 / +600 / +900 / +1200 bps), 2 tickets sold (re-frozen 2026-12-07 19:26 UTC)', links: [{ label: 'Friday ladder', href: 'https://explorer.solana.com/address/4kiU2sHVnfPgRXmRMYFehJWnQ4VtsUXa7u1uWLdRpRux?cluster=devnet' }] },
+                  { s: 'DONE', t: 'Real-strike Friday ladder', n: 'LIVE: ladder 1797019200, S0 $60.1639, strikes $61.9688 / $63.7737 / $65.5786 / $67.3835 (+300 / +600 / +900 / +1200 bps), 8 tickets sold (re-frozen 2026-12-07 20:46 UTC)', links: [{ label: 'Friday ladder', href: 'https://explorer.solana.com/address/4kiU2sHVnfPgRXmRMYFehJWnQ4VtsUXa7u1uWLdRpRux?cluster=devnet' }] },
                   { s: 'NOT DONE', t: 'Authority move off a single key', n: 'Single-key upgrade authority, disclosed', links: [] },
-                  { s: '0', t: 'Independent tester loop', n: '1 team buyer, 0 independent testers — the gap to close', links: [] },
+                  { s: '0', t: 'Independent tester loop', n: '3 buyer wallets, 0 independent testers (re-frozen 2026-12-07 20:46 UTC) — the gap to close', links: [] },
                   { s: 'NOT DONE', t: 'Public repo + short demo', n: 'Public repo: live (link in the footer). Short demo: BUILD-PLAN item — no public short demo exists yet; the desktop + mobile scroll videos are QA captures in a private directory, not a public demo.', links: [] },
                 ].map((c) => (
                   <li key={c.t}>
@@ -1275,7 +1275,7 @@ export default function App() {
           </span>
           <span><a href="https://github.com/mohamedwael201193/jumpback" target="_blank" rel="noreferrer">Public repo ↗</a></span>
           <span className="jb-mono" style={{ fontSize: 12 }}>
-            Snapshot {new Date(SNAP.capturedAt).toISOString().slice(0, 19).replace('T', ' ')} UTC · Traction {new Date(TRACTION.capturedAt).toISOString().slice(0, 19).replace('T', ' ')} UTC
+            Snapshot {new Date(SNAP.capturedAt).toISOString().slice(0, 19).replace('T', ' ')} UTC · Traction file {new Date(TRACTION.capturedAt).toISOString().slice(0, 19).replace('T', ' ')} UTC (file capture) · Live totals re-frozen 2026-12-07 20:46 UTC
           </span>
         </div>
       </footer>

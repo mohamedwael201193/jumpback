@@ -117,17 +117,20 @@ const TOTAL_GROSS = TOTAL_NET + TOTAL_FEE;
  * H-2/H-21: 26 counts per-rung ENTRIES across the 4 rung lists — the two buy
  * txs each appear in two lists — so the headline is the distinct count, with
  * the 26-entry double-count disclosed, not hidden). "Ticket buys" counts
- * TICKETS — the live total is 9 (honesty H-31, re-frozen 2026-12-07 19:26 UTC:
- * 1 recorded demo ticket + 8 later $4.00 tickets, all by the same team
- * wallet), not the recorded run's 1. Volume is GROSS buyer spend $36.00 =
- * $35.28 net + $0.72 fee (2% of gross) — the recorded demo run's own
+ * TICKETS — the live total is 15 (honesty H-31, re-frozen 2026-12-07 20:46 UTC:
+ * 15 ticket creations on chain — 1 on the v3-run ladder, 6 on short ladders, 8 on the Friday ladder —
+ * from 3 buyer wallets), not the recorded run's 1. The recorded demo run is a separate ticket-equivalent
+ * (4 rungs, 2 buy txs, $4.00 gross, no ticket PDA — its buys were direct pm-AMM swaps, so it is not
+ * one of the 15 creations); its money is re-derived on /verify, not added to the strip total.
+ * Volume is GROSS buyer spend $60.00 = $58.80 net + $1.20 fee (2% of gross) — the recorded demo run's own
  * $4.00 = $3.92 net + $0.08 fee is re-derived on /verify. Static final
  * values only — no count-up animation anywhere in this file (adversarial
  * N-3): a KPI that climbs from $0 prints false proof numbers on first
- * paint. Team wallets are counted separately and labelled (honesty H-14:
- * 1 buyer + 3 operator signers); independent testers read 0 — the gap,
+ * paint. Buyer wallets are counted, never classified (honesty H-31: wallet
+ * class is not determinable from chain alone — the count is "3 buyer
+ * wallets"); independent testers read 0 — the gap,
  * shown, not hidden. Source: the live chain count, re-frozen 2026-12-07
- * 19:26 UTC (program sigs 2,699; 9 ticket creations) + the committed
+ * 20:46 UTC (program sigs 2,705; 15 ticket creations) + the committed
  * on-chain count (public/pmamm-traction.json, captured 2026-12-07 05:31
  * UTC, slot 530357965) for the recorded-run cells — the same numbers as
  * the big-number strip below and the stats the API serves.
@@ -138,18 +141,18 @@ export function TractionStrip() {
       <div className="jb-traction__head">
         <b>Traction — counted from chain</b>
         <STag kind="live">DEVNET</STag>
-        <STag kind="recorded">RE-FROZEN 2026-12-07 19:26 UTC</STag>
+        <STag kind="recorded">RE-FROZEN 2026-12-07 20:46 UTC</STag>
         <span className="jb-traction__src">
           Live chain totals. The recorded demo run — 1 ticket, $4.00 — is re-derived on /verify.{' '}
           <a href="/verify" onClick={(e) => { e.preventDefault(); go('/verify'); }}>Counted from chain ↗</a>
         </span>
       </div>
       <div className="jb-traction__grid">
-        <div><b>9</b><span>Tickets sold</span><i>1 demo + 8 later · 1 buyer · RECORDED 2026-12-07 19:26 UTC</i></div>
-        <div><b>{T.usersIndependent}</b><span>Independent testers</span><i><STag kind="gap">THE GAP</STag> 1 buyer + 3 operator signers, team</i></div>
+        <div><b>15</b><span>Tickets sold</span><i>15 tickets · 3 buyer wallets · RECORDED 2026-12-07 20:46 UTC</i></div>
+        <div><b>{T.usersIndependent}</b><span>Independent testers</span><i><STag kind="gap">THE GAP</STag> 3 buyer wallets, 0 independent testers · RECORDED 2026-12-07 20:46 UTC</i></div>
         <div><b>{T.distinctTxTicketMarkets}</b><span>Market txs</span><i>recorded run — distinct signatures · 26 entries across 4 rung lists (each buy tx covers 2 rungs): 2 buys · 4 claims · 4 successful resolves (2 more failed) · 6 failed · 4 seed · 4 creates</i></div>
-        <div><b>$36.00</b><span>Volume</span><i>gross buyer spend, all 9 tickets · $35.28 net + $0.72 fee — seed excluded</i></div>
-        <div><b>$0.72</b><span>Fees</span><i>2% of gross volume — computed</i></div>
+        <div><b>$60.00</b><span>Volume</span><i>gross buyer spend, all 15 tickets · $58.80 net + $1.20 fee — seed excluded · RECORDED 2026-12-07 20:46 UTC</i></div>
+        <div><b>$1.20</b><span>Fees</span><i>2% of gross volume — computed · RECORDED 2026-12-07 20:46 UTC</i></div>
       </div>
     </div>
   );
@@ -159,7 +162,7 @@ export function TractionStrip() {
 /**
  * P0-13 — "This week" strip. The week is a visible object: what is live now,
  * what ends when, what comes next. The Friday ladder (1797019200) IS live —
- * it ends Fri 11 Dec 20:00 UTC with 2 tickets sold — so the strip counts down
+ * it ends Fri 11 Dec 20:00 UTC with 8 tickets sold — so the strip counts down
  * to its END, and says plainly that seven ladders are stuck ($28 of buys
  * stranded), not two. The recorded demo ladder is settled history (7-minute
  * cycle, ended Mon 07 Dec 03:40 UTC); its receipts are below. Honesty H-32:
@@ -174,8 +177,8 @@ export function ThisWeekStrip() {
       <div className="jb-week__main">
         <b>This week</b>
         <span>
-          The Friday ladder is <b>LIVE now</b> — ends <b>Fri 11 Dec 20:00 UTC</b>, 2 tickets sold
-          (re-frozen 2026-12-07 19:26 UTC). The DEMO ladder before it (7-minute cycle, ended{' '}
+          The Friday ladder is <b>LIVE now</b> — ends <b>Fri 11 Dec 20:00 UTC</b>, 8 tickets sold
+          (re-frozen 2026-12-07 20:46 UTC). The DEMO ladder before it (7-minute cycle, ended{' '}
           {fmtTime(SNAP.ladder.endTs)}) settled — its receipts are below. Seven ladders are stuck
           (the v3-run ladder, ended {SNAP.stuckLadderV3.endTime}, and six short ladders created after
           it) — $28 of buys stranded, unresolved; the recovery path is not tested.
@@ -314,7 +317,7 @@ export function TransparencyPanel() {
       </details>
       <div className="jb-transparency__rows">
         <div><b>Worst case — recorded ticket</b><span>The most you can lose on this recorded ticket: <b>{fmtUsd(TOTAL_GROSS, 4)}</b> — no liquidation, no margin, no debt. $7.14 is the quote for a $100 planned buy (3 YES per rung, recorded quote — computed from the recorded buyYesRaw, which understates the YES actually received); $4.00 is the recorded ticket's actual worst case (4 × $1.00). (The worked example on this page is a $2.40 ticket — worst case $2.40.)</span></div>
-        <div><b>Friday ladder — live now</b><span>The Friday ladder (1797019200) is live — ends Fri 11 Dec 20:00 UTC, 2 tickets sold (re-frozen 2026-12-07 19:26 UTC). The recorded ticket ended {fmtTime(SNAP.ladder.endTs)} — settled. <Countdown target={new Date(1797019200 * 1000)} /></span></div>
+        <div><b>Friday ladder — live now</b><span>The Friday ladder (1797019200) is live — ends Fri 11 Dec 20:00 UTC, 8 tickets sold (re-frozen 2026-12-07 20:46 UTC). The recorded ticket ended {fmtTime(SNAP.ladder.endTs)} — settled. <Countdown target={new Date(1797019200 * 1000)} /></span></div>
         <div><b>Settlement source</b><span>Pyth SOL/USD — this recorded run settled under the LEGACY rule (legacy-write-once-earliest): the crank recorded the first print it posted after end, and no prev_publish_time was stored or checked. The STRICT rule (prev_publish_time &lt; end ≤ publish_time) is the fix — proven live in the upgraded program (a non-straddling print was refused on-chain, Custom 27) and governs NEW ladders, not this run. The price itself is the proof.</span></div>
         <div><b>Quote freshness</b><span>Recorded run — captured {new Date(SNAP.capturedAt).toISOString().slice(0, 19).replace('T', ' ')} UTC. The live quote at signing comes from the pool.</span></div>
         <div><b>The ticket wins</b><span>The quote on this ticket is the price — if anything on the page differs, the ticket wins.</span></div>
@@ -688,7 +691,7 @@ export function HonestFAQ() {
     { q: 'Is the payout exact?', a: 'No — a step, approximate. A small jump pays a little, a big jump pays more; the table is exact.' },
     { q: 'Do liquidity providers earn fees?', a: 'No — pm-AMM LPs earn no fee. The 1% creator share offsets part of the seed’s loss, disclosed above.' },
     { q: 'What if no ladder is live?', a: 'A ladder is live right now — the Friday ladder, ends Fri 11 Dec 20:00 UTC. When none is live, the strip at the top says so plainly.' },
-    { q: 'What about the stuck ladders?', a: 'Seven ladders are stuck (verified, re-frozen 2026-12-07 19:26 UTC): the v3-run ladder and six short ladders — $28 of buys stranded, unresolved, and the recovery path is not tested. They are disclosed on this page and on /verify — they are not hidden.' },
+    { q: 'What about the stuck ladders?', a: 'Seven ladders are stuck (verified, re-frozen 2026-12-07 20:46 UTC): the v3-run ladder and six short ladders — $28 of buys stranded, unresolved, and the recovery path is not tested. They are disclosed on this page and on /verify — they are not hidden.' },
   ];
   return (
     <div className="jb-faq" aria-label="Honest answers">

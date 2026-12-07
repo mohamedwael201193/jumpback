@@ -119,7 +119,7 @@ export function AppPage() {
           <div className="jb-app-kpi">
             <span className="jb-app-kpi__value jb-app-kpi__value--text">LIVE</span>
             <span className="jb-app-kpi__label">Friday ladder 1797019200</span>
-            <span className="jb-app-kpi__sub">ends Fri 11 Dec 20:00 UTC · 2 tickets sold · counted 2026-12-07 19:26 UTC</span>
+            <span className="jb-app-kpi__sub">ends Fri 11 Dec 20:00 UTC · 8 tickets sold · counted 2026-12-07 20:46 UTC</span>
           </div>
         </div>
         <div id="jb-app-journey" className="jb-app-section">
@@ -176,8 +176,8 @@ export function TicketPage({ id }: { id: string }) {
     <PageShell title={isDemo ? 'Ticket — the recorded demo ticket' : `Ticket — ${id}`}>
       <p className="jb-lede">
         {isDemo
-          ? 'The recorded demo ticket: 4 rungs, 2 buy transactions, settled and collected. It is the first of 9 tickets sold on devnet — the other 8 are $4.00 tickets on later ladders, all by the same team wallet, none settled (live chain count, re-frozen 2026-12-07 19:26 UTC). Every row below is from the recorded run — nothing here is a quote for a ticket you can buy today.'
-          : 'Unknown ticket id — the only settled ticket on record is the demo ticket; 8 later tickets exist on other ladders, none settled.'}
+          ? 'The recorded demo ticket: 4 rungs, 2 buy transactions, settled and collected. It came first; 15 tickets have since been created on chain — all $4.00, on later ladders, none settled (live chain count, re-frozen 2026-12-07 20:46 UTC). Every row below is from the recorded run — nothing here is a quote for a ticket you can buy today.'
+          : 'Unknown ticket id — the only settled ticket on record is the demo ticket; 15 later tickets exist on other ladders, none settled.'}
       </p>
       {!isDemo && (
         <p><a className="jb-btn jb-btn--primary" href="/ticket/demo" onClick={(e) => { e.preventDefault(); go('/ticket/demo'); }}>Open the demo ticket →</a></p>
@@ -212,7 +212,7 @@ export function TicketPage({ id }: { id: string }) {
                 "Recorded quote" row, which said no live quoter exists. */}
             <Quoter />
             <div><b>Worst case — recorded ticket: $4.00</b><span>For the whole recorded ticket — the most the buyer could lose. $7.14 is the quote for a $100 planned buy (3 YES per rung, recorded quote — computed from the recorded buyYesRaw, which understates the YES actually received); $4.00 is the recorded ticket's actual worst case (4 × $1.00). The worked example elsewhere on this site is a $2.40 ticket — worst case $2.40.</span></div>
-            <div><b>Holder</b><span>Buyer <CopyHash sig={SNAP.buyer} kind="addr" /> (team wallet — the only buyer so far; 0 independent testers).</span></div>
+            <div><b>Holder</b><span>Buyer <CopyHash sig={SNAP.buyer} kind="addr" /> (team wallet — one of 3 buyer wallets; 0 independent testers — re-frozen 2026-12-07 20:46 UTC).</span></div>
             <div><b>Buys</b><span>Two transactions, 911,693 CU (rungs 1+2) + 912,644 CU (rungs 3+4) = 1,824,337 CU total. <CopyHash sig={SNAP.buys[0].tx} /> · <CopyHash sig={SNAP.buys[1].tx} /></span></div>
           </div>
           <h2 className="jb-h2" style={{ fontSize: 28, marginTop: 40 }}>The receipt</h2>
@@ -288,7 +288,7 @@ export function VerifyPage() {
         <p>
           Buyer paid $4.00 gross ($3.92 net + $0.08 fee). Claims paid $3.415 (rungs 1–2). Buyer net −$0.585.
           The pools held the $4.00; the claims came out of the pools, 1:1, on-chain — see the claim txs below.
-          Seven ladders are stuck (verified, re-frozen 2026-12-07 19:26 UTC): the v3-run ladder —{' '}
+          Seven ladders are stuck (verified, re-frozen 2026-12-07 20:46 UTC): the v3-run ladder —{' '}
           <CopyHash sig={SNAP.stuckLadderV3.account} kind="addr" /> (end {SNAP.stuckLadderV3.endTime}) — and six
           short ladders created after it (1796651050, 1796651749, 1796652342, 1796653387, 1796659064, 1796661074).
           $28 of buys is stranded across the seven ($4 each), unresolved. The upgrade-run ladder{' '}
@@ -307,11 +307,11 @@ export function VerifyPage() {
           <thead><tr><th>Count</th><th>Recomputed</th><th>How</th></tr></thead>
           <tbody>
             <tr><td>Market txs</td><td><b>{allTrades.length} entries · {distinctTradeSigs.size} distinct</b></td><td>Per-rung trade lists sum to {allTrades.length} entries; the 2 buy txs each appear under 2 rungs, so distinct signatures are {distinctTradeSigs.size}. Kinds: {kindCount('swap')} swaps · {kindCount('claim')} claims · {kindCount('resolve')} resolve attempts — {resolvesSucceeded} succeeded, {resolvesFailed} failed (6008) · {kindCount('deposit')} deposits · {kindCount('other')} other.</td></tr>
-            <tr><td>Ticket sold</td><td><b>9</b></td><td>Live chain count, re-frozen 2026-12-07 19:26 UTC: the recorded demo ticket ({SNAP.buys.length} buy txs covering {SNAP.rungs.length} rungs of one ladder — one ticket, not {SNAP.buys.length} buys) plus 8 later $4.00 tickets, all by the same team wallet, none settled. The recorded run's own count is 1; the live total is 9.</td></tr>
-            <tr><td>Independent testers</td><td><b>{TRACTION.traction.usersIndependent}</b></td><td>Distinct wallets: 1 team wallet (the buyer — the only receipt wallet) and {TRACTION.traction.usersIndependent} others. The /stats count at capture: independentTesters.distinctWallets {TRACTION.traction.usersIndependent}.</td></tr>
+            <tr><td>Ticket sold</td><td><b>15</b></td><td>Live chain count, re-frozen 2026-12-07 20:46 UTC: 15 tickets created on chain, all $4.00 — 1 on the v3-run ladder, 6 on short ladders, 8 on the Friday ladder — none settled. The recorded run's own count is 1 ticket (4 rungs, 2 buy txs, $4.00 gross), counted separately.</td></tr>
+            <tr><td>Independent testers</td><td><b>{TRACTION.traction.usersIndependent}</b></td><td>Distinct wallets: 3 buyer wallets (the recorded run's buyer is the only receipt wallet so far — the other buyers' tickets are unsettled, no claims yet) and {TRACTION.traction.usersIndependent} independent testers. The /stats count at the re-freeze (2026-12-07 20:46 UTC): independentTesters.distinctWallets {TRACTION.traction.usersIndependent}.</td></tr>
             <tr><td>Swaps</td><td><b>{swaps.length}</b></td><td>Trade rows with kind "swap" — one per rung.</td></tr>
-            <tr><td>Gross volume</td><td><b>$36.00</b></td><td>Live total, re-frozen 2026-12-07 19:26 UTC: 9 tickets × $4.00. The recorded demo run's $4.00 is re-derived from the per-market rows — per-rung gross buyer spend sums to {fmtUsd(grossVol)} (4 × $1.00). Net vault receipts on the swaps are {fmtUsd(netSwapVol)}; {fmtUsd(netSwapVol)} ÷ 0.98 (2% fee) = {fmtUsd(grossVol)} — same answer both ways. The rolled-up field agrees: {fmtUsd(TRACTION.traction.volumeTicketMusdc)}. The other $32.00 is 8 later tickets at $4.00 each.</td></tr>
-            <tr><td>Fees</td><td><b>$0.72</b></td><td>2% of the live gross $36.00. The recorded demo run's fee is {fmtUsd(grossVol * 0.02)}; the rolled-up field agrees: {fmtUsd(TRACTION.traction.feesTicketMusdcAt2pct)}.</td></tr>
+            <tr><td>Gross volume</td><td><b>$60.00</b></td><td>Live total, re-frozen 2026-12-07 20:46 UTC: 15 tickets × $4.00 — 1 on the v3-run ladder, 6 on short ladders, 8 on the Friday ladder. The recorded demo run's $4.00 is separate from this total and is re-derived from the per-market rows — per-rung gross buyer spend sums to {fmtUsd(grossVol)} (4 × $1.00). Net vault receipts on the swaps are {fmtUsd(netSwapVol)}; {fmtUsd(netSwapVol)} ÷ 0.98 (2% fee) = {fmtUsd(grossVol)} — same answer both ways. The rolled-up field agrees: {fmtUsd(TRACTION.traction.volumeTicketMusdc)}.</td></tr>
+            <tr><td>Fees</td><td><b>$1.20</b></td><td>2% of the live gross $60.00. The recorded demo run's fee is {fmtUsd(grossVol * 0.02)}; the rolled-up field agrees: {fmtUsd(TRACTION.traction.feesTicketMusdcAt2pct)}.</td></tr>
             <tr><td>Claims paid</td><td><b>{fmtUsd(claimsPaid, 3)}</b></td><td>Rung claims sum to {fmtUsd(claimsPaid, 3)} (rungs 1–2 landed).</td></tr>
           </tbody>
         </table>
@@ -325,7 +325,7 @@ export function VerifyPage() {
           {SNAP.txCounts.total - namedSigs.size} are the evidence-only signatures in TICKET-EVIDENCE.md §5, the
           program signatures listed in the snapshot data (txCounts.furtherProgramSigs,
           txCounts.v3RunAggregateSigs, txCounts.stagingTx, txCounts.sweepTx, plus ticketTx / maxCostTx /
-          tokensMissingTx), and the 2,649 newer program invocations counted from live RPC
+          tokensMissingTx), and the 2,655 newer program invocations counted from live RPC
           (getSignaturesForAddress) at the {SNAP.txCounts.asOf} count — those are counted, not listed
           individually, in this file. The {SNAP.txCounts.total} total re-derives as: {SNAP.txCounts.note}
         </p>

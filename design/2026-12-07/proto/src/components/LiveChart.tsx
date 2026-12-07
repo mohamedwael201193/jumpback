@@ -802,7 +802,7 @@ export default function LiveChart() {
       </div>
       <p className="jb-payout__note">
         Strikes are S0 × 1.03 / 1.06 / 1.09 / 1.12 with S0 = ${FRIDAY_S0_USD.toFixed(4)} — the LIVE
-        Friday ladder's S0 (ladder 1797019200, ends Fri 11 Dec 20:00 UTC, 2 tickets sold), NOT the
+        Friday ladder's S0 (ladder 1797019200, ends Fri 11 Dec 20:00 UTC, 8 tickets sold, re-frozen 2026-12-07 20:46 UTC), NOT the
         demo run drawn on the chart above, whose own S0 was ${S0_USD.toFixed(4)} and whose strikes were
         −20/−10/+10/+300 bps and resolved YES / YES / NO / NO, TICKET-EVIDENCE §2). Each
         landed rung pays $3 per $100 planned, so +3% pays $3, +6% pays $6, +12% or more pays
