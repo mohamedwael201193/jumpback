@@ -178,7 +178,7 @@ export default function Overview() {
               <div className="jb-receipt__line"><span>Ticket, all four rungs, as quoted</span><b>{usd(q.totalGrossUsd)}</b></div>
               <div className="jb-receipt__line"><span>pm-AMM fee, inside that</span><span>{usd(q.totalFeeUsd)}</span></div>
               <div className="jb-receipt__line"><span>Most you can lose, the on-chain cap</span><b>{usd(q.maxPayUsd)}</b></div>
-              <div className="jb-receipt__line"><span>Pays if all four land, each on its own</span><b>{usd(q.maxPayoutUsd)}</b></div>
+              <div className="jb-receipt__line"><span>All four landing pays this, each rung on its own</span><b>{usd(q.maxPayoutUsd)}</b></div>
               <div className="flex items-center justify-between" style={{ marginTop: 12 }}>
                 <span className="jb-tiny">read at slot {q.rungs.length ? quote?.slot : '—'}</span>
                 <Link className="jb-btn jb-btn--sm jb-btn--ghost" to="/app/ticket">Open the ticket</Link>

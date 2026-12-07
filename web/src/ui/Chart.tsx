@@ -20,6 +20,7 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
   const box = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const lineRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const domainRef = useRef<{ minValue: number; maxValue: number }>({ minValue: 0, maxValue: 1 });
 
   useEffect(() => {
     if (!box.current) return;
@@ -71,15 +72,24 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
       lastValueVisible: true,
       crosshairMarkerRadius: 3,
     });
-    // The frame must show the whole ladder: base at the bottom, top strike at
-    // the top. Without this the scale hugs the live print and every strike
-    // falls outside the plot, which made the caption a lie.
+    // The frame has to hold everything that is drawn: the base print, the four
+    // strikes, the live print and the samples recorded so far. A domain built
+    // from the ladder alone clipped the series out of the plot whenever the
+    // live print fell below the lowest strike, which is what happened when SOL
+    // dropped under $60 while the ladder was open. The range is kept in a ref
+    // and recomputed on every data update below, so it follows the price.
     const strikes = FRIDAY.rungs.map((r) => r.strikeUsd);
     const base = FRIDAY.baseSolUsd;
-    const lo = Math.min(base, ...strikes) * 0.9985;
-    const hi = Math.max(base, ...strikes) * 1.004;
+    const fit = (values: number[]) => {
+      const all = [base, ...strikes, ...values.filter((v) => Number.isFinite(v) && v > 0)];
+      const lo = Math.min(...all);
+      const hi = Math.max(...all);
+      const pad = Math.max((hi - lo) * 0.04, hi * 0.0015);
+      return { minValue: lo - pad, maxValue: hi + pad };
+    };
+    domainRef.current = fit([]);
     line.applyOptions({
-      autoscaleInfoProvider: () => ({ priceRange: { minValue: lo, maxValue: hi } }),
+      autoscaleInfoProvider: () => ({ priceRange: domainRef.current }),
     });
 
     chartRef.current = chart;
@@ -92,11 +102,19 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
     };
   }, []);
 
-  // data
+  // data. The domain is refitted here, before setData, so lightweight-charts
+  // re-reads the provider with the new range and the line can never be clipped
+  // out of its own frame as the print moves.
   useEffect(() => {
     const line = lineRef.current;
     if (!line) return;
     if (!series.length) return;
+    const strikes = FRIDAY.rungs.map((r) => r.strikeUsd);
+    const all = [FRIDAY.baseSolUsd, ...strikes, ...series.map((p) => p.value).filter((v) => Number.isFinite(v) && v > 0)];
+    const lo = Math.min(...all);
+    const hi = Math.max(...all);
+    const pad = Math.max((hi - lo) * 0.04, hi * 0.0015);
+    domainRef.current = { minValue: lo - pad, maxValue: hi + pad };
     line.setData(series as never);
     chartRef.current?.timeScale().scrollToRealTime();
   }, [series]);
