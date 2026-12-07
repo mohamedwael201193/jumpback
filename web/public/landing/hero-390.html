@@ -248,9 +248,18 @@ html.shot h1 span i{transform:none!important}
 <script>
 (function(){
   if(location.search.indexOf('shot')>-1)document.documentElement.className='shot';
-  var narrow=innerWidth<900, phone=/hero-390/.test(location.pathname);
-  if(narrow&&!phone){location.replace('/landing/hero-390.html'+location.search);return;}
-  if(!narrow&&phone){location.replace('/landing/hero-1440.html'+location.search);return;}
+  // The form factor is chosen with a media query, not with innerWidth: under device emulation
+  // the layout viewport reports wide for a moment before the meta viewport settles, and the
+  // change event is what closes that gap. Each document keeps its own file.
+  var phoneFile=/hero-390/.test(location.pathname);
+  var mq=matchMedia('(max-width:899px)');
+  function sync(){
+    if(mq.matches&&!phoneFile)location.replace('/landing/hero-390.html'+location.search);
+    else if(!mq.matches&&phoneFile)location.replace('/landing/hero-1440.html'+location.search);
+  }
+  sync();
+  [0,150,600,1500].forEach(function(t){setTimeout(sync,t);});
+  if(mq.addEventListener)mq.addEventListener('change',sync);
   var base=390;
   function fit(){document.documentElement.style.zoom=String(Math.min(1,(document.documentElement.clientWidth||innerWidth)/base));}
   fit();addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,400);
