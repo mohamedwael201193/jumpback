@@ -174,9 +174,8 @@ export default function Overview() {
                 not the others do. The maximum below is the best case, not the only one.
               </div>
               <div className="jb-receipt__sep" />
-              <div className="jb-receipt__line"><span>Ticket, all four rungs</span><b>{usd(q.totalGrossUsd)}</b></div>
+              <div className="jb-receipt__line"><span>Ticket, all four rungs, as quoted</span><b>{usd(q.totalGrossUsd)}</b></div>
               <div className="jb-receipt__line"><span>pm-AMM fee, inside that</span><span>{usd(q.totalFeeUsd)}</span></div>
-              <div className="jb-receipt__line"><span>Ticket, quoted</span><span>{usd(q.totalGrossUsd)}</span></div>
               <div className="jb-receipt__line"><span>Most you can lose, the on-chain cap</span><b>{usd(q.maxPayUsd)}</b></div>
               <div className="jb-receipt__line"><span>Pays if all four rungs land</span><b>{usd(q.rungs.reduce((a, r) => a + Math.round(r.yesOut * 100) / 100, 0))}</b></div>
               <div className="flex items-center justify-between" style={{ marginTop: 12 }}>
