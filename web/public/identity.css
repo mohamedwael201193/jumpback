@@ -366,3 +366,14 @@ html.jb-motion .jb-card.is-in{opacity:1;transform:none}
   .jb-rows > .jb-row:has(> div:nth-child(4)) .jb-row__val{font-size:17px}
   .jb-rows > .jb-row:has(> div:nth-child(4)) .jb-row__sub{font-size:11.5px;line-height:1.35}
 }
+@media (max-width:560px){
+  /* Program addresses on the proof screen: a 44-character token after a label on one
+     line wraps mid-address. Put each address on its own line, at a size that fits 390. */
+  .jb-mono > div > a{
+    display:block;
+    margin-top:2px;
+    font-size:11.5px;
+    line-height:1.5;
+    overflow-wrap:anywhere;
+  }
+}
