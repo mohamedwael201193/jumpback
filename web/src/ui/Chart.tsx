@@ -21,6 +21,7 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
   const chartRef = useRef<IChartApi | null>(null);
   const lineRef = useRef<ISeriesApi<'Line'> | null>(null);
   const domainRef = useRef<{ minValue: number; maxValue: number }>({ minValue: 0, maxValue: 1 });
+  const priceLineRef = useRef<ReturnType<ISeriesApi<'Line'>['createPriceLine']> | null>(null);
 
   useEffect(() => {
     if (!box.current) return;
@@ -116,7 +117,27 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
     const pad = Math.max((hi - lo) * 0.04, hi * 0.0015);
     domainRef.current = { minValue: lo - pad, maxValue: hi + pad };
     line.setData(series as never);
-    chartRef.current?.timeScale().scrollToRealTime();
+    // The current print is drawn as a price line with its value on the axis, so
+    // a page that has only seen one or two prints still shows the live number
+    // and the level it is at, instead of an empty rectangle. It is moved, not
+    // duplicated, on every update.
+    const last = series[series.length - 1];
+    if (last && Number.isFinite(last.value)) {
+      if (priceLineRef.current) line.removePriceLine(priceLineRef.current);
+      priceLineRef.current = line.createPriceLine({
+        price: last.value,
+        color: '#15130d',
+        lineWidth: 1,
+        lineStyle: LineStyle.Dotted,
+        axisLabelVisible: true,
+        title: '',
+      });
+    }
+    // The x-axis spans the first recorded print through now, so two prints fill
+    // the width and the line visibly grows as the reader watches. Without this
+    // a handful of points collapse into a sliver at the right edge and the plot
+    // reads as empty.
+    chartRef.current?.timeScale().fitContent();
   }, [series]);
 
   // strikes: rebuilt whenever the chart or the ladder changes
