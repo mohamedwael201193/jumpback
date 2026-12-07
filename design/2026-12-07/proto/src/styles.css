@@ -221,7 +221,11 @@ section { margin: 12px; border: 3px solid #000; border-radius: 40px; }
    worst-case box and the CTAs). The full proof cards stay below the hero;
    this is the first-screen summary only. One line at desktop/tablet, 2–3
    short lines at 390px; 13px, never under 12px. */
-.jb-proofstrip { display: block; margin-top: 8px; padding: 6px 14px 0; border-top: 1px solid var(--jb-line); font-size: 13px; line-height: 1.5; color: var(--jb-muted); text-align: center; }
+/* Fix round 3, N-28 side effect: the lifted tube band now crosses the
+   proof strip, and the strip's muted text sat directly on saturated
+   blue/green tube (the F-10/N-9 defect class). Give the strip the same
+   ice chip the lead carries, so no hero text ever sits on the tube. */
+.jb-proofstrip { display: block; margin-top: 8px; padding: 6px 14px 0; border-top: 1px solid var(--jb-line); font-size: 13px; line-height: 1.5; color: var(--jb-muted); text-align: center; background: var(--jb-ice); border-radius: 12px; }
 .jb-proofstrip b { color: var(--jb-ink); }
 .jb-proofstrip span { margin: 0 8px; }
 /* Fix round 4 (follow-up 2): the strip is display:block, not flex — flex
@@ -474,8 +478,8 @@ section { margin: 12px; border: 3px solid #000; border-radius: 40px; }
   /* Fix round 5, P1-1/N-8: the second sub-line is cut (App.tsx) and the
      remaining first-screen stack tightens further — CTAs + holder + strip
      lose ~10px of gaps so the holder line clears the 844px fold on mobile. */
-  .jb-hero .jb-hero__ctas { margin-top: 10px; }
-  .jb-hero-a__holder { margin-top: 8px; }
+  .jb-hero .jb-hero__ctas { margin-top: 6px; }
+  .jb-hero-a__holder { margin-top: 4px; }
   .jb-proofstrip { padding-top: 4px; line-height: 1.45; }
   .jb-kpi__num { font-size: 28px; }
 }
@@ -512,14 +516,19 @@ section { margin: 12px; border: 3px solid #000; border-radius: 40px; }
   .jb-hero { margin: 8px; border-radius: 32px; }
   section { margin: 8px; border-radius: 32px; }
   .jb-hero__ground { padding-top: 56px; }
-  .jb-hero-a__stub-ov { right: 8px; top: 6px; transform: rotate(-6deg); }
+  .jb-hero-a__stub-ov { right: 8px; top: -6px; width: 132px; transform: rotate(-6deg); }
   /* Fix round 3, N-26 (mobile): the arrow tip grazed the K's upper-right
      and the stub crowded the K/A bottoms. Shrink the arrow and move it
      down-left under the P — its tip lands ~28px below the glyph bottoms,
-     clear of every letter, its shaft over the ice gap — and drop the stub
-     fully inside the ground panel (top 6px) so it clears the wordmark.
-     The panel's top padding grows to 88px (landing ≤640 override below)
-     so the stub still clears the lead's first line. */
+     clear of every letter, its shaft over the ice gap. The stub drops to
+     top -6px (its top edge 9px below the K/A glyph bottoms, measured:
+     glyphs end 256, panel top 271) and narrows to 132px, so it clears
+     the wordmark AND the lead with only 64px of panel top padding.
+     REVISION (first-screen budget): top 6px + 88px padding pushed the
+     holder's last line to ~866, 22px below the 844 fold (measured on the
+     8d4fe95 stills vs 818.5 on 20acd90). -6px/132px/64px reclaims 24px;
+     the CTAs/holder margins below reclaim 8px more, so the holder ends
+     ~834, back inside the fold. */
   .jb-hero-a__arrow-ov { bottom: -52px; right: 170px; width: 48px; }
   /* Fix round 3, N-25 (mobile): the coin sits higher so its disc clears
      the cap line — 10px above the glyph tops, 6px below the eyebrow pill. */
@@ -808,11 +817,12 @@ section { margin: 12px; border: 3px solid #000; border-radius: 40px; }
   background: transparent; border: 0; border-radius: 0;
   padding: 40px 20px 10px;
 }
-/* Fix round 3, N-26 (mobile): the stub now sits fully inside the panel
-   (top 6px, 70px tall, corner to ~355px below the panel top), so the lead
-   needs 88px of top padding to stay clear of it — measured on the 20acd90
-   mobile still (ticket 245–307, lead line 1 top ~315, panel top 271). */
-@media (max-width: 640px) { .jb-landing .jb-hero__ground { padding-top: 88px; } }
+/* Fix round 3, N-26 (mobile): the stub sits at top -6px, 132px wide
+   (spans 265–327, rotated corner ~333 below the panel top), so the lead
+   (text top = panel top + padding + 4px) needs 64px of top padding to
+   stay 6px clear of it — measured on the 20acd90 mobile still (glyphs
+   end 256, panel top 271). */
+@media (max-width: 640px) { .jb-landing .jb-hero__ground { padding-top: 64px; } }
 /* Contact shadows (user integration rule governs over the reference float):
    soft ellipse under the runner + arrow; drop shadow on the coin. */
 .jb-landing .jb-hero-a__runner-ov::after,
