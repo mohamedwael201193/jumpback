@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ColorType, LineStyle, createChart, type IChartApi, type ISeriesApi } from 'lightweight-charts';
+import { ColorType, LineStyle, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
 import { FRIDAY } from '../chain/friday';
 import type { Point } from './useLive';
 
@@ -16,6 +16,47 @@ interface Props {
  * marked on the time axis. Nothing is backfilled: the line starts when the
  * reader arrives and grows with the feed, which is the honest picture.
  */
+/**
+ * Even time steps between the first print and the latest one.
+ *
+ * Lightweight Charts spaces bars by index, not by time, so a window holding
+ * only three or five prints drew a short line in the middle of a plot whose
+ * axis still spanned the real minute. These bars put one slot on the axis at a
+ * fixed time step, and the slots between prints carry no value: they are gaps,
+ * not invented samples. Every number the line draws is a real Pyth print at its
+ * true time, and the axis is time-proportional.
+ */
+type Bar = { time: UTCTimestamp; value?: number };
+const MAX_BARS = 240;
+
+function timeEven(series: Point[]): Bar[] {
+  const first = series[0]?.time;
+  const last = series[series.length - 1]?.time;
+  const printed = new Map<number, number>();
+  series.forEach((p) => { if (Number.isFinite(p.value)) printed.set(p.time, p.value); });
+  if (!first || !last || last <= first) {
+    return series.map((p) => ({ time: p.time as UTCTimestamp, value: p.value }));
+  }
+  const step = Math.max(1, Math.ceil((last - first) / MAX_BARS));
+  const out: Bar[] = [];
+  const used = new Set<number>();
+  for (let t = first; t <= last; t += step) {
+    const v = printed.get(t);
+    out.push(v === undefined ? { time: t as UTCTimestamp } : { time: t as UTCTimestamp, value: v });
+    used.add(t);
+  }
+  if (!used.has(last)) {
+    const v = printed.get(last);
+    out.push(v === undefined ? { time: last as UTCTimestamp } : { time: last as UTCTimestamp, value: v });
+    used.add(last);
+  }
+  printed.forEach((v, t) => {
+    if (!used.has(t)) out.push({ time: t as UTCTimestamp, value: v });
+  });
+  out.sort((a, b) => (a.time as number) - (b.time as number));
+  return out;
+}
+
 export default function Chart({ series, height = 320, showStrikes = true }: Props) {
   const box = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -119,7 +160,8 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
     const hi = Math.max(...all);
     const pad = Math.max((hi - lo) * 0.04, hi * 0.0015);
     domainRef.current = { minValue: lo - pad, maxValue: hi + pad };
-    line.setData(series as never);
+    const data = timeEven(series);
+    line.setData(data as never);
     // The current print is drawn as a price line with its value on the axis, so
     // a page that has only seen one or two prints still shows the live number
     // and the level it is at, instead of an empty rectangle. It is moved, not
@@ -143,7 +185,7 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
     const ts = chartRef.current?.timeScale();
     if (ts) {
       ts.fitContent();
-      ts.setVisibleLogicalRange({ from: -0.5, to: series.length - 0.5 });
+      ts.setVisibleLogicalRange({ from: -0.5, to: data.length - 0.5 });
     }
   }, [series]);
 

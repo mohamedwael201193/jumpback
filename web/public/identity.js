@@ -42,6 +42,9 @@
     head.setAttribute('aria-hidden', 'true');
     var b = document.createElement('b');
     b.className = 'jb-price';
+    /* the app's own text is the accessible one; this is the same number drawn
+       larger, so a screen reader must not read it twice */
+    b.setAttribute('aria-hidden', 'true');
     c.appendChild(tag);
     c.appendChild(head);
     c.appendChild(b);

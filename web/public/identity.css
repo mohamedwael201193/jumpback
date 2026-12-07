@@ -325,6 +325,11 @@ details.jb-tiny p{font-size:12.5px;color:var(--ink-2);padding:8px 0 2px}
   section[aria-labelledby="quote-title"]::after{width:150px;height:150px;right:-40px;bottom:-40px}
 }
 
+/* App-side: the bottom nav is fixed and grows by the safe-area inset. At 90px
+   the last line of a route sat exactly at the nav's top edge on a notched
+   phone, so the phone keeps 118px of clearance instead. */
+@media (max-width:560px){ .jb-main{padding-bottom:118px} }
+
 /* ---------- 12. the desktop: ladder leads the row ----------------------- */
 @media (min-width:901px){
   .jb-main{padding:26px 30px 44px}
