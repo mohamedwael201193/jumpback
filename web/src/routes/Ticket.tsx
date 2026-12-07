@@ -204,8 +204,10 @@ export default function TicketRoute() {
             <p className="jb-sub">Reading the four markets. No price is shown until a real one comes back.</p>
           )}
           <p className="jb-tiny" style={{ marginTop: 10 }}>
-            The pools are seeded thin, so a single order moves them: the $4.00 purchase at 19:10 UTC took the near rung
-            from about 32c to about 86c. That is the pm-AMM working with a small pool, not a pricing error.
+            Every ticket buys in all four markets at once, so all four have moved together: $4.00 of buying has the near
+            rung quoting about 91c and the other three about 87c. The near rung sits higher because more YES has been
+            taken out of it — its pool holds about a third less YES than the other three do. That is the pm-AMM working
+            with a thin pool, not a pricing error.
           </p>
           <p className="jb-tiny" style={{ marginTop: 10 }}>
             Prices are the pm-AMM's own implied YES for 1 mUSDC in, computed from the live reserves. The payout column is
