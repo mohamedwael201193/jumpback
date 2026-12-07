@@ -70,7 +70,10 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
       priceLineVisible: false,
       priceLineColor: '#15130d',
       priceLineStyle: LineStyle.Dotted,
-      lastValueVisible: true,
+      // The current print is drawn by the price line below, with its value on the
+      // axis. Leaving the series' own last-value chip on puts a second chip for
+      // the same number under the first one, which reads as a rendering fault.
+      lastValueVisible: false,
       crosshairMarkerRadius: 3,
     });
     // The frame has to hold everything that is drawn: the base print, the four
@@ -133,11 +136,15 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
         title: '',
       });
     }
-    // The x-axis spans the first recorded print through now, so two prints fill
-    // the width and the line visibly grows as the reader watches. Without this
-    // a handful of points collapse into a sliver at the right edge and the plot
-    // reads as empty.
-    chartRef.current?.timeScale().fitContent();
+    // The x-axis spans exactly the first recorded print through the latest one,
+    // by logical index rather than by fitContent, so no right offset or scale
+    // padding can leave the line stopping short of the right edge. Two prints
+    // already fill the width, and the line grows as the reader watches.
+    const ts = chartRef.current?.timeScale();
+    if (ts) {
+      ts.fitContent();
+      ts.setVisibleLogicalRange({ from: -0.5, to: series.length - 0.5 });
+    }
   }, [series]);
 
   // strikes: rebuilt whenever the chart or the ladder changes
