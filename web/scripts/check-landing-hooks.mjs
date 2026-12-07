@@ -5,6 +5,12 @@
 // stays authored, because a record rewritten by a live read stops being evidence. Anything else
 // is a number that will go stale in silence, which is the defect this exists to catch.
 //
+// TWO NUMBERS, TWO STATES. Run against the authored file it reports one candidate per width -
+// the dated record - because every hook holds a dash and a dash is not a candidate. Run against
+// the filled page, twelve live strings sit inside hooks and twelve are excepted. A 1 and a 12
+// are the same verdict about different states, not a broken check; if you see one without the
+// other, you are looking at the wrong state.
+//
 // No dependencies: it walks tags with a stack, so a text node is judged by the element it is
 // actually inside. A dated record is excepted only when the markup says so: data-jb-record on
 // the element, or the settled-record section. Nothing else is excepted, because a silent
