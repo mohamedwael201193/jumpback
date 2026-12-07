@@ -226,9 +226,9 @@ section { margin: 12px; border: 3px solid #000; border-radius: 40px; }
    proof strip, and the strip's muted text sat directly on saturated
    blue/green tube (the F-10/N-9 defect class). Give the strip the same
    ice chip the lead carries, so no hero text ever sits on the tube. */
-.jb-proofstrip { display: block; margin-top: 8px; padding: 6px 14px 0; border-top: 1px solid var(--jb-line); font-size: 13px; line-height: 1.5; color: var(--jb-muted); text-align: center; background: var(--jb-ice); border-radius: 12px; }
+.jb-proofstrip { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 16px; row-gap: 2px; margin-top: 8px; padding: 6px 14px 0; border-top: 1px solid var(--jb-line); font-size: 13px; line-height: 1.5; color: var(--jb-muted); background: var(--jb-ice); border-radius: 12px; }
 .jb-proofstrip b { color: var(--jb-ink); }
-.jb-proofstrip span { margin: 0 8px; white-space: nowrap; }
+.jb-proofstrip span { white-space: nowrap; }
 /* Fix round 4 (follow-up 2): the strip is display:block, not flex — flex
    items lay out at max-content width and wrap as whole items, so removing
    nowrap alone still left 5 lines at 390px. As block text the five proofs
@@ -485,10 +485,11 @@ section { margin: 12px; border: 3px solid #000; border-radius: 40px; }
      lose ~10px of gaps so the holder line clears the 844px fold on mobile. */
   .jb-hero .jb-hero__ctas { margin-top: 6px; }
   .jb-hero-a__holder { margin-top: 4px; }
-  /* Fix round 4, N-33: segments wrap whole (nowrap on the spans, above),
-     so no word is orphaned on its own line — and the wrapped whole
-     segments read as a tidy left-aligned list, not a centred blob. */
-  .jb-proofstrip { padding-top: 4px; line-height: 1.45; text-align: left; }
+  /* Fix round 4, N-33: segments wrap whole (flex-wrap: the spans are
+     atomic flex items, so no word is orphaned on its own line) and the
+     wrapped segments read as a tidy left-aligned list, not a centred
+     blob. */
+  .jb-proofstrip { padding-top: 4px; line-height: 1.45; justify-content: flex-start; }
   .jb-kpi__num { font-size: 28px; }
 }
 /* hero responsive — layout B stacks (scene below copy); proof row wraps;
