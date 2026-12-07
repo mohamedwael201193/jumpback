@@ -9,20 +9,23 @@
    object. Every surface reads from these tokens.
    ============================================================ */
 :root {
-  --paper: #f2ecdd;
-  --paper-2: #e9e1cd;
-  --surface: #fffdf7;
-  --ink: #15130d;
-  --ink-2: #5c5545;
-  --ink-3: #6e6757;
-  --rule: #dcd3bd;
+  /* The landing's identity, translated: warm paper, one blue ink, hairlines. */
+  --paper: #F2EAD8;
+  --paper-2: #E8DFC9;
+  --surface: #F6EFDF;
+  --ink: #1F3A93;
+  --ink-2: #3D4F92;
+  --ink-3: #4A5A93;
+  --rule: rgba(31, 58, 147, 0.38);
+  --rule-strong: rgba(31, 58, 147, 0.75);
+  /* the one asset the design does not have: a yes and a no, kept exactly as they were */
   --yes: #0c6b41;
   --no: #a4392b;
-  --stamp: #5b3df5;
+  --fs-display: 32px;
 
   --radius-card: 14px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 0 rgba(21, 19, 13, 0.05), 0 18px 40px -28px rgba(21, 19, 13, 0.45);
+  --shadow-card: 0 1px 0 rgba(31, 58, 147, 0.06), 0 18px 40px -30px rgba(31, 58, 147, 0.35);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
@@ -172,7 +175,7 @@ button { font: inherit; color: inherit; }
 .jb-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: 44px; min-height: 44px; padding: 0 18px; border-radius: var(--radius-pill);
-  border: 1px solid var(--rule); background: var(--surface); color: var(--ink);
+  border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink);
   font-size: 14.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
   transition: transform 160ms var(--ease-out), background 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out);
 }
@@ -194,7 +197,7 @@ button { font: inherit; color: inherit; }
   letter-spacing: 0.04em; color: var(--ink-2);
 }
 .jb-chip--live { border-color: rgba(12, 107, 65, 0.3); background: rgba(12, 107, 65, 0.08); color: var(--yes); }
-.jb-chip--stamp { border-color: rgba(91, 61, 245, 0.28); background: rgba(91, 61, 245, 0.08); color: var(--stamp); }
+.jb-chip--stamp { border-color: var(--rule-strong); background: transparent; color: var(--ink-2); }
 /* The chip can be the only control in the phone header, so it must shrink, not push. */
 .jb-chip--btn { cursor: pointer; max-width: 46vw; min-width: 0; }
 .jb-chip__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -233,7 +236,7 @@ button { font: inherit; color: inherit; }
 /* ---------- KPI ---------- */
 .jb-kpi { display: flex; flex-direction: column; gap: 2px; }
 .jb-kpi__label { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
-.jb-kpi__value { font-family: var(--font-mono); font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+.jb-kpi__value { font-family: var(--font-mono); font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
 .jb-kpi__note { font-size: 12px; color: var(--ink-3); }
 
 /* ---------- tables ---------- */
@@ -346,7 +349,7 @@ button { font: inherit; color: inherit; }
 @keyframes jb-sheet { from { transform: translateY(10px) scale(0.985); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ---------- utility ---------- */
-.jb-h1 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.05; letter-spacing: -0.035em; }
+.jb-h1 { font-size: clamp(28px, 2.6vw, var(--fs-display)); line-height: 1.05; letter-spacing: -0.03em; }
 .jb-h2 { font-size: 20px; line-height: 1.15; }
 .jb-sub { color: var(--ink-2); font-size: 14.5px; }
 .jb-tiny { font-size: 12.5px; color: var(--ink-3); }
@@ -357,7 +360,7 @@ button { font: inherit; color: inherit; }
 .jb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .jb-stack { display: flex; flex-direction: column; }
 .jb-wrap { display: flex; flex-wrap: wrap; min-width: 0; }
-.jb-focus:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
+.jb-focus:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* scroll reveal: visible by default, the animation only adds the entrance */
 .jb-reveal { opacity: 0; transform: translateY(14px); }
