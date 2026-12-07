@@ -11,12 +11,14 @@ import {
 import Receipt, { Stamp } from '../ui/Receipt';
 import { useFridayQuote } from '../ui/useLive';
 import {
-  BUY_RAW_PER_RUNG, CU_BUY, CU_PREP, CU_TICKET, FRIDAY, MIN_OUT_BPS, USDC_MINT,
+  BUY_RAW_PER_RUNG, CU_PREP, CU_TICKET, FRIDAY, MIN_OUT_BPS, USDC_MINT,
   ata, buildPrepIx, buildSwapIx, buildTicketIx, cuIx, findFreeTicketId, ticketPda,
 } from '../chain/friday';
 import { PROGRAM_ID } from '../chain/friday';
 
 const usd = (n: number, d = 2) => `$${n.toFixed(d)}`;
+/** One pm-AMM swap measures at 698k-751k compute; 900k leaves room and still fits a transaction. */
+const CU_SWAP = 900_000;
 const solscan = (sig: string) => `https://solscan.io/tx/${sig}?cluster=devnet`;
 
 type Status = 'idle' | 'run' | 'ok' | 'fail';
@@ -136,8 +138,10 @@ export default function TicketRoute() {
     setBusy(true);
     setLines([
       { label: 'Create the token accounts, three prompts', status: 'idle' },
-      { label: 'Swap 1: rungs +3% and +6%', status: 'idle' },
-      { label: 'Swap 2: rungs +9% and +12%', status: 'idle' },
+      { label: 'Swap 1: rung +3%', status: 'idle' },
+      { label: 'Swap 2: rung +6%', status: 'idle' },
+      { label: 'Swap 3: rung +9%', status: 'idle' },
+      { label: 'Swap 4: rung +12%', status: 'idle' },
       { label: 'Write the ticket on chain', status: 'idle' },
     ]);
 
@@ -178,14 +182,15 @@ export default function TicketRoute() {
             writePurchase(r);
           }
           setLine(i, { status: 'ok', sig: last });
-        } else if (step === 'swap1' || step === 'swap2') {
+        } else if (step !== 'ticket') {
+          // One swap per transaction. A pm-AMM swap costs 700k-750k compute and a transaction
+          // caps at 1.4M, so pairing two rungs per transaction ran out of budget on the second
+          // one and the whole purchase aborted. Each rung is its own prompt now.
           if (!q) throw new Error('The quote has not loaded, so no swap was sent. Reload and try again.');
-          const pairs: Record<string, [number, number]> = { swap1: [1, 2], swap2: [3, 4] };
-          const tx = new Transaction().add(cuIx(CU_BUY));
-          for (const rung of pairs[step]) {
-            const rq = q.rungs[rung - 1];
-            tx.add(buildSwapIx(publicKey, rung, BUY_RAW_PER_RUNG, Math.floor(rq.yesOutRaw * (MIN_OUT_BPS / 10000))));
-          }
+          const rung = Number(step.slice(4));
+          const rq = q.rungs[rung - 1];
+          const tx = new Transaction().add(cuIx(CU_SWAP));
+          tx.add(buildSwapIx(publicKey, rung, BUY_RAW_PER_RUNG, Math.floor(rq.yesOutRaw * (MIN_OUT_BPS / 10000))));
           const sig = await withTimeout(sendTransaction(tx, connection));
           await withTimeout(connection.confirmTransaction(sig, 'confirmed'), 90_000, 'The network did not confirm');
           r.swapSigs.push(sig);
@@ -271,8 +276,8 @@ export default function TicketRoute() {
                 ? 'The chain read did not come back. Nothing is lost: what the app wrote down before any money moved is above, and checking again costs nothing.'
                 : landed.next === 'ticket'
                   ? 'Both swaps confirmed and the ticket was not written. Finishing writes the ticket only: it will not buy anything a second time.'
-                  : landed.swaps === 1
-                    ? 'One of the two swaps confirmed. Finishing sends the second swap, then writes the ticket.'
+                  : landed.swaps > 0
+                    ? `${landed.swaps} of the four swaps confirmed. Finishing sends the remaining ones, then writes the ticket.`
                     : landed.prepDone
                       ? 'No mUSDC has moved. The token accounts already exist, so finishing starts at the first swap.'
                       : 'No mUSDC has moved and the token accounts have not been created yet. Finishing creates them first, then sends the two swaps.'}
@@ -515,16 +520,18 @@ export default function TicketRoute() {
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Program</span><span className="jb-row__val">{PROGRAM_ID.toBase58().slice(0, 6)}…</span></div>
             </div>
             <details style={{ marginTop: 10 }}>
-              <summary className="jb-tiny" style={{ cursor: 'pointer' }}>The wallet will ask six times, in this order</summary>
+              <summary className="jb-tiny" style={{ cursor: 'pointer' }}>The wallet will ask eight times, in this order</summary>
               <ol className="jb-tiny" style={{ paddingLeft: 18, marginTop: 6, lineHeight: 1.7 }}>
                 <li>Token accounts, transaction 1 of 3. No money moves.</li>
                 <li>Token accounts, transaction 2 of 3. No money moves.</li>
                 <li>Token accounts, transaction 3 of 3. No money moves.</li>
-                <li>Swap 1 mUSDC into rung 1 and rung 2, with a 95% minimum out on each.</li>
-                <li>Swap 1 mUSDC into rung 3 and rung 4, same guard.</li>
+                <li>Swap 1 mUSDC into the +3% rung, 95% minimum out.</li>
+                <li>Swap 1 mUSDC into the +6% rung, same guard.</li>
+                <li>Swap 1 mUSDC into the +9% rung, same guard.</li>
+                <li>Swap 1 mUSDC into the +12% rung, same guard.</li>
                 <li>Write the ticket: the program records what you actually spent and refuses to go past the cap.</li>
               </ol>
-              <p className="jb-tiny" style={{ marginTop: 6 }}>Three of the six are the account setup, and they move no money. The purchase itself is prompts four to six.</p>
+              <p className="jb-tiny" style={{ marginTop: 6 }}>Eight prompts is the honest cost of one swap per transaction: a swap needs about three quarters of a transaction's compute budget, so two cannot share one. The first three prompts move no money. Each step is shown as it happens and a closed prompt never loses what already landed.</p>
             </details>
             <div className="flex gap-2" style={{ marginTop: 16 }}>
               <button className="jb-btn jb-btn--primary" disabled={busy} onClick={() => void run('prep')}>

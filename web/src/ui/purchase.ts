@@ -7,8 +7,8 @@
 import { PublicKey, type Connection } from '@solana/web3.js';
 import { FRIDAY, ticketPda, ata, USDC_MINT } from '../chain/friday';
 
-export type Step = 'prep' | 'swap1' | 'swap2' | 'ticket';
-export const STEP_ORDER: Step[] = ['prep', 'swap1', 'swap2', 'ticket'];
+export type Step = 'prep' | 'swap1' | 'swap2' | 'swap3' | 'swap4' | 'ticket';
+export const STEP_ORDER: Step[] = ['prep', 'swap1', 'swap2', 'swap3', 'swap4', 'ticket'];
 
 const KEY = 'jb.purchase.v1';
 
@@ -65,8 +65,8 @@ export interface Landed {
   spentUsdc: number;
   /** Whether the token accounts the prep step creates already exist for this wallet. */
   prepDone: boolean;
-  /** How many of the two swap transactions the chain says landed. */
-  swaps: 0 | 1 | 2;
+  /** How many of the four one-rung swap transactions the chain says landed. */
+  swaps: number;
   ticket: string | null;
   ticketId: number | null;
   /** The step that still has to run, or 'done'. */
@@ -104,7 +104,10 @@ export async function reconcile(connection: Connection, wallet: PublicKey, rec: 
     } catch { /* try the next id */ }
   }
 
-  const swaps: 0 | 1 | 2 = spentUsdc >= 3_900_000 ? 2 : spentUsdc >= 1_900_000 ? 1 : 0;
+  // One swap per rung now, 1 mUSDC each, so the spend counts the rungs that landed. Two swaps
+  // per transaction stopped fitting: each pm-AMM swap costs 700k-750k compute and a transaction
+  // caps at 1.4M, so the second swap in a pair always ran out of budget.
+  const swaps = spentUsdc >= 3_900_000 ? 4 : spentUsdc >= 2_900_000 ? 3 : spentUsdc >= 1_900_000 ? 2 : spentUsdc >= 900_000 ? 1 : 0;
 
   // Zero spent cannot tell "prep never ran" from "prep ran and no swap landed". The token
   // accounts can: the prep step creates the four YES accounts, so if they exist the setup
@@ -123,7 +126,13 @@ export async function reconcile(connection: Connection, wallet: PublicKey, rec: 
     prepDone = true;
   }
 
-  const next: Step | 'done' = ticket ? 'done' : swaps === 2 ? 'ticket' : swaps === 1 ? 'swap2' : prepDone ? 'swap1' : 'prep';
+  const next: Step | 'done' = ticket
+    ? 'done'
+    : swaps >= 4
+      ? 'ticket'
+      : swaps > 0
+        ? (`swap${swaps + 1}` as Step)
+        : prepDone ? 'swap1' : 'prep';
   return { spentUsdc, prepDone, swaps, ticket, ticketId, next };
 }
 
