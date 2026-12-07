@@ -256,15 +256,92 @@ app.get('/receipts', async (req, res) => {
 });
 
 // ---------- /ladders/:id ----------
+// Base58 + u64 LE for the getProgramAccounts memcmp filter. Kept local so the
+// service does not take a new dependency for eight bytes.
+const B58A = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function b58(buf) {
+  let n = 0n;
+  for (const byte of buf) n = (n << 8n) | BigInt(byte);
+  let out = '';
+  while (n > 0n) { out = B58A[Number(n % 58n)] + out; n /= 58n; }
+  for (const byte of buf) { if (byte === 0) out = '1' + out; else break; }
+  return out || '1';
+}
+function u64le(n) {
+  const b = Buffer.alloc(8);
+  b.writeBigUInt64LE(BigInt(n));
+  return b;
+}
+
 app.get('/ladders/:id', async (req, res) => {
-  const pool = getPool();
-  if (!pool) return err(res, 503, 'db_unconfigured', 'DATABASE_URL is not set on this service');
   const id = z.coerce.number().int().safeParse(req.params.id);
   if (!id.success) return err(res, 400, 'bad_id', 'ladder id must be an integer');
+  const pool = getPool();
+  let ladder = null;
+  let rounds = [];
+  let indexedFrom = 'recorded-index';
   try {
-    const ladder = (await pool.query('SELECT * FROM ladders WHERE ladder_id=$1', [id.data])).rows[0];
-    if (!ladder) return err(res, 404, 'not_found', `no ladder ${id.data} in the index`);
-    const rounds = (await pool.query('SELECT * FROM rounds WHERE ladder_id=$1 ORDER BY round_id', [id.data])).rows;
+    if (pool) {
+      ladder = (await pool.query('SELECT * FROM ladders WHERE ladder_id=$1', [id.data])).rows[0] || null;
+      if (ladder) rounds = (await pool.query('SELECT * FROM rounds WHERE ladder_id=$1 ORDER BY round_id', [id.data])).rows;
+    }
+    // On-chain fallback. The recorded index only holds the ladders the run
+    // scripts wrote to Postgres. A ladder created directly on devnet (the open
+    // Friday ladder 1797019200 is one) is real and quotable, so it is read from
+    // chain instead of answered with not_found. Every field below is decoded
+    // from the account; nothing is inferred.
+    if (!ladder) {
+      const c = sol.getConn();
+      const lpda = sol.ladderPda(id.data);
+      const linfo = await c.getAccountInfo(lpda);
+      const dec = linfo ? sol.decodeLadder(linfo.data) : null;
+      if (!dec) {
+        return err(res, 404, 'not_found', `no ladder ${id.data} in the recorded index and no ladder PDA ${lpda.toBase58()} on devnet`);
+      }
+      const found = await c.getProgramAccounts(new PublicKey(cfg.PROGRAM_ID), {
+        filters: [
+          { dataSize: 174 },
+          { memcmp: { offset: 11, bytes: b58(u64le(id.data)) } },
+        ],
+      });
+      const decs = found
+        .map((a) => sol.decodeRound(a.account.data))
+        .filter(Boolean)
+        .sort((a, b) => Number(a.roundId) - Number(b.roundId));
+      ladder = {
+        ladder_id: id.data,
+        ladder_pda: lpda.toBase58(),
+        end_ts: dec.endTs,
+        s0_raw: dec.baseSol,
+        expo: dec.expo,
+        base_pub: dec.basePub,
+        creator: dec.creator,
+        wallet_class: walletClass(dec.creator),
+        state: dec.endTs * 1000 > Date.now() ? 'open' : 'ended',
+        create_tx: null,
+        create_cu: null,
+      };
+      rounds = decs.map((r) => ({
+        round_id: r.roundId,
+        round_pda: sol.roundPda(r.roundId).toBase58(),
+        auth_pda: sol.authPda(r.roundId).toBase58(),
+        market: r.market,
+        offset_bps: r.offsetBps,
+        strike_raw: r.strike,
+        end_ts: r.endTs,
+        state: r.state,
+        outcome: r.outcome,
+        print_price_raw: r.printPrice || null,
+        print_pub: r.printPub || null,
+        create_tx: null,
+        resolve_tx: null,
+        create_cu: null,
+        deposit_cu: null,
+        record_print_cu: null,
+        resolve_cu: null,
+      }));
+      indexedFrom = 'chain';
+    }
     // Live re-read of the ladder + round PDAs and pm-AMM market accounts.
     const c = sol.getConn();
     const live = { ladderPda: null, rounds: [], error: null };
@@ -301,7 +378,11 @@ app.get('/ladders/:id', async (req, res) => {
       catch (e) { quotes[r.round_id.toString()] = { available: false, reason: `quote failed: ${e.message}` }; }
     }
     res.json({
-      ...srcRecorded(),
+      ...(indexedFrom === 'chain' ? srcLive() : srcRecorded()),
+      indexedFrom,
+      ...(indexedFrom === 'chain' ? {
+        note: 'This ladder is not in the recorded Postgres index. It was read from the devnet program accounts: ladder PDA by id, rounds by ladder_id. Quotes below are live pm-AMM reads.',
+      } : {}),
       ladder: {
         ladderId: ladder.ladder_id.toString(), ladderPda: ladder.ladder_pda,
         endTs: Number(ladder.end_ts), s0Raw: ladder.s0_raw.toString(), expo: ladder.expo,

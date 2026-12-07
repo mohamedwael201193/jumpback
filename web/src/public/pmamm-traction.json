@@ -1,0 +1,390 @@
+{
+  "capturedAt": "2026-12-07T05:31:12.509Z",
+  "network": "devnet",
+  "rpcSlot": 530357965,
+  "pmAmm": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+  "musdcMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+  "method": "Market accounts parsed from create_round txs (TICKET-EVIDENCE.md §5); per-tx kind by Anchor discriminator (swap f8c69e91e17587c8, deposit f5633b199747e9f9, claim a1d7183b0eecf2dd, resolve 9b1750ad2e4a17ef — decoded live); volumeTicketMusdc is GROSS buyer spend (4 x $1.00 = $4.00, matching live /stats buyVolumeMusdcRaw 4000000); volumeNetTicketMusdc is the net vault receipts (4 x $0.98 = $3.92, the sum of vault USDC deltas on SWAP txs only, seed deposits and claims excluded); fees are 2% of GROSS volume (official USDC-leg rate, computed, not observed): $0.08 on $4.00. Per-rung volumeMusdc stays the NET vault receipt ($0.98) and feeMusdcAt2pct is 2% of the rung's $1.00 gross ($0.02); volumeGrossMusdc is the rung's gross buyer spend ($1.00). Signers are fee-payers of market txs. tradesTicketMarkets (26) counts per-rung ENTRIES across the 4 rung lists; distinctTxTicketMarkets (24) counts distinct signatures — the two buy txs each appear in two rung lists.",
+  "sources": [
+    "TICKET-EVIDENCE.md §5 create_round txs (rungs 1-4)",
+    "FACTS.md composer market 8eD7wm98... (guide G:3347)",
+    "pm-AMM Market account layout verified live 2026-12-07 (vault @144, end_ts @184, resolved @312, winning_side @313 — endTs and winning side reconciled against the recorded run)"
+  ],
+  "traction": {
+    "usersTeam": 4,
+    "usersIndependent": 0,
+    "usersTotal": 4,
+    "tradesTicketMarkets": 26,
+    "swapsTicketMarkets": 4,
+    "volumeTicketMusdc": 4.0,
+    "seedTicketMusdc": 8,
+    "feesTicketMusdcAt2pct": 0.08,
+    "tradesAllMarkets": 30,
+    "swapsAllMarkets": 6,
+    "volumeAllMusdc": 4.015,
+    "feesAllMusdcAt2pct": 0.0803,
+    "volumeNetTicketMusdc": 3.92,
+    "distinctTxTicketMarkets": 24,
+    "tradeEntriesTicketMarkets": 26
+  },
+  "ticketMarkets": [
+    {
+      "rung": 1,
+      "kind": "payday-ticket-rung",
+      "createRoundTx": "5KjVAyWApDhbykwc1Q9oWhWdUi2Azz7qTs1NrapGb2mcJxHkDwBGLXDv5CpYi7EbMzmuxqwXjdPv7525SUAKw8CV",
+      "address": "2tRVaSBuE1qs2UpyiZjrQpDnGRW4bG3sVXw6hySbZGm1",
+      "dataLen": 443,
+      "vault": "CoEjZjwDGvdWq22AEGwX5YM3hNzmUfjpyR6HzN53phtM",
+      "vaultMusdc": 1.27266,
+      "yesMint": "EHgNXcZj7z7WtPXWRbR9vBp2afDEK4Q8doaBqBE3aAfz",
+      "noMint": "7vMLGNGQgxfB9UFBmVPhaUSXb8HY7SmXAd1LiiruxBKR",
+      "yesSupplyMusdc": 0,
+      "noSupplyMusdc": 0,
+      "endTs": 1796614815,
+      "resolved": true,
+      "winningSide": 1,
+      "tradeCount": 11,
+      "swapCount": 1,
+      "volumeMusdc": 0.98,
+      "seedMusdc": 2,
+      "claimedMusdc": -1.70734,
+      "feeMusdcAt2pct": 0.02,
+      "signers": [
+        "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+        "8XtTs3zBng3CeqCjsWwXmUCha8sXB6L8aAiXu29s6fhg",
+        "HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ"
+      ],
+      "trades": [
+        {
+          "sig": "59BMnTp6y2PgtsFHR2Xdsa83sJqyuV2s74cF6MAYndi8z4udPo6pHx6aaKUNXtRYGupsrnbzvvPwS4ke5fUdXPCZ",
+          "slot": 530330576,
+          "kind": "claim",
+          "vaultDeltaMusdc": -1.70734,
+          "err": null
+        },
+        {
+          "sig": "258v5Tg5kcmnvMzQtWKYwcUG1n4Bzx8J8QyNJMCXUzR1dtJYDeHZfkytXc4r4QU9Dt6vBbyUx1AK651NqWujJfxs",
+          "slot": 530330543,
+          "kind": "resolve",
+          "vaultDeltaMusdc": 0,
+          "err": null
+        },
+        {
+          "sig": "37zkQgjkdBMVXDqQc7Lxd7JWrNJZTpWTEu88G3tVK7ChuwtYc98MrknjmYoj4RvreSbDwjSwJzieTWs33ACw1KTS",
+          "slot": 530330539,
+          "kind": "resolve",
+          "vaultDeltaMusdc": 0,
+          "err": "{\"InstructionError\":[1,{\"Custom\":6008}]}"
+        },
+        {
+          "sig": "2yPDLmexbPQsTqXwdCZjjKv8Sb3CxNkstffN5mqaJPdo28aKqsyrwfWWmDr7moVnvsinJaiWYkWrBnHKVqMAG2x3",
+          "slot": 530328960,
+          "kind": "swap",
+          "vaultDeltaMusdc": 0.98,
+          "err": null
+        },
+        {
+          "sig": "28KvpMqVZqApUbAqGbtxRa135vwuZNeb8JiChbgfSDZvHeu8a3Hf7CtJxLBvEsrXxkRpyhGruHm8zFBWfNxo8iMW",
+          "slot": 530328854,
+          "kind": "resolve",
+          "vaultDeltaMusdc": 0,
+          "err": "{\"InstructionError\":[1,{\"Custom\":6008}]}"
+        },
+        {
+          "sig": "3KArr4oVeDXit37DkAyiaYp2fnFQEDvaEdLyG1JHR4VN7Q281JozbPeQiLLnsoic2V8X3GsNTA8urvVgHFzeujoe",
+          "slot": 530328828,
+          "kind": "other",
+          "vaultDeltaMusdc": 0,
+          "err": "{\"InstructionError\":[1,{\"Custom\":21}]}"
+        },
+        {
+          "sig": "hKDdzA66fCaaaB9fEpgdZpmTyNjaDdDrefCfCRFsMLJhFcqTGWVHtH2eKmjiXnbxTumfPNn1NwNp5QQVT5DTTaT",
+          "slot": 530328789,
+          "kind": "other",
+          "vaultDeltaMusdc": 0,
+          "err": "{\"InstructionError\":[1,{\"Custom\":21}]}"
+        },
+        {
+          "sig": "5FtUjThNAReU9eZRszrmHbQAZcnNPECJgUTh5oTMLgqDJwxZJA2PFUDFZEDpNH7UvmVLo8ESiJLoLEdhPFDbyVAn",
+          "slot": 530328738,
+          "kind": "other",
+          "vaultDeltaMusdc": 0,
+          "err": "{\"InstructionError\":[1,{\"Custom\":21}]}"
+        },
+        {
+          "sig": "27X53bt2Mv9zgM1UwZZuxTk5PksRd73KTbLUb8toD9LnMAGMq1rdeLynDTbTAomWkLcWQeg6WfijXX4Tu3xFsVem",
+          "slot": 530328692,
+          "kind": "other",
+          "vaultDeltaMusdc": 0,
+          "err": "{\"InstructionError\":[1,{\"Custom\":21}]}"
+        },
+        {
+          "sig": "2WLMKrTYLqw8WL3cnp9n41adCuKPgGSY2Bb2eJ1WH7TJhan1hjJ38RNSuH9UyyeGhPhNqNGRev9f5SYFLnvfkh7R",
+          "slot": 530328662,
+          "kind": "deposit",
+          "vaultDeltaMusdc": 2,
+          "err": null
+        },
+        {
+          "sig": "5KjVAyWApDhbykwc1Q9oWhWdUi2Azz7qTs1NrapGb2mcJxHkDwBGLXDv5CpYi7EbMzmuxqwXjdPv7525SUAKw8CV",
+          "slot": 530328618,
+          "kind": "other",
+          "vaultDeltaMusdc": 0,
+          "err": null
+        }
+      ],
+      "volumeGrossMusdc": 1.0
+    },
+    {
+      "rung": 2,
+      "kind": "payday-ticket-rung",
+      "createRoundTx": "3tFBgKJvSWpNDAZDJ8eKmUS98RYV7NuSTNNoWoHmSFnuhV3swFRsoetyVAxv2BwzUCoN7vbv5428zWN7MrDCecgJ",
+      "address": "5sFXkUKZej568PBAvy3gkJibJykXqdkzfMQngDnUfkZJ",
+      "dataLen": 443,
+      "vault": "D56tcMexNR1MhrTtTkmha8jReiiPuEDT38PUnse8S6zA",
+      "vaultMusdc": 1.272426,
+      "yesMint": "9tfuXky39rJ69jzDWpMAqr5RhX6G24v7Dp7A8yP6X6Qu",
+      "noMint": "4UoLPYpZ9B6eu29JcABgVMtAAJ7qM2uZ5VkD3mwsSoZL",
+      "yesSupplyMusdc": 0,
+      "noSupplyMusdc": 0,
+      "endTs": 1796614815,
+      "resolved": true,
+      "winningSide": 1,
+      "tradeCount": 5,
+      "swapCount": 1,
+      "volumeMusdc": 0.98,
+      "seedMusdc": 2,
+      "claimedMusdc": -1.707574,
+      "feeMusdcAt2pct": 0.02,
+      "signers": [
+        "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+        "8XtTs3zBng3CeqCjsWwXmUCha8sXB6L8aAiXu29s6fhg",
+        "HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ"
+      ],
+      "trades": [
+        {
+          "sig": "4TUYbWryRAurXUyPhuEfcHzPNtfLdqhuj86UQM1UTAPDvQVPP3cUjAz5cKRfvbLSV391qEj8R4Ez1Ewk4rAnjF2G",
+          "slot": 530330598,
+          "kind": "claim",
+          "vaultDeltaMusdc": -1.707574,
+          "err": null
+        },
+        {
+          "sig": "4raKhUDTyGHHuQysvKxdRb1ueXxfaGDQrUnKZYHjmvaN7JuB8D1ML9uA3qkhYCqtW4Tm4Jv7DjePL7S2M6XsacDc",
+          "slot": 530330548,
+          "kind": "resolve",
+          "vaultDeltaMusdc": 0,
+          "err": null
+        },
+        {
+          "sig": "2yPDLmexbPQsTqXwdCZjjKv8Sb3CxNkstffN5mqaJPdo28aKqsyrwfWWmDr7moVnvsinJaiWYkWrBnHKVqMAG2x3",
+          "slot": 530328960,
+          "kind": "swap",
+          "vaultDeltaMusdc": 0.98,
+          "err": null
+        },
+        {
+          "sig": "3YYbXW1rAp54BiW3CsuxLZvj3toZi6CPsFwttxvKG3P8bDEmTo35Taat824DS23k3GwXaMr23tmRrmo6H8pwH6BL",
+          "slot": 530328668,
+          "kind": "deposit",
+          "vaultDeltaMusdc": 2,
+          "err": null
+        },
+        {
+          "sig": "3tFBgKJvSWpNDAZDJ8eKmUS98RYV7NuSTNNoWoHmSFnuhV3swFRsoetyVAxv2BwzUCoN7vbv5428zWN7MrDCecgJ",
+          "slot": 530328643,
+          "kind": "other",
+          "vaultDeltaMusdc": 0,
+          "err": null
+        }
+      ],
+      "volumeGrossMusdc": 1.0
+    },
+    {
+      "rung": 3,
+      "kind": "payday-ticket-rung",
+      "createRoundTx": "2nCuFs9LG8E7YVaDEqfDfJnSyyqNwve5BhXJ1uxkGbowpbxxyZGZKwi4UMYPQCLtnvuBXtYNJSVyPaTeoVcKWGiX",
+      "address": "BdrUstRwkDS6gaSX9EgZRY2wmHcL3gRfv3ivDrNin2JH",
+      "dataLen": 443,
+      "vault": "9aS6ycw2AwvfuXczHni4ufaouvQG7JZxeh9ogG3axYRm",
+      "vaultMusdc": 2.98,
+      "yesMint": "CDUWmqBuPqUzyexw7gRotZscCtYubVVvjerR5JYMNebL",
+      "noMint": "7CdYcrDBf1HkkYFBc43fVkEhbq8CeRBXChEPomAMG4ko",
+      "yesSupplyMusdc": 0,
+      "noSupplyMusdc": 0,
+      "endTs": 1796614815,
+      "resolved": true,
+      "winningSide": 2,
+      "tradeCount": 5,
+      "swapCount": 1,
+      "volumeMusdc": 0.98,
+      "seedMusdc": 2,
+      "claimedMusdc": 0,
+      "feeMusdcAt2pct": 0.02,
+      "signers": [
+        "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+        "8XtTs3zBng3CeqCjsWwXmUCha8sXB6L8aAiXu29s6fhg",
+        "HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ"
+      ],
+      "trades": [
+        {
+          "sig": "5eLxWPUZCfktaUhxDCkGhmPetRfRWYNUpT642WpXy2QfKtiM7hECyxwm2cs2GFwxVsfP9iwqweaBMx3LsQ3rVzaZ",
+          "slot": 530330612,
+          "kind": "claim",
+          "vaultDeltaMusdc": 0,
+          "err": null
+        },
+        {
+          "sig": "4Lsb8xQNTWJP7T42X1GEhkbMdJXLjUFBYVpztLUUXnFUQaLC4Fe136KBCVjLsaVp9UU1pcH1SeFZf6Me2hzLhVaF",
+          "slot": 530330553,
+          "kind": "resolve",
+          "vaultDeltaMusdc": 0,
+          "err": null
+        },
+        {
+          "sig": "3FveYQ1aSXv9nktKVutFWquPMJesWodbScA8qLqRDW7j3Q3LtMYykvpqxb16BnBfaEMZXt1hV5SbXd7srooh56Qw",
+          "slot": 530328967,
+          "kind": "swap",
+          "vaultDeltaMusdc": 0.98,
+          "err": null
+        },
+        {
+          "sig": "5Z9aiyG65PunY4LK6jQEaRQrF4SnUZiNWhPhovT71g6aqnZhGF2Jr8DpXF1w2PLHDi3dtgjQQXYA6D3zu5BQveys",
+          "slot": 530328678,
+          "kind": "deposit",
+          "vaultDeltaMusdc": 2,
+          "err": null
+        },
+        {
+          "sig": "2nCuFs9LG8E7YVaDEqfDfJnSyyqNwve5BhXJ1uxkGbowpbxxyZGZKwi4UMYPQCLtnvuBXtYNJSVyPaTeoVcKWGiX",
+          "slot": 530328648,
+          "kind": "other",
+          "vaultDeltaMusdc": 0,
+          "err": null
+        }
+      ],
+      "volumeGrossMusdc": 1.0
+    },
+    {
+      "rung": 4,
+      "kind": "payday-ticket-rung",
+      "createRoundTx": "24E47joRssK5FjJfJDniAwg9aTUUWhkCx84VVPK1kuH8UCLEkx9U1qhRyKPVpSYW3Ybro1cMYtMt1xbDADrQaBbp",
+      "address": "BscYyyb6hd2zK5VVkuWUYQf6BchLSGcmYY22BZn9Ng5f",
+      "dataLen": 443,
+      "vault": "EvTZEg4v3b8VVfM6WiAM3S9QMLDT1qkHqtvgCayfDM2T",
+      "vaultMusdc": 2.98,
+      "yesMint": "3LtWUjDTyrJaCYx3rrnySfR2q4XZArLFo1CLYi5uxR4c",
+      "noMint": "FxbVVEzpXECHSbbnUZ7HomWFFLPcEjvi77o3hnggT45U",
+      "yesSupplyMusdc": 0,
+      "noSupplyMusdc": 0,
+      "endTs": 1796614815,
+      "resolved": true,
+      "winningSide": 2,
+      "tradeCount": 5,
+      "swapCount": 1,
+      "volumeMusdc": 0.98,
+      "seedMusdc": 2,
+      "claimedMusdc": 0,
+      "feeMusdcAt2pct": 0.02,
+      "signers": [
+        "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+        "8XtTs3zBng3CeqCjsWwXmUCha8sXB6L8aAiXu29s6fhg",
+        "HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ"
+      ],
+      "trades": [
+        {
+          "sig": "49DLJtbNMDnysYEpCGMdcSUjZGbxbdDBwtGct6yWsFrU8ZBxYRLu5xJBHYbh21feSsHqfpbScrcSNE58EDMtWdrY",
+          "slot": 530330628,
+          "kind": "claim",
+          "vaultDeltaMusdc": 0,
+          "err": null
+        },
+        {
+          "sig": "3L4cfGS6FTJa6pFbpmWBorfXmqQdTXFcbhvjCRwzerzdU9Y55ChL3WD1tAbRiyrmrLigafdP9cXuUhrirXJynuM1",
+          "slot": 530330559,
+          "kind": "resolve",
+          "vaultDeltaMusdc": 0,
+          "err": null
+        },
+        {
+          "sig": "3FveYQ1aSXv9nktKVutFWquPMJesWodbScA8qLqRDW7j3Q3LtMYykvpqxb16BnBfaEMZXt1hV5SbXd7srooh56Qw",
+          "slot": 530328967,
+          "kind": "swap",
+          "vaultDeltaMusdc": 0.98,
+          "err": null
+        },
+        {
+          "sig": "4CQCmAdmDUuwg8JWWd5bNPZBYiLwbk23wEAN4nueJ5zHsasHzi1jdck74ZK5pSt9a98KEfjtkW8DbFBePhBSWbJ8",
+          "slot": 530328688,
+          "kind": "deposit",
+          "vaultDeltaMusdc": 2,
+          "err": null
+        },
+        {
+          "sig": "24E47joRssK5FjJfJDniAwg9aTUUWhkCx84VVPK1kuH8UCLEkx9U1qhRyKPVpSYW3Ybro1cMYtMt1xbDADrQaBbp",
+          "slot": 530328654,
+          "kind": "other",
+          "vaultDeltaMusdc": 0,
+          "err": null
+        }
+      ],
+      "volumeGrossMusdc": 1.0
+    }
+  ],
+  "composerMarket": {
+    "rung": null,
+    "kind": "composer-weekback-market",
+    "createRoundTx": null,
+    "address": "8eD7wm98bNgG7e3omdD3tDa1Gg81VW4kTW7gP89LG5bt",
+    "dataLen": 443,
+    "vault": "AHFNo5V32h3i7UcxRfMkYJTYGrDXmqXoAdNmkyiCCa1",
+    "vaultMusdc": 0.0347,
+    "yesMint": "DiGxxdnemxL28KE5brBXg9UwsH1KCVeJUjoSEr3JeLWP",
+    "noMint": "HbGiymCeVNg1VPQbo4KG6NQKJdRpUbYXBnse8rKXEHnB",
+    "yesSupplyMusdc": 0.017251,
+    "noSupplyMusdc": 0.011921,
+    "endTs": 1796611852,
+    "resolved": false,
+    "winningSide": 0,
+    "tradeCount": 4,
+    "swapCount": 2,
+    "volumeMusdc": 0.0147,
+    "seedMusdc": 0.02,
+    "claimedMusdc": 0,
+    "feeMusdcAt2pct": 0.000294,
+    "signers": [
+      "CpTxsgPjvaaPSaBKkijvB1h3hzgJmPiTsWNhuS7tRkgX"
+    ],
+    "trades": [
+      {
+        "sig": "4S7Hc2oNfMD2kVdgawYU8NJogL1n28KLQjjqg79Y78Fz5G97U7gy2pN8ic7zYfjiXtbSxzgJuZf6vukykoQJL7Wy",
+        "slot": 530315584,
+        "kind": "swap",
+        "vaultDeltaMusdc": 0.0049,
+        "err": null
+      },
+      {
+        "sig": "4QfDigzHrX7rhcqCh4eShNWn6xXhqpUrHcDdUwf1BQaNVwzAyD3NaaseHYDLHunk9g5PeEXZC6B2JkHDLoLoMmzJ",
+        "slot": 530315578,
+        "kind": "swap",
+        "vaultDeltaMusdc": 0.0098,
+        "err": null
+      },
+      {
+        "sig": "hM2Uw1fZM9Wi4TpQUvEhje9mhULSZ69YDstwFQ4M92NQz2mjn5svvStBRLkDLQNBiymLTYSyzQYKL9k2zUNZuN1",
+        "slot": 530315572,
+        "kind": "deposit",
+        "vaultDeltaMusdc": 0.02,
+        "err": null
+      },
+      {
+        "sig": "54Y8XU8NqP2HBhF4sdxWSarMDceRi6Br5XMLBoQXsZx3M5f7ykenoa3WjSW5rcFfA8iiPuw1ZtJyCAtxvc4Rmmdj",
+        "slot": 530315560,
+        "kind": "other",
+        "vaultDeltaMusdc": 0,
+        "err": null
+      }
+    ],
+    "volumeGrossMusdc": 0.015
+  }
+}

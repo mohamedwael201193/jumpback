@@ -1,0 +1,92 @@
+import { useEffect, useRef } from 'react';
+import { ColorType, LineStyle, createChart, type IChartApi, type ISeriesApi } from 'lightweight-charts';
+import { FRIDAY } from '../chain/friday';
+import type { Point } from './useLive';
+
+interface Props {
+  series: Point[];
+  height?: number;
+  showStrikes?: boolean;
+}
+
+/**
+ * The ladder chart. TradingView Lightweight Charts (TradingView's own library,
+ * Apache-2.0), fed only by real Pyth prints. The four strikes of the open
+ * ladder are drawn as price lines with their payout, and the settlement time is
+ * marked on the time axis. Nothing is backfilled: the line starts when the
+ * reader arrives and grows with the feed, which is the honest picture.
+ */
+export default function Chart({ series, height = 320, showStrikes = true }: Props) {
+  const box = useRef<HTMLDivElement | null>(null);
+  const chartRef = useRef<IChartApi | null>(null);
+  const lineRef = useRef<ISeriesApi<'Line'> | null>(null);
+
+  useEffect(() => {
+    if (!box.current) return;
+    const chart = createChart(box.current, {
+      autoSize: true,
+      layout: {
+        background: { type: ColorType.Solid, color: 'transparent' },
+        textColor: '#5c5545',
+        fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace",
+        fontSize: 11,
+      },
+      grid: {
+        vertLines: { color: 'rgba(21,19,13,0.055)' },
+        horzLines: { color: 'rgba(21,19,13,0.055)' },
+      },
+      rightPriceScale: { borderColor: 'rgba(21,19,13,0.12)', scaleMargins: { top: 0.16, bottom: 0.12 } },
+      timeScale: { borderColor: 'rgba(21,19,13,0.12)', timeVisible: true, secondsVisible: true, rightOffset: 4 },
+      crosshair: {
+        mode: 1,
+        vertLine: { color: 'rgba(21,19,13,0.35)', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#15130d' },
+        horzLine: { color: 'rgba(21,19,13,0.35)', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#15130d' },
+      },
+      handleScale: { axisPressedMouseMove: false },
+    });
+    const line = chart.addLineSeries({
+      color: '#15130d',
+      lineWidth: 2,
+      priceLineVisible: true,
+      priceLineColor: '#15130d',
+      priceLineStyle: LineStyle.Dotted,
+      lastValueVisible: true,
+      crosshairMarkerRadius: 3,
+    });
+    chartRef.current = chart;
+    lineRef.current = line;
+
+    return () => {
+      chart.remove();
+      chartRef.current = null;
+      lineRef.current = null;
+    };
+  }, []);
+
+  // data
+  useEffect(() => {
+    const line = lineRef.current;
+    if (!line) return;
+    if (!series.length) return;
+    line.setData(series as never);
+    chartRef.current?.timeScale().scrollToRealTime();
+  }, [series]);
+
+  // strikes: rebuilt whenever the chart or the ladder changes
+  useEffect(() => {
+    const line = lineRef.current;
+    if (!line || !showStrikes) return;
+    const created = FRIDAY.rungs.map((r) => line.createPriceLine({
+      price: r.strikeUsd,
+      color: 'rgba(12,107,65,0.75)',
+      lineWidth: 1,
+      lineStyle: LineStyle.Dashed,
+      axisLabelVisible: true,
+      title: `+${(r.offsetBps / 100).toFixed(0)}% pays $${(r.rung).toFixed(0)}`,
+    }));
+    return () => { created.forEach((p) => { try { line.removePriceLine(p); } catch { /* chart gone */ } }); };
+  }, [showStrikes]);
+
+  return <div ref={box} className="jb-chart" style={{ height }} role="img"
+    aria-label="Live SOL/USD prints from Pyth with the four ladder strikes drawn across them" />;
+}

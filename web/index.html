@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Jumpback: a weekly ticket on the official pm-AMM that pays when SOL jumps before payday. Devnet only." />
+    <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+    <title>Jumpback</title>
+    <style>
+      /* First paint: the app shell's geometry in plain HTML, same paper ground,
+         same rail width, so the page never starts blank. Removed in one frame
+         after React mounts (main.tsx). */
+      html, body { margin: 0; background: #f2ecdd; color: #15130d; }
+      #first-paint {
+        display: grid; grid-template-columns: 232px 1fr; min-height: 100vh;
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      #first-paint .fp-rail { border-right: 1px solid #dcd3bd; padding: 22px 18px; }
+      #first-paint .fp-mark {
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-weight: 700;
+        letter-spacing: -0.02em; font-size: 17px; display: flex; align-items: center; gap: 8px;
+      }
+      #first-paint .fp-main { padding: 26px 28px; }
+      #first-paint .fp-card {
+        background: #fffdf7; border: 1px solid #dcd3bd; border-radius: 14px;
+        padding: 18px 20px; max-width: 720px;
+      }
+      #first-paint .fp-line {
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 12px;
+        color: #5c5545; letter-spacing: 0.06em; text-transform: uppercase;
+      }
+      #first-paint .fp-h { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; margin: 10px 0 6px; }
+      #first-paint .fp-sub { font-size: 15px; color: #5c5545; margin: 0; }
+      @media (max-width: 860px) {
+        #first-paint { grid-template-columns: 1fr; }
+        #first-paint .fp-rail { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="first-paint" aria-hidden="true">
+      <div class="fp-rail">
+        <div class="fp-mark">JUMPBACK</div>
+      </div>
+      <div class="fp-main">
+        <div class="fp-card">
+          <div class="fp-line">Devnet · the ladder</div>
+          <div class="fp-h">Reading the live ladder</div>
+          <p class="fp-sub">One print from Pyth sets the strikes. Four pm-AMM markets price the ticket.</p>
+        </div>
+      </div>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
