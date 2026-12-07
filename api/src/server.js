@@ -39,18 +39,50 @@ function feesFor(buyVolumeRaw) {
 }
 const FEES_METHOD = 'computed from recorded buy volume at the protocol rate: 2% on the USDC leg (SWAP_FEE_BPS=200), split 50% creator / 50% DAO (1% each). Not measured per trade on-chain.';
 
-const PREFIX_PROGRAM_HASH = '8283d69d3d9c824e67a603fbc846b4a5a19ea1bfd008ef0630b47e206948419c';
-// Current build hash, live on devnet since the 2026-12-07 12:29:40Z upgrade.
-// Upgrade tx qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb
-// (slot 530462592, err null) installed this build (110,904 B; Ticket PDA +
-// max_cost guard + creator-fee sweep). The strict unique-print rule it
-// enforces is proven by the Custom-27 refusal tx
+// The resolver is upgraded in place under the BPF loader, so the binary on
+// chain is whatever the last upgrade installed. The hash a judge can check is
+// the chain's, not ours: /health and `npm run verify:chain` both re-derive it
+// from the ProgramData account (45-byte loader header skipped, sha256 of the
+// ELF). Re-verified against devnet on 2026-12-08 00:08 EET: ProgramData
+// 72D71Mj58V5AuDtwswX2K6GWWjUvXbWu5A4q9YCQ8jRm (110,949 B = 45 + 110,904),
+// ELF sha256 3d543a8a..., loader last-deploy slot 530462592, upgrade tx
+// qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb
+// (err null).
+//
+// The strict unique-print rule this build enforces is proven by the Custom-27
+// refusal tx
 // 5t6KDWPSyZNRD1WcdfxK6wLFoZWAs7ttPbHoQP6awoqdHLHgnCgynaBRUeu1rFfo6x3A5K1rA3AFRdfCCYdcfW5k
-// (slot 530468862, InstructionError Custom 27, empty v3 rung — round stayed empty).
-// Previous build ea78c612… (96,080 B, upgrade 4GWMgFmyg…, slot 530367482) is
-// SUPERSEDED; its Custom-27 proof (2imFFuoW…, slot 530372173) attaches to that
-// build only. See api/snapshot.json `upgrade` block.
-const UPGRADED_PROGRAM_HASH = '3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25';
+// (slot 530468862, InstructionError Custom 27, empty v3 rung, round stayed empty).
+const PUBLISHED_PROGRAM_BUILD = {
+  hash: '3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25',
+  bytes: 110904,
+  sbpf: 'v3',
+  upgradeTx: 'qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb',
+  upgradeTxSlot: 530462592,
+};
+// Superseded builds, newest first. They stay listed because the evidence txs
+// recorded against them belong to those builds only and do not carry over.
+const SUPERSEDED_PROGRAM_BUILDS = [
+  {
+    hash: 'ea78c612693a2384ac586c8f07364611ea2f7b1249da07e3f8f61473bb0f851b',
+    bytes: 96080,
+    upgradeTx: '4GWMgFmygYhpLRdW3bUVCxBY1bDpQ1oFB71WuW6fdHspg7XcDKz31dVAbAjD3nHo1yyFwKdQYL3azWqftw9WDAvG',
+    slot: 530367482,
+    rule: 'strict-unique-print',
+  },
+  {
+    hash: '8283d69d3d9c824e67a603fbc846b4a5a19ea1bfd008ef0630b47e206948419c',
+    bytes: 96416,
+    upgradeTx: '2pM5jHUrzzogcB9pSfHBjJEKVdMNHFj8DXq6fJFaNXFg8E1tmpYgLayWqYEfAUMAF43k7VHUYcXJBcnuunVTncji',
+    slot: 530327988,
+    rule: 'legacy-write-once-earliest',
+  },
+];
+// Deprecated alias, kept because the health monitor keys on the field built
+// from it. It names the superseded pre-fix build, so that field reads false on
+// a healthy deployment: read programHashMatchesPublishedBuild instead.
+const PREFIX_PROGRAM_HASH = SUPERSEDED_PROGRAM_BUILDS[1].hash;
+const UPGRADED_PROGRAM_HASH = PUBLISHED_PROGRAM_BUILD.hash;
 
 function srcLive() { return { source: 'live', network: cfg.SOLANA_NETWORK, at: nowIso() }; }
 function srcRecorded() { return { source: 'recorded', network: cfg.SOLANA_NETWORK, at: nowIso() }; }
@@ -104,8 +136,20 @@ app.get('/health', async (req, res) => {
     out.programExists = ph.exists === true;
     out.programExecutable = ph.executable === true;
     out.programHash = ph.hash || null;
+    // One truthful answer to "is the binary on chain the one we publish".
+    out.programHashMatchesPublishedBuild = ph.hash === PUBLISHED_PROGRAM_BUILD.hash;
+    out.programHashStatus = !ph.hash ? 'unavailable'
+      : ph.hash === PUBLISHED_PROGRAM_BUILD.hash ? 'current'
+        : SUPERSEDED_PROGRAM_BUILDS.some((b) => b.hash === ph.hash) ? 'superseded'
+          : 'unrecognised';
+    out.programBuild = { ...PUBLISHED_PROGRAM_BUILD };
+    out.programBuildSuperseded = SUPERSEDED_PROGRAM_BUILDS.map((b) => ({ hash: b.hash, bytes: b.bytes, upgradeTx: b.upgradeTx, slot: b.slot }));
+    // Kept for the health monitor and truthful as named: the live hash is not
+    // the superseded pre-fix build, so this is false and should be on a healthy
+    // deployment. programHashMatchesUpgradedBuild is the older name for the
+    // published-build comparison and now carries the same value.
     out.programHashMatchesPrefixedBuild = ph.hash === PREFIX_PROGRAM_HASH;
-    out.programHashMatchesUpgradedBuild = ph.hash === UPGRADED_PROGRAM_HASH;
+    out.programHashMatchesUpgradedBuild = ph.hash === PUBLISHED_PROGRAM_BUILD.hash;
     if (!ph.exists) out.programError = 'program account not found on devnet RPC';
     if (ph.reason) out.programNote = ph.reason;
   } catch (e) {
@@ -432,12 +476,13 @@ app.get('/verify-data/:roundId', async (req, res) => {
       // RECORDED demo run itself still settled under the legacy rule — its
       // receipts keep ruleUsed "legacy-write-once-earliest" and no stored
       // prev_publish_time; this flag describes the DEPLOYED program only.
-      out.strictUniquePrintLive = ph.hash === UPGRADED_PROGRAM_HASH;
-      out.settlementRuleInDeployedProgram = ph.hash === PREFIX_PROGRAM_HASH
-        ? 'legacy-write-once-earliest'
-        : (ph.hash === UPGRADED_PROGRAM_HASH
-          ? 'strict-unique-print'
-          : (ph.hash ? 'unknown — deployed hash differs from both the pre-fix and the upgraded build; re-verify before trusting any rule claim' : 'unknown — program hash unavailable'));
+      out.strictUniquePrintLive = ph.hash === PUBLISHED_PROGRAM_BUILD.hash;
+      const superseded = SUPERSEDED_PROGRAM_BUILDS.find((b) => b.hash === ph.hash);
+      out.settlementRuleInDeployedProgram = ph.hash === PUBLISHED_PROGRAM_BUILD.hash
+        ? 'strict-unique-print'
+        : (superseded
+          ? `${superseded.rule} (a superseded build is what is deployed; re-upgrade before trusting the strict-rule claim)`
+          : (ph.hash ? 'unknown: deployed hash matches neither the published build nor a recorded superseded build; re-verify before trusting any rule claim' : 'unknown: program hash unavailable'));
     } catch (e) { out.program = { error: e.message }; out.settlementRuleInDeployedProgram = 'unknown'; out.strictUniquePrintLive = false; }
     // PDAs (derived, then read live).
     out.pdas = {

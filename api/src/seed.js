@@ -105,11 +105,15 @@ async function main() {
   if (!pool) { console.error('DATABASE_URL is not set'); process.exit(1); }
   const conn = new Connection(cfg.SOLANA_RPC_URL, 'confirmed');
 
-  // 1. Verify the program hash live (pre-fix build expected).
+  // 1. Verify the program hash live against the build this repo publishes.
+  // The published hash is the v3 build on chain today (110,904 B, upgrade
+  // qJe561oR..., slot 530462592). The pre-fix build 8283d69d... (96,416 B)
+  // is superseded: comparing against it warned on every healthy run.
+  const PUBLISHED_PROGRAM_HASH = '3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25';
   const ph = await sol.programHash();
   console.log('[seed] program exists:', ph.exists, 'hash:', ph.hash);
-  if (ph.hash !== '8283d69d3d9c824e67a603fbc846b4a5a19ea1bfd008ef0630b47e206948419c') {
-    console.log('[seed] WARNING: deployed program hash differs from the pre-fix build — rule labels must be re-checked');
+  if (ph.hash !== PUBLISHED_PROGRAM_HASH) {
+    console.log('[seed] WARNING: deployed program hash differs from the published build (3d543a8a...) — rule labels must be re-checked');
   }
 
   // 2. Derive team wallets live from evidence-tx signers.

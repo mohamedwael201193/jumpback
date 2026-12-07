@@ -4,9 +4,9 @@ Scope: devnet feasibility test only. No mainnet transaction was sent. Demo strik
 
 ## 1. Program
 - Program id: `9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa` (upgraded in place from the r4 resolver; upgrade authority = r4 deployer burner `BRP1rUzFFc36Y3zDYZqX8niqModUtcTrgpZDmATSxynK`).
-- Source: `r6/resolver/src/lib.rs`. Build: SBPF v3 via cargo-build-sbf 4.4.0 (--arch v3, --skip-tools-install), Agave 4.3.2.
-- Local .so sha256: `8283d69d3d9c824e67a603fbc846b4a5a19ea1bfd008ef0630b47e206948419c` (96416 bytes).
-- On-chain (`solana program dump` after upgrade, first 96416 bytes): sha256 `8283d69d3d9c824e67a603fbc846b4a5a19ea1bfd008ef0630b47e206948419c`. MATCH. ProgramData data length 96416 (was 83936 before the upgrade).
+- Source: `program/src/lib.rs`. Build: SBPF v3 via cargo-build-sbf 4.4.0 (--arch v3, --skip-tools-install), Agave 4.3.2.
+- CURRENT BUILD, on chain now: 110,904 bytes, sha256 `3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25`, upgrade tx `qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb` at slot 530,462,592 (2026-12-07 12:29:40Z, err null). Re-derived from devnet on 2026-12-08 00:08 EET: ProgramData `72D71Mj58V5AuDtwswX2K6GWWjUvXbWu5A4q9YCQ8jRm` is 110,949 bytes (45-byte loader header + 110,904), loader last-deploy slot 530462592. `/health` re-derives this hash live on every call.
+- SUPERSEDED, kept because the evidence in this section belongs to it: build sha256 `8283d69d3d9c824e67a603fbc846b4a5a19ea1bfd008ef0630b47e206948419c` (96,416 bytes). The local .so matched the on-chain bytes of that build exactly, and ProgramData length was 96,416 after that upgrade (83,936 before it). That binary is no longer on chain.
 - Upgrade signature (CLI "Signature"): `2pM5jHUrzzogcB9pSfHBjJEKVdMNHFj8DXq6fJFaNXFg8E1tmpYgLayWqYEfAUMAF43k7VHUYcXJBcnuunVTncji`. The CLI also writes many buffer txs; those are included in section 5 only if fetched (see notes). The CLI printed a recovery phrase for an intermediate ephemeral keypair in its output; it was removed from logs/deploy_upgrade.log and is not recorded anywhere in this folder.
 - Host unit tests (cargo test): serialized Round (174 B) and Ladder (70 B) sizes match constants; strike math checked.
 

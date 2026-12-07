@@ -11,10 +11,10 @@
     "pythFeed": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
     "dao": "4qXyczAr5DuBVaHUwmZT5Xt6hgQ6RwqBYcFGtrv8QEph",
     "metaplex": "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s",
-    "resolverSha256": "8283d69d3d9c824e67a603fbc846b4a5a19ea1bfd008ef0630b47e206948419c",
-    "resolverSha256Expected": "8283d69d3d9c824e67a603fbc846b4a5a19ea1bfd008ef0630b47e206948419c",
+    "resolverSha256": "3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25",
+    "resolverSha256Expected": "3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25",
     "resolverSha256Match": true,
-    "resolverBytes": 96416
+    "resolverBytes": 110904
   },
   "pyth": {
     "priceRaw": 6190915144,

@@ -111,7 +111,7 @@ Everything below was executed on Solana devnet and re-fetched from RPC. Full tra
 
 Verified by RPC at repo creation (devnet slot 530,349,408): the resolver program exists and is executable under the BPF loader upgradeable program; the pm-AMM program exists and is executable; the Pyth feed account exists under the Pyth push owner; the mUSDC mint exists under the Token program.
 
-The deployed resolver binary is 96,416 bytes, SBPF v3, sha256 `8283d69d3d9c824e67a603fbc846b4a5a19ea1bfd008ef0630b47e206948419c` — the on-chain bytes match the local build exactly (see `docs/TICKET-EVIDENCE.md` §1). Source: [`program/src/lib.rs`](program/src/lib.rs).
+The deployed resolver binary is 110,904 bytes, SBPF v3, sha256 `3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25`, installed by upgrade tx [`qJe561oR…`](https://solscan.io/tx/qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb?cluster=devnet) at slot 530,462,592 on 2026-12-07 12:29:40Z. The program is upgraded in place, so this is the binary on chain today: `/health` re-derives that hash live from the ProgramData account on every call, and anyone can re-derive it with `npm run verify:chain` without a wallet or an API key. Source: [`program/src/lib.rs`](program/src/lib.rs). No `.so` is committed, so this repo does not claim a reproducible build; it publishes the on-chain hash and the source. Two earlier builds are superseded and the evidence recorded against them stays attached to them: `ea78c612…` (96,080 B, strict-rule build) and `8283d69d…` (96,416 B, pre-fix build).
 
 ### The 4-rung demo lifecycle — 2026-12-07
 
