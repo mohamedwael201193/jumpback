@@ -146,12 +146,17 @@ export default function Landing() {
     });
   }, [measure, navigate, markStatic]);
 
-  // Hide, never remove: until a live quote exists the plate keeps the designer's card, so a
-  // failed read leaves the page as drawn rather than an empty panel.
+  // The plate's card carries the prototype's hardcoded read. It is never the thing a judge
+  // should see, so it is hidden the moment the live card mounts, and the live card's own line
+  // ("Reading the four markets…") covers the gap until a real quote lands.
   const markLive = useCallback(() => {
     if (!slot) return;
     slot.setAttribute('data-live', '1');
   }, [slot]);
+
+  useEffect(() => {
+    if (slot) markLive();
+  }, [slot, markLive]);
 
   return (
     <div style={{ width: '100%', overflow: 'hidden', height: height ? height * scale : '100vh', background: 'var(--paper, #F2EAD8)' }}>
