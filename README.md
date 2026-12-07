@@ -209,6 +209,24 @@ The program deploys on devnet only, SBPF v3 (SIMD-0500 rejects v0/v1/v2). What a
 - Deploy/upgrade: `solana program deploy --program-id 9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa --upgrade-authority <deployer-keypair> program/target/deploy/resolver.so --url devnet`
 - pm-AMM swaps cost about 0.45–0.64M compute units, so at most 2 swaps fit in one transaction (cap 1.4M). Markets need at least 300 s duration.
 
+## Verify it yourself, no wallet and no API key
+
+One command re-derives the claims in this repo from devnet RPC and the committed evidence capture, and prints PASS or FAIL for each one. It needs Node 20 and nothing else: no keypair, no `npm install`, no API key, no account, no sign-up.
+
+```bash
+node api/scripts/verify-chain.mjs
+```
+
+What it checks:
+
+- the binary on chain hashes to the build published above: sha256 of the ProgramData ELF, 110,904 bytes, plus the published upgrade tx sitting in its published slot with `err: null`
+- the demo ladder account decodes to the recorded ladder: id, base price S0, end time, creator
+- each of the four rungs' round accounts decodes to the recorded strike, offset, end time, print price and outcome
+- each recorded buy transaction is on chain with `err: null`, moved the recorded mUSDC, and delivered the recorded YES into the buyer's YES mint (the mint is matched to its rung by its mint authority, the rung's market account)
+- each claim transaction is on chain with `err: null` and paid the recorded amount
+
+Exit code is 0 only when every claim holds, so it drops straight into CI. `SOLANA_RPC_URL` overrides the endpoint; a mainnet URL is refused outright, because this repo is devnet only. Last run at 2026-12-08 00:13 EET: 60 claims, 60 PASS, 0 FAIL.
+
 ## Docs
 
 - [`docs/BUILD-PLAN-PAYDAY-TICKET.md`](docs/BUILD-PLAN-PAYDAY-TICKET.md) — product spec, pricing model, demo script, acceptance checklist

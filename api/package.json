@@ -1,1 +1,24 @@
-{"dependencies":{"@pm-amm/sdk":"^0.2.0","@solana/web3.js":"^1.98.0","express":"^4.21.2","pg":"^8.13.1","zod":"^3.23.8"},"description":"Jumpback (Solana Perps & Prediction Markets, devnet only) — receipts index, ladder state and /verify data. No mainnet, no mock data: every number comes from devnet RPC or the Postgres index, tagged with its source.","engines":{"node":">=20"},"license":"MIT","main":"src/server.js","name":"jumpback-api","scripts":{"migrate":"node src/migrate.js","seed":"node src/seed.js","snapshot":"node src/snapshot.js","start":"node src/server.js"},"version":"1.0.0"}
+{
+  "dependencies": {
+    "@pm-amm/sdk": "^0.2.0",
+    "@solana/web3.js": "^1.98.0",
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "zod": "^3.23.8"
+  },
+  "description": "Jumpback (Solana Perps & Prediction Markets, devnet only) \u2014 receipts index, ladder state and /verify data. No mainnet, no mock data: every number comes from devnet RPC or the Postgres index, tagged with its source.",
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "main": "src/server.js",
+  "name": "jumpback-api",
+  "scripts": {
+    "migrate": "node src/migrate.js",
+    "seed": "node src/seed.js",
+    "snapshot": "node src/snapshot.js",
+    "start": "node src/server.js",
+    "verify:chain": "node scripts/verify-chain.mjs"
+  },
+  "version": "1.0.0"
+}
