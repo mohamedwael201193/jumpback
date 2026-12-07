@@ -77,8 +77,7 @@ export function JourneyStepper() {
           </>
         ) : (
           <>
-            <p>Wallet connect opens the real wallet chooser — Phantom or Solflare. Nothing is signed until you buy.</p>
-            <p><ConnectWalletButton /></p>
+            <p>Wallet connect opens the real wallet chooser — Phantom or Solflare. Nothing is signed until you buy. Use the Connect wallet button in the Next row above.</p>
             {!anyInstalled && <NoWalletPanel />}
           </>
         );

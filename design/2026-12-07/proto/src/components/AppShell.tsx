@@ -6,6 +6,7 @@
 // breakpoint's chrome renders (matchMedia), so no duplicated nav exists.
 // The landing nav never appears on /app: this shell replaces it entirely.
 import { useEffect, useState } from 'react';
+import { useWallet } from '@solana/wallet-adapter-react';
 import { LogoMark } from './figures';
 import { go } from '../live';
 import { ConnectWalletButton } from './ConnectWalletButton';
@@ -97,6 +98,12 @@ export function AppShell({ liveTag, children }: {
     </nav>
   );
 
+  const { connected } = useWallet();
+  // F-26 — one primary Connect action per view: the Next-step CTA in the
+  // journey stepper is the single primary. When disconnected the sidebar
+  // shows only a text link that scrolls to the journey; when connected the
+  // button shows the short address + menu, not a Connect CTA, so there is
+  // no duplication either way.
   const statusCard = (
     <div className="jb-app-status">
       <div>
@@ -104,7 +111,18 @@ export function AppShell({ liveTag, children }: {
         <b>Pyth · {liveTag === 'LIVE' ? 'live' : 'recorded'}</b>
       </div>
       <span>Devnet · test money only</span>
-      <span className="jb-app-status__wallet"><ConnectWalletButton compact /></span>
+      <span className="jb-app-status__wallet">
+        {connected
+          ? <ConnectWalletButton compact />
+          : (
+            <a
+              href="/app#journey"
+              onClick={(e) => { e.preventDefault(); setActive('journey'); scrollToSection('journey'); }}
+            >
+              Connect wallet →
+            </a>
+          )}
+      </span>
     </div>
   );
 
