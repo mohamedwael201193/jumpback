@@ -4,7 +4,7 @@
 // transaction is written into it, and what actually landed is read back from the chain
 // rather than trusted from the record. A record that says "two swaps confirmed" is not
 // evidence; a balance that is four dollars lighter is.
-import type { Connection, PublicKey } from '@solana/web3.js';
+import { PublicKey, type Connection } from '@solana/web3.js';
 import { FRIDAY, ticketPda, ata, USDC_MINT } from '../chain/friday';
 
 export type Step = 'prep' | 'swap1' | 'swap2' | 'ticket';
@@ -63,6 +63,8 @@ export function clearPurchase(): void {
 export interface Landed {
   /** mUSDC spent since the record was opened, raw units. */
   spentUsdc: number;
+  /** Whether the token accounts the prep step creates already exist for this wallet. */
+  prepDone: boolean;
   /** How many of the two swap transactions the chain says landed. */
   swaps: 0 | 1 | 2;
   ticket: string | null;
@@ -103,8 +105,26 @@ export async function reconcile(connection: Connection, wallet: PublicKey, rec: 
   }
 
   const swaps: 0 | 1 | 2 = spentUsdc >= 3_900_000 ? 2 : spentUsdc >= 1_900_000 ? 1 : 0;
-  const next: Step | 'done' = ticket ? 'done' : swaps === 2 ? 'ticket' : swaps === 1 ? 'swap2' : 'swap1';
-  return { spentUsdc, swaps, ticket, ticketId, next };
+
+  // Zero spent cannot tell "prep never ran" from "prep ran and no swap landed". The token
+  // accounts can: the prep step creates the four YES accounts, so if they exist the setup
+  // already happened and resuming at prep would be a wasted prompt (and, before this, a
+  // dead end: the swap died on AccountNotInitialized when prep had not run either).
+  let prepDone = false;
+  if (spentUsdc === 0 && !ticket) {
+    try {
+      const have = await Promise.all(FRIDAY.rungs.map(async (r) => {
+        const info = await connection.getAccountInfo(ata(new PublicKey(r.yes), wallet));
+        return !!info;
+      }));
+      prepDone = have.every(Boolean);
+    } catch { prepDone = false; }
+  } else if (spentUsdc > 0 || ticket) {
+    prepDone = true;
+  }
+
+  const next: Step | 'done' = ticket ? 'done' : swaps === 2 ? 'ticket' : swaps === 1 ? 'swap2' : prepDone ? 'swap1' : 'prep';
+  return { spentUsdc, prepDone, swaps, ticket, ticketId, next };
 }
 
 /** sendTransaction and confirmTransaction can both hang forever; this makes them end. */

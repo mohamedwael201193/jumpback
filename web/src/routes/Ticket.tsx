@@ -22,6 +22,28 @@ const solscan = (sig: string) => `https://solscan.io/tx/${sig}?cluster=devnet`;
 type Status = 'idle' | 'run' | 'ok' | 'fail';
 interface Line { label: string; status: Status; sig?: string; note?: string }
 
+/** What a person is shown, and what a developer may open. The raw blob is never the message. */
+interface Shown { s: string; d?: string }
+
+function humanize(e: unknown): Shown {
+  const raw = (e instanceof Error ? e.message : String(e)).trim();
+  const blob = raw.length > 220 || /\{\s*"|"logs"|"code"|InstructionError|preflight|Simulation/i.test(raw);
+  if (/reject|declin|denied|cancel/i.test(raw)) {
+    return { s: 'You closed the wallet prompt. Nothing after that step was sent, and the steps above it did.' };
+  }
+  if (/insufficient|0x1\b/i.test(raw)) {
+    return { s: 'This wallet does not have enough devnet mUSDC or SOL for that step.', d: blob ? raw : undefined };
+  }
+  if (/AccountNotInitialized|account does not exist|could not find account/i.test(raw)) {
+    return { s: 'The token accounts are not set up yet, so that step could not run. The setup step has to go first.', d: raw };
+  }
+  if (/did not answer|did not confirm|timeout/i.test(raw)) {
+    return { s: raw.split('\n')[0].slice(0, 200), d: blob ? raw : undefined };
+  }
+  const first = raw.split('\n')[0].trim();
+  return { s: first ? (first.length > 200 ? `${first.slice(0, 197)}…` : first) : 'That step did not go through.', d: blob ? raw : undefined };
+}
+
 export default function TicketRoute() {
   const { connection } = useConnection();
   const { publicKey, connected, sendTransaction } = useWallet();
@@ -30,8 +52,8 @@ export default function TicketRoute() {
   const [open, setOpen] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ sigs: string[]; yesRaw: number[]; preUsdc: number } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<{ sigs: string[]; yesRaw: number[]; paidRaw: number } | null>(null);
+  const [error, setError] = useState<Shown | null>(null);
   const [balances, setBalances] = useState<{ usdc: number | null; sol: number | null }>({ usdc: null, sol: null });
   const [rec, setRec] = useState<PurchaseRecord | null>(null);
   const [landed, setLanded] = useState<Landed | null>(null);
@@ -81,6 +103,22 @@ export default function TicketRoute() {
     return () => { alive = false; };
   }, [publicKey, connection]);
 
+  // After a refusal the record changes but the chain read does not re-run on its own, which
+  // left the card on "Reading the chain…" with a dead button until a reload. This reads it again.
+  const refresh = async () => {
+    if (!publicKey) return;
+    const r0 = readPurchase(publicKey.toBase58());
+    if (!r0 || r0.status === 'done') { setLanded(null); return; }
+    setChecking(true);
+    try {
+      setLanded(await reconcile(connection, publicKey, r0));
+    } catch {
+      setLanded(null);
+    } finally {
+      setChecking(false);
+    }
+  };
+
   const enough = useMemo(() => {
     if (balances.usdc === null || balances.sol === null) return null;
     return balances.usdc >= BUY_RAW_PER_RUNG * 4 && balances.sol >= 0.02;
@@ -97,7 +135,7 @@ export default function TicketRoute() {
     setDone(null);
     setBusy(true);
     setLines([
-      { label: 'Create the token accounts', status: 'idle' },
+      { label: 'Create the token accounts, three prompts', status: 'idle' },
       { label: 'Swap 1: rungs +3% and +6%', status: 'idle' },
       { label: 'Swap 2: rungs +9% and +12%', status: 'idle' },
       { label: 'Write the ticket on chain', status: 'idle' },
@@ -174,24 +212,29 @@ export default function TicketRoute() {
           r.status = 'done';
           writePurchase(r);
           setLine(i, { status: 'ok', sig: tSig });
-          setDone({ sigs: [...r.prepSigs, ...r.swapSigs, tSig], yesRaw, preUsdc: r.preUsdc });
+          // What the ticket cost is the mUSDC that left the wallet, not the balance it started
+          // with: the balance is every earlier ticket plus this one.
+          let paidRaw = BUY_RAW_PER_RUNG * 4;
+          try {
+            const post = Number((await connection.getTokenAccountBalance(ata(USDC_MINT, publicKey))).value.amount);
+            paidRaw = Math.max(0, r.preUsdc - post);
+          } catch { /* fall back to the ticket price, which is exactly what the two swaps spend */ }
+          setDone({ sigs: [...r.prepSigs, ...r.swapSigs, tSig], yesRaw, paidRaw });
         }
       }
       setRec({ ...r });
       setOpen(false);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      const note = /reject|declin|denied|cancel/i.test(msg)
-        ? 'You closed the wallet prompt. Nothing after that step was sent, and the steps above it did.'
-        : msg;
+      const shown = humanize(e);
       if (record) {
         record.status = 'stopped';
-        record.note = note;
+        record.note = shown.s;
         writePurchase(record);
         setRec({ ...record });
       }
-      setError(note);
-      setLines((prev) => prev.map((l) => (l.status === 'run' ? { ...l, status: 'fail', note } : l)));
+      setError(shown);
+      setLines((prev) => prev.map((l) => (l.status === 'run' ? { ...l, status: 'fail', note: shown.s } : l)));
+      void refresh();
     } finally {
       setBusy(false);
     }
@@ -222,13 +265,17 @@ export default function TicketRoute() {
             You started a purchase at {when(rec.startedAt)} and it did not finish.
           </h2>
           <p className="jb-sub" style={{ marginTop: 6 }}>
-            {checking || !landed
+            {checking
               ? 'Reading the chain for what actually went through…'
-              : landed.next === 'ticket'
-                ? 'Both swaps confirmed and the ticket was not written. Finishing writes the ticket only: it will not buy anything a second time.'
-                : landed.swaps === 1
-                  ? 'One of the two swaps confirmed. Finishing sends the second swap, then writes the ticket.'
-                  : 'No mUSDC has moved. Finishing starts at the first swap, and the token accounts already created are reused rather than paid for again.'}
+              : !landed
+                ? 'The chain read did not come back. Nothing is lost: what the app wrote down before any money moved is above, and checking again costs nothing.'
+                : landed.next === 'ticket'
+                  ? 'Both swaps confirmed and the ticket was not written. Finishing writes the ticket only: it will not buy anything a second time.'
+                  : landed.swaps === 1
+                    ? 'One of the two swaps confirmed. Finishing sends the second swap, then writes the ticket.'
+                    : landed.prepDone
+                      ? 'No mUSDC has moved. The token accounts already exist, so finishing starts at the first swap.'
+                      : 'No mUSDC has moved and the token accounts have not been created yet. Finishing creates them first, then sends the two swaps.'}
           </p>
           {rec.note && <p className="jb-tiny jb-bad" style={{ marginTop: 6 }}>{rec.note}</p>}
           <div className="flex gap-2" style={{ marginTop: 12, flexWrap: 'wrap' }}>
@@ -239,6 +286,11 @@ export default function TicketRoute() {
             >
               {busy ? 'Sending…' : landed?.next === 'ticket' ? 'Finish the ticket' : 'Finish the purchase'}
             </button>
+            {!landed && !checking && (
+              <button className="jb-btn jb-btn--ghost" disabled={busy} onClick={() => void refresh()}>
+                Check the chain again
+              </button>
+            )}
             <button className="jb-btn jb-btn--ghost" disabled={busy} onClick={() => { clearPurchase(); setRec(null); setLanded(null); }}>
               Abandon it
             </button>
@@ -391,7 +443,17 @@ export default function TicketRoute() {
               </div>
             ))}
           </div>
-          {error && <p role="alert" className="jb-tiny jb-bad" style={{ marginTop: 10 }}>{error}</p>}
+          {error && (
+            <div role="alert" style={{ marginTop: 10 }}>
+              <p className="jb-tiny jb-bad" style={{ margin: 0 }}>{error.s}</p>
+              {error.d && (
+                <details style={{ marginTop: 6 }}>
+                  <summary className="jb-tiny" style={{ cursor: 'pointer' }}>Developer detail</summary>
+                  <pre className="jb-tiny" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', marginTop: 4, maxHeight: 180, overflow: 'auto' }}>{error.d}</pre>
+                </details>
+              )}
+            </div>
+          )}
         </section>
       )}
 
@@ -401,7 +463,7 @@ export default function TicketRoute() {
             title="printing your ticket"
             lines={[
               { k: 'Ladder', v: FRIDAY.ladderId },
-              { k: 'Paid', v: usd(done.preUsdc / 1e6), strong: true },
+              { k: 'Paid', v: usd(done.paidRaw / 1e6), strong: true },
               { k: 'Rungs', v: '4' },
               { k: 'YES received', v: done.yesRaw.map((n) => (n / 1e6).toFixed(6)).join(' / ') },
               { k: 'Settles', v: 'Fri 11 Dec · 20:00 UTC' },
@@ -453,13 +515,16 @@ export default function TicketRoute() {
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Program</span><span className="jb-row__val">{PROGRAM_ID.toBase58().slice(0, 6)}…</span></div>
             </div>
             <details style={{ marginTop: 10 }}>
-              <summary className="jb-tiny" style={{ cursor: 'pointer' }}>What the wallet will ask for, step by step</summary>
+              <summary className="jb-tiny" style={{ cursor: 'pointer' }}>The wallet will ask six times, in this order</summary>
               <ol className="jb-tiny" style={{ paddingLeft: 18, marginTop: 6, lineHeight: 1.7 }}>
-                <li>Create the four YES and NO token accounts and the two fee accounts. No money moves.</li>
+                <li>Token accounts, transaction 1 of 3. No money moves.</li>
+                <li>Token accounts, transaction 2 of 3. No money moves.</li>
+                <li>Token accounts, transaction 3 of 3. No money moves.</li>
                 <li>Swap 1 mUSDC into rung 1 and rung 2, with a 95% minimum out on each.</li>
                 <li>Swap 1 mUSDC into rung 3 and rung 4, same guard.</li>
                 <li>Write the ticket: the program records what you actually spent and refuses to go past the cap.</li>
               </ol>
+              <p className="jb-tiny" style={{ marginTop: 6 }}>Three of the six are the account setup, and they move no money. The purchase itself is prompts four to six.</p>
             </details>
             <div className="flex gap-2" style={{ marginTop: 16 }}>
               <button className="jb-btn jb-btn--primary" disabled={busy} onClick={() => void run('prep')}>
