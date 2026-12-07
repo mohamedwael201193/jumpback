@@ -1,5 +1,6 @@
 import { NavLink, Outlet, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import Connect from './Connect';
 
 const IconOverview = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -61,6 +62,8 @@ export default function Shell() {
             {n.label}
           </NavLink>
         ))}
+        <div className="jb-rail__label">Devnet only</div>
+        <span className="jb-chip jb-chip--stamp" style={{ marginLeft: 10, width: 'fit-content' }}>DEVNET</span>
         <div className="jb-rail__label">Read the proof</div>
         <a className="jb-rail__item" href="https://github.com/mohamedwael201193/jumpback" target="_blank" rel="noreferrer">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -70,12 +73,14 @@ export default function Shell() {
         </a>
       </aside>
 
+      {/* The header carries the wordmark and the wallet. Navigation lives in the
+          rail on desktop and in the bottom bar on mobile, never in both places. */}
       <header className="jb-topbar">
         <Link to="/" className="jb-mark" style={{ padding: 0 }} title="Jumpback, back to the site">
           <img src="/mark.svg" alt="" width={22} height={22} />
           JUMPBACK
         </Link>
-        <span className="jb-chip jb-chip--stamp">DEVNET</span>
+        <Connect />
       </header>
 
       <main className="jb-main">
