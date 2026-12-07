@@ -58,5 +58,12 @@
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- The press-room skin. Deliberately last in the document: Vite injects the
+         bundle's own stylesheet into <head> after anything written there, so a
+         link in the head would lose the cascade. It sets no figure and no sentence. -->
+    <link rel="stylesheet" href="/identity.css" />
+    <!-- Motion and the price display. After the app bundle; it reads the app's own
+         text and writes no number of its own. -->
+    <script src="/identity.js" defer></script>
   </body>
 </html>

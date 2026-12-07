@@ -1,0 +1,349 @@
+/* ==========================================================================
+   Jumpback /app  -  the press-room skin
+   A drop-in layer over the app's own stylesheet. Nothing here changes a
+   number, a sentence, an endpoint or a component: it re-inks the tokens,
+   restacks the screen, and gives the live price something to do.
+
+   Load AFTER /assets/index-*.css.
+   Pairs with identity.js (motion + the strike on the price).
+   ========================================================================== */
+
+/* ---------- 1. the inks ------------------------------------------------- */
+:root{
+  /* the stock: warmer and deeper than the cream it replaces */
+  --paper:#EDE3D0;
+  --paper-2:#DFD3B9;
+  --surface:#FBF6EA;          /* a fresh sheet */
+
+  /* the ink: black, not blue */
+  --ink:#16110B;
+  --ink-2:#4C4338;
+  --ink-3:#6E6355;
+  --rule:rgba(22,17,11,.22);
+  --rule-strong:rgba(22,17,11,.62);
+
+  /* what cleared is ochre, what did not is vermilion - never green */
+  --yes:#8A5A0F;
+  --no:#B3260F;
+
+  /* the press room */
+  --field:#141009;
+  --field-2:#1C1710;
+  --red:#CE2E15;
+  --gold:#A9761A;
+
+  /* the print shop has square corners and hard shadows */
+  --radius-card:2px;
+  --radius-pill:2px;
+  --shadow-card:none;
+
+  --rail:236px;
+  --topbar:54px;
+}
+
+html,body,#root{background:var(--field)}
+body{color:var(--paper)}
+
+/* ---------- 2. the shell: a press room with sheets on it ---------------- */
+.jb-shell{background:var(--field)}
+
+.jb-rail{
+  background:linear-gradient(180deg,var(--field-2),var(--field));
+  border-right:1px solid rgba(244,237,223,.14);
+}
+.jb-rail__label{color:rgba(244,237,223,.42)}
+.jb-rail__item{color:rgba(244,237,223,.72);border-radius:2px}
+.jb-rail__item:hover{background:rgba(244,237,223,.08);color:#F4EDDF}
+.jb-rail__item.is-active{background:var(--red);color:#FCF8EF}
+.jb-rail__item svg{opacity:.9}
+.jb-mark{color:#F4EDDF}
+.jb-mark img{filter:invert(1) contrast(1.1)}
+
+.jb-topbar{
+  background:rgba(20,16,9,.94);
+  border-bottom:1px solid rgba(244,237,223,.14);
+  backdrop-filter:blur(10px);
+}
+.jb-topbar .jb-mark{color:#F4EDDF}
+
+.jb-chip--stamp{
+  border-color:rgba(244,237,223,.5);
+  color:rgba(244,237,223,.86);
+  background:transparent;
+}
+
+/* ---------- 3. the sheet ------------------------------------------------- */
+.jb-card{
+  position:relative;
+  background:var(--surface);
+  color:var(--ink);
+  border:1px solid rgba(22,17,11,.86);
+  border-radius:2px;
+  box-shadow:0 2px 0 rgba(0,0,0,.4), 0 30px 60px -42px rgba(0,0,0,.95);
+  padding:20px 20px 18px;
+  overflow:hidden;
+}
+
+/* the eyebrow becomes a printed label: a vermilion block and mono caps */
+.jb-eyebrow{
+  display:flex;align-items:center;gap:9px;
+  font-family:var(--font-mono);
+  font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--ink-3);
+}
+.jb-eyebrow::before{content:"";width:8px;height:8px;background:var(--red);flex:none}
+
+/* headlines are the display face at display weight, not 15px Inter */
+.jb-card__title{
+  font-family:var(--font-display);
+  font-weight:900;
+  font-size:clamp(21px,2.2vw,27px);
+  line-height:1.02;
+  letter-spacing:-.022em;
+  color:var(--ink);
+}
+.jb-h2{
+  font-family:var(--font-display);
+  font-weight:900;
+  font-size:clamp(26px,3.4vw,38px);
+  line-height:1;
+  letter-spacing:-.025em;
+  color:var(--ink);
+}
+.jb-card__head{margin-bottom:14px;align-items:flex-start}
+
+/* ---------- 4. the price: the one thing that leads ---------------------- */
+.jb-chip.jb-chip--live{
+  height:auto;padding:0;border:0;background:transparent;
+  /* font-size is NOT set here: the app's own text stays visible until
+     identity.js has painted the display beside it (see the gate below). */
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:var(--font-mono);
+  color:var(--red);
+  letter-spacing:-.03em;
+  line-height:1;
+}
+/* The gate. identity.js adds this class to <html> on its first successful
+   paint, and only then does the chip's own text go invisible. If the script
+   is blocked, errors or never runs, the class is never added and the live
+   price keeps reading in the app's own type. */
+html.jb-price-ready .jb-chip.jb-chip--live{font-size:0}
+
+.jb-chip.jb-chip--live .jb-dot{
+  width:9px;height:9px;background:var(--red);
+  box-shadow:0 0 0 4px rgba(206,46,21,.14);
+  animation:jb-live-pulse 2.2s ease-in-out infinite;
+}
+@keyframes jb-live-pulse{
+  0%,100%{box-shadow:0 0 0 3px rgba(206,46,21,.12)}
+  50%{box-shadow:0 0 0 7px rgba(206,46,21,.04)}
+}
+/* the number itself is wrapped by identity.js: LIVE <label> + <b class="jb-price"> */
+.jb-price{
+  font-weight:700;
+  color:var(--red);
+  font-size:clamp(42px,12vw,58px);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.045em;
+  display:inline-block;
+  transform-origin:0 70%;
+}
+.jb-price__tag{
+  font-size:10px;letter-spacing:.22em;color:var(--ink-3);
+  font-weight:700;align-self:flex-start;margin-top:7px;
+}
+/* the strike: the print head comes down when the number changes */
+.jb-price.is-strike{animation:jb-strike .62s cubic-bezier(.2,.9,.2,1)}
+@keyframes jb-strike{
+  0%{transform:translateY(-7px) scaleY(1.04);color:#8A1B0B}
+  38%{transform:translateY(1px) scaleY(.985);color:var(--red)}
+  100%{transform:none;color:var(--red)}
+}
+.jb-strike-head{
+  width:22px;height:17px;flex:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 34'%3E%3Cg fill='%23CE2E15'%3E%3Cpath d='M11 3h27l-5 6H6z'/%3E%3Cpath d='M6 14h27l5 6H11z'/%3E%3Cpath d='M11 25h27l-5 6H6z'/%3E%3C/g%3E%3C/svg%3E") no-repeat center/contain;
+  transform-origin:50% 0;
+  animation:jb-head 2.6s ease-in-out infinite;
+}
+@keyframes jb-head{
+  0%,86%,100%{transform:none}
+  92%{transform:translateY(3px) scaleY(.86)}
+}
+
+/* ---------- 5. the chart is a plate on the sheet ------------------------ */
+.jb-chart{
+  border:1px solid rgba(22,17,11,.18);
+  background:#FFFCF3;
+  padding:6px 4px 2px;
+  margin-top:4px;
+}
+.jb-chart__legend{gap:8px 16px;margin-top:12px}
+.jb-chart__key{
+  font-size:11.5px;color:var(--ink-2);
+  padding:3px 7px;border:1px solid transparent;cursor:pointer;
+  transition:background .16s var(--ease-out),border-color .16s var(--ease-out),transform .16s var(--ease-out);
+}
+.jb-chart__key:hover,.jb-chart__key.is-lit{
+  background:rgba(206,46,21,.07);
+  border-color:rgba(206,46,21,.4);
+  transform:translateY(-1px);
+}
+.jb-chart__swatch{width:16px;border-top-color:var(--red)}
+.jb-chart__swatch--yes{border-top-color:var(--red)}
+
+/* ---------- 6. the rungs respond --------------------------------------- */
+.jb-row{
+  position:relative;
+  padding:11px 8px 11px 12px;
+  border-top:1px solid var(--rule);
+  transition:background .18s var(--ease-out),transform .18s var(--ease-out);
+}
+.jb-row::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--red);transform:scaleY(0);transform-origin:50% 100%;
+  transition:transform .2s var(--ease-out);
+}
+.jb-row:hover,.jb-row:focus-within,.jb-row.is-lit{background:rgba(206,46,21,.1)}
+.jb-row.is-lit .jb-row__key,.jb-row.is-lit .jb-row__val{color:var(--red)}
+.jb-row.is-lit{box-shadow:inset 0 0 0 1px rgba(206,46,21,.35)}
+.jb-row:hover::before,.jb-row:focus-within::before,.jb-row.is-lit::before{transform:scaleY(1)}
+.jb-row:active{transform:translateY(1px);background:rgba(206,46,21,.12)}
+.jb-row:active::before{transform:scaleY(1)}
+.jb-chart__key:active{background:rgba(206,46,21,.14);transform:translateY(1px)}
+.jb-row__key{font-size:12.5px;color:var(--ink);font-weight:600}
+.jb-row__sub{color:var(--ink-3)}
+.jb-row__val{font-size:15px;color:var(--yes);font-weight:700}
+
+/* ---------- 7. the receipt --------------------------------------------- */
+section[aria-labelledby="quote-title"]::after{
+  content:"";position:absolute;right:-30px;bottom:-34px;width:158px;height:158px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 220'%3E%3Cdefs%3E%3Cpath id='r' d='M110 22a88 88 0 1 1-.01 0'/%3E%3C/defs%3E%3Cg fill='none' stroke='%23CE2E15' stroke-width='6'%3E%3Ccircle cx='110' cy='110' r='103'/%3E%3C/g%3E%3Cg fill='none' stroke='%23CE2E15' stroke-width='1.8'%3E%3Ccircle cx='110' cy='110' r='95'/%3E%3Ccircle cx='110' cy='110' r='66'/%3E%3C/g%3E%3Ctext font-family='monospace' font-size='16' font-weight='700' letter-spacing='4.6' fill='%23CE2E15'%3E%3CtextPath href='%23r' startOffset='6'%3EUSDC %C2%B7 USDC %C2%B7 USDC %C2%B7 USDC %C2%B7%3C/textPath%3E%3C/text%3E%3Ctext x='110' y='103' text-anchor='middle' font-family='monospace' font-size='26' font-weight='700' letter-spacing='2.6' fill='%23CE2E15'%3EDEVNET%3C/text%3E%3Ctext x='110' y='130' text-anchor='middle' font-family='monospace' font-size='10.5' letter-spacing='3.4' fill='%23CE2E15'%3EDEVNET ONLY%3C/text%3E%3C/svg%3E") no-repeat center/contain;
+  opacity:.09;transform:rotate(-12deg);mix-blend-mode:multiply;pointer-events:none;
+}
+.jb-receipt__sep{border-top:1px dashed rgba(22,17,11,.32);margin:12px 0}
+.jb-receipt__line{font-size:12.5px;padding:4px 0}
+.jb-receipt__line b{font-weight:700}
+
+/* the "how to check a row" line opens in place, and says so */
+details.jb-tiny{margin-top:10px}
+details.jb-tiny summary{
+  cursor:pointer;list-style:none;
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:var(--font-mono);font-size:11.5px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--ink);
+  border-bottom:1px solid rgba(22,17,11,.35);padding-bottom:2px;
+}
+details.jb-tiny summary::-webkit-details-marker{display:none}
+details.jb-tiny summary::before{
+  content:"";width:12px;height:12px;flex:none;
+  background:
+    linear-gradient(var(--ink),var(--ink)) center/12px 1.5px no-repeat,
+    linear-gradient(var(--ink),var(--ink)) center/1.5px 12px no-repeat;
+  transition:transform .2s var(--ease-out);
+}
+details.jb-tiny[open] summary::before{transform:rotate(90deg) scaleY(0)}
+details.jb-tiny[open] summary{border-bottom-color:transparent}
+details.jb-tiny p{font-size:12.5px;color:var(--ink-2);padding:8px 0 2px}
+
+/* ---------- 8. buttons: a stamped block -------------------------------- */
+.jb-btn{
+  border-radius:2px;
+  border:1.5px solid var(--ink);
+  background:transparent;color:var(--ink);
+  font-family:var(--font-mono);font-size:12.5px;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;
+  box-shadow:3px 3px 0 var(--ink);
+  transition:transform .12s var(--ease-out),box-shadow .12s var(--ease-out),background .16s var(--ease-out);
+}
+.jb-btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink);border-color:var(--ink)}
+.jb-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.jb-btn--primary{background:var(--red);border-color:var(--red);color:#FCF8EF;box-shadow:3px 3px 0 rgba(22,17,11,.9)}
+.jb-btn--primary:hover{background:#B3260F;border-color:#B3260F}
+.jb-btn--ghost{box-shadow:none;border-color:rgba(22,17,11,.45)}
+.jb-btn--ghost:hover{box-shadow:3px 3px 0 var(--ink)}
+/* the topbar's connect button lives on the dark ground */
+.jb-topbar .jb-btn{
+  border-color:#F4EDDF;color:#F4EDDF;background:transparent;
+  box-shadow:3px 3px 0 rgba(244,237,223,.28);
+}
+.jb-topbar .jb-btn:hover{background:#F4EDDF;color:var(--ink);border-color:#F4EDDF}
+
+/* ---------- 9. chips and small print ----------------------------------- */
+.jb-chip{
+  border-radius:2px;height:auto;padding:4px 8px;
+  border-color:rgba(22,17,11,.28);background:transparent;
+  color:var(--ink-2);font-size:11px;letter-spacing:.06em;
+}
+.jb-sub{color:var(--ink-2);font-size:14px}
+.jb-tiny{color:var(--ink-3);font-size:12px;line-height:1.5}
+.jb-good{color:var(--yes)}
+
+/* ---------- 10. the journey: a slim strip, not five competing blocks ---- */
+.jb-stepper{margin:10px 0 12px}
+.jb-step__dot{width:20px;height:20px;border-radius:50%;font-size:11px;background:transparent;border-color:rgba(22,17,11,.35);color:var(--ink-3)}
+.jb-step.is-now .jb-step__dot{background:var(--red);border-color:var(--red);color:#FCF8EF;box-shadow:0 0 0 4px rgba(206,46,21,.14)}
+.jb-step.is-done .jb-step__dot{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.jb-step__line{background:rgba(22,17,11,.18)}
+.jb-step.is-done .jb-step__line{background:var(--ink)}
+.jb-step__label{font-size:11.5px;font-family:var(--font-mono);letter-spacing:.02em}
+.jb-step.is-now .jb-step__label{color:var(--ink);font-weight:700}
+.jb-step.is-todo .jb-step__label{color:var(--ink-3)}
+.jb-step__hint{font-size:11px;color:var(--ink-3)}
+
+/* the phone's bottom bar is part of the press room too */
+.jb-bottomnav{
+  background:rgba(20,16,9,.96);
+  border-top:1px solid rgba(244,237,223,.16);
+  backdrop-filter:blur(10px);
+}
+.jb-bottomnav a,.jb-bottomnav button{color:rgba(244,237,223,.66)}
+.jb-bottomnav a.is-active,.jb-bottomnav .is-active{color:#F4EDDF}
+.jb-bottomnav svg{opacity:.9}
+
+/* ---------- 11. the phone: the ladder leads ---------------------------- */
+@media (max-width:900px){
+  .jb-main{padding:calc(var(--topbar) + 10px) 12px 90px}
+  .jb-stack{gap:12px !important}
+
+  /* the ladder card comes first; the journey's headline follows it */
+  .jb-stack > section[aria-labelledby="journey-title"]{order:1}
+  .jb-stack > div:nth-of-type(1){order:0}
+  .jb-stack > div:nth-of-type(2){order:2}
+
+  /* five steps do not fit a first screen; the strip goes, the headline stays */
+  .jb-stepper{display:none}
+
+  .jb-card{padding:16px 16px 15px}
+  /* the price gets its own line on a phone, at full width, so it cannot clip */
+  section[aria-labelledby="ladder-title"] .jb-card__head{flex-direction:column;align-items:flex-start;gap:6px}
+  section[aria-labelledby="ladder-title"] .jb-card__head > div:last-child{width:100%}
+  .jb-card__title{font-size:22px}
+  .jb-h2{font-size:27px}
+  .jb-price{font-size:clamp(44px,12.4vw,54px)}
+  .jb-chart{padding:4px 0 0}
+  section[aria-labelledby="quote-title"]::after{width:150px;height:150px;right:-40px;bottom:-40px}
+}
+
+/* ---------- 12. the desktop: ladder leads the row ----------------------- */
+@media (min-width:901px){
+  .jb-main{padding:26px 30px 44px}
+  .jb-card__head{margin-bottom:16px}
+  /* the journey strip keeps the headline and the action on one line */
+  .jb-stack > section[aria-labelledby="journey-title"] .jb-card__head{margin-bottom:4px}
+  .jb-stepper{margin:6px 0 10px}
+}
+
+/* ---------- 13. reveal, and the motion switch --------------------------- */
+html.jb-motion .jb-card{
+  opacity:0;transform:translateY(12px);
+  transition:opacity .5s var(--ease-out),transform .5s var(--ease-out);
+}
+html.jb-motion .jb-card.is-in{opacity:1;transform:none}
+
+@media (prefers-reduced-motion:reduce){
+  html.jb-motion .jb-card{opacity:1 !important;transform:none !important;transition:none !important}
+  .jb-price.is-strike{animation:none !important}
+  .jb-strike-head{animation:none !important}
+  .jb-chip.jb-chip--live .jb-dot{animation:none !important}
+  .jb-btn,.jb-row,.jb-chart__key{transition:none !important}
+}
