@@ -133,7 +133,8 @@ export default function TicketRoute() {
 
   const enough = useMemo(() => {
     if (balances.usdc === null || balances.sol === null) return null;
-    return balances.usdc >= BUY_RAW_PER_RUNG * 4 && balances.sol >= 0.02;
+    // A full eight-prompt purchase measured 0.000993 SOL of fees; 0.005 is five purchases of headroom.
+    return balances.usdc >= BUY_RAW_PER_RUNG * 4 && balances.sol >= 0.005;
   }, [balances]);
 
   const setLine = (i: number, patch: Partial<Line>) =>
@@ -146,12 +147,14 @@ export default function TicketRoute() {
     // The cap is checked before the first prompt, never after a swap: a purchase that spends
     // its four dollars and only then cannot write the ticket leaves the buyer holding YES with
     // no ticket pointing at it. This costs nothing when it fires.
-    if (startStep === 'prep') {
-      const free = await findFreeTicketId(connection, publicKey).catch(() => null);
-      if (free === null) {
-        setError({ s: 'This wallet already holds three tickets on this ladder, which is the maximum. Nothing was sent and nothing was spent.' });
-        return;
-      }
+    // Unconditional, whatever the resume index: a wallet that reached the cap between a stopped
+    // purchase and its resume would otherwise spend its swaps and be refused at the ticket.
+    const free = await findFreeTicketId(connection, publicKey).catch(() => null);
+    if (free === null) {
+      setError({ s: startStep === 'prep'
+        ? 'This wallet already holds three tickets on this ladder, which is the maximum. Nothing was sent and nothing was spent.'
+        : 'This wallet already holds three tickets on this ladder, which is the maximum, so the ticket cannot be written. The YES you already bought is in your wallet; nothing further was sent.' });
+      return;
     }
     setError(null);
     setDone(null);
@@ -184,6 +187,19 @@ export default function TicketRoute() {
       }
       const r = record;
       setRec({ ...r });
+      if (startStep !== 'prep') {
+        // Resuming rebuilds the step list from the record, not from the resume index, so a
+        // finished step is not left showing "waiting" under a ticket that exists.
+        setLines((prev) => prev.map((l, idx) => {
+          const st = STEP_ORDER[idx];
+          if (st === 'prep') {
+            return r.prepSigs.length ? { ...l, status: 'ok' as Status, sig: r.prepSigs[r.prepSigs.length - 1] } : l;
+          }
+          const n = st.startsWith('swap') ? Number(st.slice(4)) : 0;
+          if (n && r.swapSigs.length >= n) return { ...l, status: 'ok' as Status, sig: r.swapSigs[n - 1] };
+          return l;
+        }));
+      }
 
       for (let i = STEP_ORDER.indexOf(startStep); i < STEP_ORDER.length; i++) {
         const step = STEP_ORDER[i];
@@ -443,7 +459,7 @@ export default function TicketRoute() {
             )}
             {enough === false && (
               <p className="jb-tiny jb-bad" style={{ marginTop: 8 }}>
-                This wallet needs {usd(4)} of devnet mUSDC and about 0.02 SOL for fees. Send devnet mUSDC to this address,
+                This wallet needs {usd(4)} of devnet mUSDC and about 0.005 SOL for network fees. Send devnet mUSDC to this address,
                 then reload.
               </p>
             )}
