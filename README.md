@@ -221,6 +221,22 @@ The program deploys on devnet only, SBPF v3 (SIMD-0500 rejects v0/v1/v2). What a
 - Deploy/upgrade: `solana program deploy --program-id 9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa --upgrade-authority <deployer-keypair> program/target/deploy/resolver.so --url devnet`
 - pm-AMM swaps cost about 0.45–0.64M compute units, so at most 2 swaps fit in one transaction (cap 1.4M). Markets need at least 300 s duration.
 
+## Demo
+
+- App: https://jumpback-rho.vercel.app/app
+- Landing page: https://jumpback-rho.vercel.app
+
+**The two-minute judge path.**
+
+1. Open the app. No wallet, no account, no sign-up: the page reads SOL/USD from the Pyth feed and the four pm-AMM markets from devnet RPC and prints them, with the time of the read stamped under the card.
+2. Read the ticket card: four strikes at +3, +6, +9 and +12 percent over the ladder's opening print, each rung paying $1.00 if it clears, the $4.00 ticket price, and the $4.05 on-chain cost cap.
+3. Look at the buy control. It stays disabled while the live quote and the on-chain cap disagree, and the card says why in one sentence. A disabled control with a stated reason is the product working, not a broken button.
+4. Open `/app/proof` for the recorded devnet run: the ladder, the print, and every create, buy, resolve and claim transaction with its explorer link, plus the receipt amounts, each one re-checkable on chain.
+5. Re-derive the whole thing yourself: `node api/scripts/verify-chain.mjs` prints PASS or FAIL for every claim with no wallet and no API key.
+6. To sign a purchase, connect a devnet wallet (Phantom, network set to Devnet). Devnet mUSDC comes from a faucet. The app never asks for a seed phrase or a private key, and nothing in it can move mainnet funds.
+
+**Walkthrough video: pending.** This line will carry the link to the 90-second demo as soon as it is filmed; it is the one unfinished sentence in this README.
+
 ## Verify it yourself, no wallet and no API key
 
 One command re-derives the claims in this repo from devnet RPC and the committed evidence capture, and prints PASS or FAIL for each one. It needs Node 20 and nothing else: no keypair, no `npm install`, no API key, no account, no sign-up.
