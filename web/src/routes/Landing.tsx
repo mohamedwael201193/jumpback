@@ -75,8 +75,8 @@ function LadderDiagram() {
               stroke="#0c6b41"
               strokeWidth="1.25"
               strokeDasharray="5 4"
-              initial={reduce ? undefined : { pathLength: 0 }}
-              whileInView={reduce ? undefined : { pathLength: 1 }}
+              initial={reduce ? undefined : ({ pathLength: 0 } as never)}
+              whileInView={reduce ? undefined : ({ pathLength: 1 } as never)}
               viewport={{ once: true, amount: 0.4 }}
               transition={{ duration: 0.5, delay: 0.12 * i, ease: 'easeOut' }}
             />

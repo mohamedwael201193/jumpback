@@ -170,6 +170,10 @@ export default function Overview() {
                   </div>
                 ))}
               </div>
+              <div className="jb-tiny" style={{ marginTop: 8 }}>
+                Each rung pays on its own: a rung that finishes above its strike pays its full $1.00 per YES whether or
+                not the others do. The maximum below is the best case, not the only one.
+              </div>
               <div className="jb-receipt__sep" />
               <div className="jb-receipt__line"><span>Ticket, all four rungs</span><b>{usd(q.totalGrossUsd)}</b></div>
               <div className="jb-receipt__line"><span>pm-AMM fee, inside that</span><span>{usd(q.totalFeeUsd)}</span></div>
