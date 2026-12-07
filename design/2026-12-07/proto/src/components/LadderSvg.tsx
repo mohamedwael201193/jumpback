@@ -25,11 +25,16 @@ const yFor = (raw: number) => BOT - ((raw - LO) / (HI - LO)) * (BOT - TOP);
    start at x = PAD_L+10, 8 units right of the spine, so no glyph ever
    touches it; claims end at W-PAD_R-6. H grows 480 → 504 for the fifth
    lane (22px pitch, 12px font → 10px clear between baselines).
+   Fix round 4, N-32: the ridge raise (below) is the fill fix; a lane
+   pitch compression to 20px was tried and REVERTED — it put the R4 lane
+   at 232, 4px below the LIVE label's baseline (228 when the live price
+   sits below LO and the dot clamps to BOT), so the label overwrote the
+   R4 claim "$0" (b020831 stills). Lanes stay at 22px pitch.
    CI must verify: at 390px and 1440px the five lane texts are each on
    their own row with no overlap against each other, "$0", "S0 $61.2707"
    or the PRINT callout, and no claim value is cut at the right edge. */
-const LANE_BY_RUNG: Record<number, number> = { 4: 232, 3: 252, 2: 292, 1: 312 };
-const S0_LANE_Y = 272;
+const LANE_BY_RUNG: Record<number, number> = { 4: 240, 3: 262, 2: 306, 1: 328 };
+const S0_LANE_Y = 284;
 const GREEN = '#157a3a'; // identity ok-green: YES rungs + print, never rust
 
 export function LadderSvg({ printProgress, livePriceUsd, showLiveDot = true, idPrefix = 'hero' }: {
