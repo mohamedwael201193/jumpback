@@ -14,9 +14,14 @@ const KEY = 'jb.purchase.v1';
 
 export interface PurchaseRecord {
   v: 1;
+  /** Identifies this purchase and nothing else. Two purchases by one wallet are two nonces. */
+  nonce: string;
   wallet: string;
   ladder: number;
+  /** When this purchase began, in the chain's clock when that could be read. */
   startedAt: number;
+  /** 'chain' when startedAt came from the cluster, 'local' when it is the browser clock. */
+  startedAtSource: 'chain' | 'local';
   updatedAt: number;
   status: 'running' | 'stopped' | 'done';
   note?: string;
@@ -30,12 +35,46 @@ export interface PurchaseRecord {
   ticketId?: number;
 }
 
-export function newPurchase(wallet: string, preUsdc: number, yesBefore: number[]): PurchaseRecord {
+function uid(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  } catch { /* fall through */ }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/**
+ * The cluster's clock, not the laptop's. The program stamps a ticket's created_at from the
+ * cluster clock, so a purchase's start has to be in that clock too or the comparison drifts by
+ * whatever the browser's clock is off by.
+ */
+export async function chainNow(connection: Connection): Promise<{ ms: number; source: 'chain' | 'local' }> {
+  try {
+    const slot = await connection.getSlot('confirmed');
+    const t = await connection.getBlockTime(slot);
+    if (t && t > 0) return { ms: t * 1000, source: 'chain' };
+  } catch { /* the purchase still runs on the local clock */ }
+  return { ms: Date.now(), source: 'local' };
+}
+
+export function newPurchase(
+  wallet: string, preUsdc: number, yesBefore: number[], start: { ms: number; source: 'chain' | 'local' },
+): PurchaseRecord {
   const now = Date.now();
   return {
-    v: 1, wallet, ladder: FRIDAY.ladderId, startedAt: now, updatedAt: now,
+    v: 1, nonce: uid(), wallet, ladder: FRIDAY.ladderId,
+    startedAt: start.ms, startedAtSource: start.source, updatedAt: now,
+    // Empty, always: a purchase inherits no signature, no balance and no start from an earlier one.
     status: 'running', preUsdc, yesBefore, prepSigs: [], swapSigs: [],
   };
+}
+
+/** Whether a record can be resumed as the purchase it claims to be. */
+export function isResumable(r: PurchaseRecord | null): r is PurchaseRecord {
+  if (!r) return false;
+  if (r.status === 'done') return false;      // finished: the next purchase is a new one
+  if (!r.nonce) return false;                 // written before purchases had an identity
+  if (typeof r.startedAt !== 'number' || r.startedAt <= 0) return false;
+  return true;
 }
 
 export function readPurchase(wallet: string): PurchaseRecord | null {
@@ -97,8 +136,12 @@ export async function reconcile(connection: Connection, wallet: PublicKey, rec: 
     try {
       const info = await connection.getAccountInfo(pda);
       if (!info || info.data.length < 242) continue;
-      // A ticket that predates this purchase belongs to an earlier one.
-      if (createdAt(info.data) * 1000 < rec.startedAt - 60_000) continue;
+      // Only an account created after THIS purchase began can be its ticket. The old allowance
+      // of a minute either side let an earlier purchase's ticket be credited to a later one,
+      // which writes a ticket claiming a spend that never happened. The only slack left is for a
+      // start anchored to the browser clock instead of the cluster's.
+      const slack = rec.startedAtSource === 'chain' ? 0 : 3_000;
+      if (createdAt(info.data) * 1000 < rec.startedAt - slack) continue;
       ticket = pda.toBase58();
       ticketId = id;
     } catch { /* try the next id */ }

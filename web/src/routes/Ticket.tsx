@@ -5,7 +5,8 @@ import { PublicKey, Transaction } from '@solana/web3.js';
 
 import Connect from '../ui/Connect';
 import {
-  STEP_ORDER, clearPurchase, newPurchase, readPurchase, reconcile, withTimeout, writePurchase,
+  STEP_ORDER, chainNow, clearPurchase, isResumable, newPurchase, readPurchase, reconcile, withTimeout,
+  writePurchase,
   type Landed, type PurchaseRecord, type Step,
 } from '../ui/purchase';
 import Receipt, { Stamp } from '../ui/Receipt';
@@ -95,10 +96,11 @@ export default function TicketRoute() {
   useEffect(() => {
     let alive = true;
     if (!publicKey) { setRec(null); setLanded(null); return; }
-    const r = readPurchase(publicKey.toBase58());
-    setRec(r);
+    const stored = readPurchase(publicKey.toBase58());
+    const r = isResumable(stored) ? stored : null;
+    setRec(stored && !r ? null : r);
     setLanded(null);
-    if (!r || r.status === 'done') return;
+    if (!r) return;
     setChecking(true);
     reconcile(connection, publicKey, r)
       .then((l) => {
@@ -168,11 +170,15 @@ export default function TicketRoute() {
       { label: 'Write the ticket on chain', status: 'idle' },
     ]);
 
-    let record = readPurchase(publicKey.toBase58());
+    const stored = readPurchase(publicKey.toBase58());
+    let record = isResumable(stored) ? stored : null;
     try {
       if (!record) {
-        // Balances are read and written down before the first prompt, so a reload can tell
-        // what the chain looked like before any money moved.
+        // A new purchase is a new purchase: its own nonce, its own start, empty signatures, and
+        // balances read now. Nothing carries over from a finished or unidentified record, which
+        // is what let a second purchase inherit the first one's baseline and write a ticket
+        // claiming a spend that never happened.
+        if (stored) clearPurchase();
         const preUsdc = Number((await connection.getTokenAccountBalance(ata(USDC_MINT, publicKey))).value.amount);
         const yesBefore: number[] = [];
         for (const x of FRIDAY.rungs) {
@@ -182,7 +188,8 @@ export default function TicketRoute() {
             yesBefore.push(0);
           }
         }
-        record = newPurchase(publicKey.toBase58(), preUsdc, yesBefore);
+        const start = await chainNow(connection);
+        record = newPurchase(publicKey.toBase58(), preUsdc, yesBefore, start);
         writePurchase(record);
       }
       const r = record;
@@ -267,7 +274,13 @@ export default function TicketRoute() {
       setRec({ ...r });
       setOpen(false);
     } catch (e) {
-      const shown = humanize(e);
+      const base = humanize(e);
+      // If every swap landed and only the ticket failed, say where the money went and that it
+      // stops here. The swaps bought YES; the ticket is a record of it and buys nothing.
+      const swapsLanded = record ? record.swapSigs.length : 0;
+      const shown = record && !record.ticketSig && swapsLanded >= 4
+        ? { ...base, s: `${base.s} The four swaps did land, so the YES is in your wallet. The ticket is the record of it, not another purchase, and nothing more will be spent until you ask again.` }
+        : base;
       if (record) {
         record.status = 'stopped';
         record.note = shown.s;
