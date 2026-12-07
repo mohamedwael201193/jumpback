@@ -86,8 +86,19 @@ export default function TicketRoute() {
       }
       setLine(0, { status: 'ok', sig: prepSig });
 
-      // USDC balance before the first buy: the ticket records what was actually spent.
+      // Balances before the first buy. The ticket records the deltas, not the balances:
+      // a wallet can hold several token accounts for one mint, and a balance carries
+      // every earlier ticket with it.
       const preUsdc = Number((await connection.getTokenAccountBalance(ata(USDC_MINT, publicKey))).value.amount);
+      const yesBefore: number[] = [];
+      for (const r of FRIDAY.rungs) {
+        try {
+          const b = await connection.getTokenAccountBalance(ata(new PublicKey(r.yes), publicKey));
+          yesBefore.push(Number(b.value.amount));
+        } catch {
+          yesBefore.push(0);
+        }
+      }
 
       // 2 and 3. two swaps per tx, the proven devnet path
       const pairs: [number, number][] = [[1, 2], [3, 4]];
@@ -109,10 +120,11 @@ export default function TicketRoute() {
       // 4. read the real YES balances, then write the ticket
       setLine(3, { status: 'run' });
       const yesRaw: number[] = [];
-      for (const r of FRIDAY.rungs) {
+      for (let i = 0; i < FRIDAY.rungs.length; i++) {
+        const r = FRIDAY.rungs[i];
         try {
           const b = await connection.getTokenAccountBalance(ata(new PublicKey(r.yes), publicKey));
-          yesRaw.push(Number(b.value.amount));
+          yesRaw.push(Math.max(0, Number(b.value.amount) - yesBefore[i]));
         } catch {
           yesRaw.push(0);
         }
@@ -192,9 +204,8 @@ export default function TicketRoute() {
             <p className="jb-sub">Reading the four markets. No price is shown until a real one comes back.</p>
           )}
           <p className="jb-tiny" style={{ marginTop: 10 }}>
-            The four pools are seeded thin, so a single order moves them: the last $4.00 purchase moved the near rung from
-            about 32c to about 86c, which is why the next buyer pays more for the same ticket. That is the pm-AMM working
-            with a small pool, not a pricing error.
+            The pools are seeded thin, so a single order moves them: the $4.00 purchase at 19:10 UTC took the near rung
+            from about 32c to about 86c. That is the pm-AMM working with a small pool, not a pricing error.
           </p>
           <p className="jb-tiny" style={{ marginTop: 10 }}>
             Prices are the pm-AMM's own implied YES for 1 mUSDC in, computed from the live reserves. The payout column is
@@ -290,7 +301,7 @@ export default function TicketRoute() {
               { k: 'Ladder', v: FRIDAY.ladderId },
               { k: 'Paid', v: usd(done.preUsdc / 1e6), strong: true },
               { k: 'Rungs', v: '4' },
-              { k: 'YES held', v: done.yesRaw.map((n) => (n / 1e6).toFixed(2)).join(' / ') },
+              { k: 'YES received', v: done.yesRaw.map((n) => (n / 1e6).toFixed(6)).join(' / ') },
               { k: 'Settles', v: 'Fri 11 Dec · 20:00 UTC' },
               { k: 'Ticket PDA', v: ticketAddr ? `${ticketAddr.toBase58().slice(0, 6)}…${ticketAddr.toBase58().slice(-4)}` : '—' },
             ]}
@@ -314,7 +325,7 @@ export default function TicketRoute() {
               team key in that path.
             </p>
             <div className="flex gap-2" style={{ marginTop: 14 }}>
-              <Link className="jb-btn jb-btn--primary" to="/app/activity">See the receipt</Link>
+              <Link className="jb-btn jb-btn--primary" to={`/app/activity#${ticketAddr?.toBase58() ?? ''}`}>See this receipt</Link>
               <Link className="jb-btn jb-btn--ghost" to="/app">Back to overview</Link>
             </div>
           </section>

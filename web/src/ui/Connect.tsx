@@ -8,7 +8,7 @@ const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
  * wallets the adapter actually found in this browser, so a wallet that is not
  * installed is shown as "not installed" with the reason, never as a dead button.
  */
-export default function Connect({ primary = false, label }: { primary?: boolean; label?: string }) {
+export default function Connect({ primary = false, label, compact = false }: { primary?: boolean; label?: string; compact?: boolean }) {
   const { wallets, select, connect, connected, publicKey, disconnect, connecting, wallet } = useWallet();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -24,6 +24,49 @@ export default function Connect({ primary = false, label }: { primary?: boolean;
   const address = publicKey?.toBase58();
 
   if (connected && address) {
+    // In the phone header there is room for one control, so the chip is the control:
+    // it opens the wallet actions instead of sitting next to a second button.
+    if (compact) {
+      return (
+        <>
+          <button
+            className="jb-chip jb-chip--live jb-chip--btn"
+            title={address}
+            aria-label={`Wallet ${short(address)}, open wallet actions`}
+            onClick={() => setOpen(true)}
+          >
+            <span className="jb-dot" />
+            <span className="jb-chip__text">{short(address)}</span>
+          </button>
+          {open && (
+            <div className="jb-scrim" role="dialog" aria-modal="true" aria-label="Your wallet" onClick={() => setOpen(false)}>
+              <div className="jb-sheet" onClick={(e) => e.stopPropagation()}>
+                <div className="jb-card__head">
+                  <div>
+                    <div className="jb-eyebrow">Devnet only</div>
+                    <h2 className="jb-h2">Your wallet</h2>
+                  </div>
+                  <button className="jb-btn jb-btn--sm jb-btn--ghost" onClick={() => setOpen(false)}>Close</button>
+                </div>
+                <div className="jb-rows">
+                  <div className="jb-row" style={{ gridTemplateColumns: '1fr auto', padding: '10px 2px' }}>
+                    <span className="jb-row__key">Connected</span>
+                    <span className="jb-mono" style={{ fontSize: 13 }}>{short(address)}</span>
+                  </div>
+                </div>
+                <button
+                  className="jb-btn jb-btn--ghost jb-btn--block"
+                  style={{ marginTop: 12 }}
+                  onClick={() => { setOpen(false); void disconnect(); }}
+                >
+                  Disconnect
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      );
+    }
     return (
       <div className="jb-wrap" style={{ gap: 8, alignItems: 'center' }}>
         <span className="jb-chip jb-chip--live" title={address}>

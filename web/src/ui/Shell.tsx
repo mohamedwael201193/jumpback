@@ -79,7 +79,7 @@ export default function Shell() {
           <img src="/mark.svg" alt="" width={22} height={22} />
           JUMPBACK
         </Link>
-        <Connect />
+        <Connect compact />
       </header>
 
       <main className="jb-main">

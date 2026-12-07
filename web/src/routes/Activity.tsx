@@ -1,13 +1,87 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchCensus, explorer, PROGRAM_ID, type Census } from '../chain/census';
+import { fetchCensus, explorer, PROGRAM_ID, type Census, type TicketRow } from '../chain/census';
+import { fetchPurchase, explorerTx, type PurchaseReceipt } from '../chain/receipt';
+import { FRIDAY } from '../chain/friday';
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
 const when = (unix: number) =>
   new Date(unix * 1000).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 
+/** One purchase, rebuilt from its transactions. Nothing here is derived from a balance. */
+function ReceiptBody({ t }: { t: TicketRow }) {
+  const [r, setR] = useState<PurchaseReceipt | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    fetchPurchase(t.owner, t.pubkey)
+      .then((p) => { if (live) setR(p); })
+      .catch((e: unknown) => { if (live) setErr(e instanceof Error ? e.message : 'The read failed.'); });
+    return () => { live = false; };
+  }, [t.owner, t.pubkey]);
+
+  if (err) {
+    return (
+      <p className="jb-tiny jb-bad" style={{ margin: '8px 0 0' }}>
+        The devnet RPC did not answer, so this receipt is not shown rather than guessed. Reload to try again.
+      </p>
+    );
+  }
+  if (!r) return <p className="jb-tiny" style={{ margin: '8px 0 0' }}>Reading the two swaps…</p>;
+
+  const paidPerRung = r.usdRaw / 4;
+  const yesTotal = r.yesRaw.reduce((a, b) => a + b, 0);
+  const cents = (yes: number, dollars: number) => (yes > 0 ? (dollars / (yes / 1e6)) * 100 : 0);
+
+  return (
+    <div style={{ marginTop: 10 }}>
+      <div className="jb-rows">
+        {r.yesRaw.map((yes, i) => (
+          <div className="jb-row" key={i} style={{ gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, padding: '6px 0' }}>
+            <span className="jb-row__key">+{(FRIDAY.rungs[i].offsetBps / 100).toFixed(0)}%</span>
+            <span className="jb-row__val" style={{ textAlign: 'right' }}>{(yes / 1e6).toFixed(6)}</span>
+            <span className="jb-row__val" style={{ textAlign: 'right' }}>{usd(paidPerRung / 1e6)}</span>
+            <span className="jb-row__sub" style={{ textAlign: 'right' }}>{cents(yes, paidPerRung).toFixed(1)}c a YES</span>
+          </div>
+        ))}
+        <div className="jb-row" style={{ gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, borderTop: '1px solid var(--rule)', paddingTop: 8 }}>
+          <span className="jb-row__key">all four</span>
+          <b className="jb-row__val" style={{ textAlign: 'right' }}>{(yesTotal / 1e6).toFixed(6)}</b>
+          <b className="jb-row__val" style={{ textAlign: 'right' }}>{usd(r.usdRaw / 1e6)}</b>
+          <span className="jb-row__sub" style={{ textAlign: 'right' }}>{cents(yesTotal, r.usdRaw).toFixed(1)}c a YES</span>
+        </div>
+      </div>
+
+      {!r.complete && (
+        <p className="jb-tiny jb-bad" style={{ marginTop: 6 }}>
+          Only {r.swapSigs.length} swap transaction{r.swapSigs.length === 1 ? '' : 's'} could be matched to this ticket, so
+          the rungs without a figure are unknown rather than zero.
+        </p>
+      )}
+
+      <div className="flex gap-3" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+        <a className="jb-tiny jb-link" href={explorerTx(r.writeSig)} target="_blank" rel="noreferrer">ticket write ↗</a>
+        {r.swapSigs.map((s, i) => (
+          <a key={s} className="jb-tiny jb-link" href={explorerTx(s)} target="_blank" rel="noreferrer">swap {i + 1} ↗</a>
+        ))}
+        <a className="jb-tiny jb-link" href={explorer(t.pubkey)} target="_blank" rel="noreferrer">ticket account ↗</a>
+      </div>
+
+      <p className="jb-tiny" style={{ marginTop: 8 }}>
+        Read as token deltas out of the two swap transactions, which is what the buyer received. Not from a token balance:
+        a wallet can hold several accounts for the same mint, and a balance carries every earlier ticket with it.
+      </p>
+    </div>
+  );
+}
+
 export default function Activity() {
   const [census, setCensus] = useState<Census | null>(null);
+  const [open, setOpen] = useState<string | null>(
+    typeof window === 'undefined' ? null : window.location.hash.replace('#', '') || null,
+  );
+
   useEffect(() => {
     let live = true;
     fetchCensus().then((c) => { if (live) setCensus(c); }).catch(() => setCensus({ tickets: [], ladders: [], source: 'unavailable' }));
@@ -32,7 +106,7 @@ export default function Activity() {
             ? 'Every row here is a real devnet account. This page reads the program when it loads, so it cannot show anything that is not on chain.'
             : census.source === 'unavailable'
               ? 'The devnet RPC did not answer, so this page cannot tell you what is on chain. It is not saying there is nothing: reload to try again.'
-              : 'Read from the program account itself when this page loaded. Every row is an account that exists on devnet, with a link to the explorer. These are fills, not quotes: the YES count is what the money bought at that moment, and the pool has moved since, so the live quote on the ticket page will not match an old fill.'}
+              : 'Read from the program account itself when this page loaded. Each receipt is rebuilt from that purchase\u2019s own transactions, so it shows a fill, not a quote.'}
         </p>
         {census?.source === 'live' && (
           <p className="jb-tiny" style={{ marginTop: 8 }}>
@@ -46,22 +120,29 @@ export default function Activity() {
         <section className="jb-card" style={{ padding: 0 }}>
           {tickets.map((t) => {
             const end = endOf(t.ladderId);
+            const isOpen = open === t.pubkey;
             return (
-              <div key={t.pubkey} className="jb-row" style={{ padding: '14px 16px', borderTop: '1px solid var(--line)' }}>
-                <div className="jb-row__main">
-                  <div className="jb-mono" style={{ fontSize: 14 }}>{when(t.createdAt)}</div>
-                  <div className="jb-row__sub" style={{ marginTop: 3 }}>
-                    Four rungs on ladder {t.ladderId}
-                    {end ? ` · settles ${when(end)}` : ''} · paid {usd(t.paidUsd)} ·{' '}
-                    {t.tokens[0].toFixed(4)} YES per rung · {t.avgCents.toFixed(1)}c average per YES
+              <div key={t.pubkey} id={t.pubkey} className="jb-row" style={{ padding: '14px 16px', borderTop: '1px solid var(--line)', display: 'block' }}>
+                <div className="flex items-start justify-between gap-3" style={{ flexWrap: 'wrap' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="jb-mono" style={{ fontSize: 14 }}>{when(t.createdAt)}</div>
+                    <div className="jb-row__sub" style={{ marginTop: 3 }}>
+                      Four rungs on ladder {t.ladderId}
+                      {end ? ` · settles ${when(end)}` : ''} · paid {usd(t.paidUsd)}
+                    </div>
                   </div>
-                  <div className="jb-tiny" style={{ marginTop: 4 }}>
-                    <a href={explorer(t.pubkey)} target="_blank" rel="noreferrer">
-                      {t.pubkey.slice(0, 10)}… on explorer
-                    </a>
+                  <div className="flex items-center gap-2">
+                    <span className="jb-mono" style={{ fontSize: 13 }}>cap {usd(t.capUsd)}</span>
+                    <button
+                      className="jb-btn jb-btn--sm jb-btn--ghost"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpen(isOpen ? null : t.pubkey)}
+                    >
+                      {isOpen ? 'Hide receipt' : 'Receipt'}
+                    </button>
                   </div>
                 </div>
-                <div className="jb-mono" style={{ fontSize: 13 }}>cap {usd(t.capUsd)}</div>
+                {isOpen && <ReceiptBody t={t} />}
               </div>
             );
           })}
