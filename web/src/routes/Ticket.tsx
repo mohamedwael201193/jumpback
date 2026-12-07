@@ -57,6 +57,10 @@ export default function TicketRoute() {
   const [done, setDone] = useState<{ sigs: string[]; yesRaw: number[]; paidRaw: number } | null>(null);
   const [error, setError] = useState<Shown | null>(null);
   const [balances, setBalances] = useState<{ usdc: number | null; sol: number | null }>({ usdc: null, sol: null });
+  // Bumped after a purchase so the balance guard runs on what is left, not on what was there
+  // before the ticket. The button stays disabled while the re-read is in flight.
+  const [balTick, setBalTick] = useState(0);
+  const [rebalancing, setRebalancing] = useState(false);
   const [rec, setRec] = useState<PurchaseRecord | null>(null);
   const [landed, setLanded] = useState<Landed | null>(null);
   const [checking, setChecking] = useState(false);
@@ -65,7 +69,8 @@ export default function TicketRoute() {
 
   useEffect(() => {
     let alive = true;
-    if (!publicKey) { setBalances({ usdc: null, sol: null }); return; }
+    setRebalancing(true);
+    if (!publicKey) { setBalances({ usdc: null, sol: null }); setRebalancing(false); return; }
     (async () => {
       try {
         const [sol, tok] = await Promise.all([
@@ -75,10 +80,12 @@ export default function TicketRoute() {
         if (alive) setBalances({ sol: sol / 1e9, usdc: tok ? Number(tok.value.amount) : 0 });
       } catch {
         if (alive) setBalances({ usdc: null, sol: null });
+      } finally {
+        if (alive) setRebalancing(false);
       }
     })();
     return () => { alive = false; };
-  }, [publicKey, connection]);
+  }, [publicKey, connection, balTick]);
 
   // A purchase outlives the tab. On load, read the record and then read the chain: the
   // chain decides what already happened, not the record.
@@ -225,6 +232,7 @@ export default function TicketRoute() {
             paidRaw = Math.max(0, r.preUsdc - post);
           } catch { /* fall back to the ticket price, which is exactly what the two swaps spend */ }
           setDone({ sigs: [...r.prepSigs, ...r.swapSigs, tSig], yesRaw, paidRaw });
+          setBalTick((n) => n + 1);
         }
       }
       setRec({ ...r });
@@ -412,7 +420,7 @@ export default function TicketRoute() {
             ) : (
               <button
                 className="jb-btn jb-btn--primary jb-btn--block"
-                disabled={!q || busy || enough === false}
+                disabled={!q || busy || rebalancing || enough === false}
                 onClick={() => setOpen(true)}
               >
                 {busy ? 'Sending…' : 'Review and sign'}

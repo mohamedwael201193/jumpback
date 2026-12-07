@@ -70,7 +70,7 @@ function ReceiptBody({ t }: { t: TicketRow }) {
       </div>
 
       <p className="jb-tiny" style={{ marginTop: 8 }}>
-        Read as token deltas out of the two swap transactions, which is what the buyer received. Not from a token balance:
+        Read as token deltas out of the swap transactions themselves, which is what the buyer received. Not from a token balance:
         a wallet can hold several accounts for the same mint, and a balance carries every earlier ticket with it.
       </p>
     </div>
