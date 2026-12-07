@@ -1,0 +1,490 @@
+/* /app styles — the app shell (dashboard.md §2, SKILL.md §7).
+   Own prefix jb-app-*. Reads the tokens in tokens.css; never redefines the
+   palette. The shell sets its own warm paper ground explicitly: the landing
+   body is near-black, the app is paper (body.md rule 5). */
+.jb-app {
+  background: var(--jb-ground);
+  color: var(--jb-ink);
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+}
+.jb-app-main {
+  min-width: 0;
+  padding: 28px clamp(16px, 3vw, 40px) 120px;
+  max-width: 1080px;
+}
+.jb-app-section { margin-bottom: 40px; }
+section.jb-app-section, div.jb-app-section { scroll-margin-top: 72px; }
+
+.jb-app h1 {
+  font-family: var(--jb-body);
+  font-weight: 600;
+  font-size: 28px;
+  line-height: 1.2;
+  margin: 0;
+}
+.jb-app h2 {
+  font-family: var(--jb-body);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.25;
+  margin: 0 0 6px;
+}
+.jb-app h3 {
+  font-family: var(--jb-body);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.3;
+  margin: 0 0 6px;
+}
+.jb-app p { margin: 0 0 12px; }
+.jb-app p:last-child { margin-bottom: 0; }
+
+.jb-app-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.jb-app-head .jb-tag { margin-left: auto; }
+
+/* ---- sidebar (desktop) ---------------------------------------------- */
+.jb-app-side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px 14px;
+  background: var(--jb-surface);
+  border-right: 1px solid var(--jb-line);
+}
+.jb-app-side__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  font-family: var(--jb-display);
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--jb-ink);
+  text-decoration: none;
+}
+.jb-app-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--jb-r-ctl);
+  color: var(--jb-ink);
+  text-decoration: none;
+  font-weight: 500;
+}
+.jb-app-nav__item:hover { background: var(--jb-sunken); }
+.jb-app-nav__item[aria-current='page'] {
+  background: var(--jb-accent-fill);
+  color: #fff;
+  font-weight: 600;
+}
+.jb-app-side nav { display: flex; flex-direction: column; gap: 2px; }
+.jb-app-side__foot { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
+.jb-app-status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  background: var(--jb-sunken);
+  border-radius: var(--jb-r-ctl);
+  font-size: 14px;
+}
+.jb-app-status > div { display: flex; align-items: center; gap: 8px; }
+.jb-app-status__dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--jb-ok); flex: none;
+  animation: jb-live-pulse 2.4s ease-in-out infinite;
+}
+.jb-app-status__wallet .jb-btn { min-height: 40px; padding: 0 16px; font-size: 14px; }
+
+/* ---- mobile chrome ---------------------------------------------------- */
+.jb-app--mobile { display: block; }
+.jb-app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 12px;
+  background: var(--jb-surface);
+  border-bottom: 1px solid var(--jb-line);
+}
+.jb-app-topbar__menu {
+  min-width: 44px; min-height: 44px;
+  border: 1px solid var(--jb-line); border-radius: 12px;
+  background: var(--jb-surface); font-size: 18px; cursor: pointer;
+}
+.jb-app-topbar__brand {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--jb-display); font-weight: 700; font-size: 18px;
+  color: var(--jb-ink); text-decoration: none; white-space: nowrap;
+}
+.jb-app-topbar__title { margin-left: auto; font-weight: 600; font-size: 15px; }
+.jb-app-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(300px, 84vw);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px;
+  background: var(--jb-surface);
+  border-right: 1px solid var(--jb-line);
+  box-shadow: var(--jb-shadow-lift);
+  overflow-y: auto;
+}
+.jb-app-drawer__head { display: flex; align-items: center; justify-content: space-between; }
+.jb-app-drawer__head button {
+  min-width: 44px; min-height: 44px;
+  border: 1px solid var(--jb-line); border-radius: 12px;
+  background: var(--jb-surface); cursor: pointer;
+}
+.jb-app-drawer nav { display: flex; flex-direction: column; gap: 2px; }
+.jb-app-bottomnav {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 50;
+  display: flex;
+  background: var(--jb-surface);
+  border-top: 1px solid var(--jb-line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.jb-app-bottomnav a, .jb-app-bottomnav button {
+  flex: 1;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 13px / 1 var(--jb-body);
+  color: var(--jb-ink);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.jb-app-bottomnav [aria-current='page'] {
+  color: var(--jb-accent-ink);
+  box-shadow: inset 0 2px 0 var(--jb-accent-fill);
+}
+.jb-app--mobile .jb-app-main { padding-bottom: 96px; }
+
+/* ---- journey stepper -------------------------------------------------- */
+.jb-app-journey {
+  background: var(--jb-surface);
+  border: 1px solid var(--jb-line);
+  border-radius: var(--jb-r-card);
+  box-shadow: var(--jb-shadow-card);
+  padding: 20px;
+}
+.jb-app-steps {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+}
+.jb-app-steps li { flex: 1; position: relative; min-width: 0; }
+.jb-app-steps li + li::before {
+  content: '';
+  position: absolute;
+  left: -8px; top: 20px;
+  width: 12px; height: 2px;
+  background: var(--jb-line);
+}
+.jb-app-steps li.is-done + li::before { background: var(--jb-ok); }
+.jb-app-steps button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.jb-app-steps__dot {
+  width: 28px; height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--jb-line);
+  font: 600 13px / 1 var(--jb-body);
+  background: var(--jb-surface);
+}
+.jb-app-steps .is-done .jb-app-steps__dot { border-color: var(--jb-ok); color: var(--jb-ok); }
+.jb-app-steps .is-now .jb-app-steps__dot {
+  border-color: var(--jb-accent-fill);
+  background: var(--jb-accent-fill);
+  color: #fff;
+  animation: jb-step-pop 0.5s var(--jb-ease);
+}
+@keyframes jb-step-pop { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.jb-app-steps__label { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jb-app-steps li.is-selected button { outline: 2px solid var(--jb-accent); outline-offset: 2px; border-radius: 8px; }
+.jb-app-journey__next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--jb-line);
+  border-bottom: 1px solid var(--jb-line);
+  margin-bottom: 16px;
+}
+.jb-app-journey__next .jb-btn { margin-left: auto; }
+.jb-app-journey__detail h3 { margin-bottom: 4px; }
+
+/* ---- chart hero -------------------------------------------------------- */
+.jb-app-chartcard {
+  background: var(--jb-surface);
+  border: 1px solid var(--jb-line);
+  border-radius: var(--jb-r-card);
+  box-shadow: var(--jb-shadow-card);
+  overflow: hidden;
+}
+.jb-app-chartcard__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 16px 20px 0;
+}
+.jb-app-chartcard__head span { font-size: 14px; color: var(--jb-muted); }
+.jb-app-chartcard .jb-chart { padding: 16px 20px 20px; }
+
+/* ---- KPI cards (tabular numerals, no mid-word wraps) ------------------- */
+.jb-app-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.jb-app-kpi {
+  background: var(--jb-surface);
+  border: 1px solid var(--jb-line);
+  border-radius: var(--jb-r-card);
+  box-shadow: var(--jb-shadow-card);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.jb-app-kpi__value {
+  font-family: var(--jb-mono);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jb-app-kpi__value--text {
+  font-family: var(--jb-body);
+  font-weight: 600;
+  font-size: 20px;
+}
+.jb-app-kpi__label { font-size: 14px; font-weight: 600; }
+.jb-app-kpi__sub { font-size: 13px; color: var(--jb-muted); line-height: 1.45; overflow-wrap: break-word; }
+.jb-app-kpi__sub .jb-nowrap { white-space: nowrap; }
+
+/* ---- buy panel ---------------------------------------------------------- */
+.jb-app-buy {
+  background: var(--jb-surface);
+  border: 1px solid var(--jb-line);
+  border-radius: var(--jb-r-card);
+  box-shadow: var(--jb-shadow-card);
+  padding: 20px;
+}
+.jb-app-buy__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+.jb-app-buy__head p { font-size: 14px; color: var(--jb-muted); margin-bottom: 0; }
+.jb-app-buy__table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.jb-app-buy__table th, .jb-app-buy__table td {
+  text-align: left;
+  padding: 8px 10px 8px 0;
+  border-bottom: 1px solid var(--jb-line);
+  font-variant-numeric: tabular-nums;
+}
+.jb-app-buy__table th { color: var(--jb-muted); font-weight: 600; }
+.jb-app-buy__table tfoot td { border-bottom: 0; font-size: 14px; }
+.jb-app-buy__table tfoot span { display: block; line-height: 1.5; }
+.jb-app-buy__fresh, .jb-app-buy__note { font-size: 13px; color: var(--jb-muted); }
+.jb-app-buy__balance { font-size: 14px; }
+.jb-app-buy__err {
+  border: 1px solid var(--jb-bad);
+  background: var(--jb-bad-bg);
+  color: var(--jb-bad);
+  border-radius: var(--jb-r-ctl);
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.jb-app-buy__err ul { margin: 6px 0 0; padding-left: 20px; }
+.jb-app-buy__progress { font-size: 14px; font-weight: 600; }
+.jb-app-buy__sigs { display: flex; flex-direction: column; gap: 6px; font-size: 14px; margin: 12px 0; }
+.jb-app-buy__sigs > div { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.jb-app-buy__sigs > div > span:first-child { font-weight: 600; min-width: 140px; }
+.jb-app-buy__receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--jb-ok);
+  background: var(--jb-ok-bg);
+  border-radius: var(--jb-r-ctl);
+  padding: 12px 14px;
+  font-size: 14px;
+  margin: 12px 0;
+}
+.jb-app-buy__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.jb-app-buy__why { font-size: 14px; color: var(--jb-muted); margin: 0; flex-basis: 100%; }
+.jb-app-buy__review {
+  flex-basis: 100%;
+  border: 1px solid var(--jb-line);
+  border-radius: var(--jb-r-ctl);
+  background: var(--jb-sunken);
+  padding: 16px;
+}
+.jb-app-buy__review h4 { margin: 0 0 10px; font-size: 16px; }
+.jb-app-buy__review dl { margin: 0 0 12px; display: flex; flex-direction: column; gap: 6px; }
+.jb-app-buy__review dl > div { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; }
+.jb-app-buy__review dt { font-weight: 600; min-width: 140px; }
+.jb-app-buy__review dd { margin: 0; }
+.jb-app-buy__reviewbtns { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---- activity ----------------------------------------------------------- */
+.jb-app-activity {
+  background: var(--jb-surface);
+  border: 1px solid var(--jb-line);
+  border-radius: var(--jb-r-card);
+  box-shadow: var(--jb-shadow-card);
+  padding: 20px;
+  overflow-x: auto;
+}
+.jb-app-activity table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px; }
+.jb-app-activity th, .jb-app-activity td {
+  text-align: left;
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--jb-line);
+  vertical-align: top;
+}
+.jb-app-activity th { color: var(--jb-muted); font-weight: 600; }
+.jb-app-activity tr:last-child td { border-bottom: 0; }
+
+/* ---- receipt ------------------------------------------------------------ */
+.jb-app-receipt .jb-printer { max-width: 560px; }
+.jb-app-receipt__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+
+/* ---- wallet button / menu / no-wallet ----------------------------------- */
+.jb-app-wallet__connect--compact { min-height: 40px; padding: 0 16px; font-size: 14px; }
+.jb-app-wallet__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--jb-r-pill);
+  border: 2px solid var(--jb-ink);
+  background: var(--jb-surface);
+  font: 600 14px / 1 var(--jb-body);
+  cursor: pointer;
+}
+.jb-app-wallet__dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--jb-ok); flex: none;
+}
+.jb-app-wallet__menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  background: var(--jb-surface);
+  border: 1px solid var(--jb-line);
+  border-radius: var(--jb-r-ctl);
+  box-shadow: var(--jb-shadow-lift);
+  padding: 6px;
+}
+.jb-app-wallet__menu button {
+  min-height: 44px;
+  text-align: left;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font: 500 14px / 1 var(--jb-body);
+  cursor: pointer;
+  border-radius: 8px;
+}
+.jb-app-wallet__menu button:hover { background: var(--jb-sunken); }
+.jb-app-nowallet {
+  border: 1px dashed var(--jb-line);
+  border-radius: var(--jb-r-ctl);
+  padding: 14px 16px;
+  font-size: 14px;
+  margin: 12px 0;
+}
+.jb-app-nowallet p { margin-bottom: 8px; }
+.jb-app-foot {
+  font-size: 13px;
+  color: var(--jb-muted);
+  margin-top: 8px;
+}
+
+/* ---- wallet modal: keep the stock modal, match the type ----------------- */
+.wallet-adapter-modal { font-family: var(--jb-body); }
+
+/* ---- responsive ---------------------------------------------------------- */
+@media (max-width: 1023px) {
+  .jb-app { display: block; }
+  .jb-app-main { max-width: none; padding: 20px 16px 96px; }
+}
+@media (max-width: 640px) {
+  .jb-app-steps { flex-direction: column; gap: 2px; }
+  .jb-app-steps li + li::before { display: none; }
+  .jb-app-steps__label { white-space: normal; }
+  .jb-app-journey__next .jb-btn { margin-left: 0; width: 100%; }
+  .jb-app-buy { padding: 16px; }
+  .jb-app-buy__table { display: block; overflow-x: auto; }
+  .jb-app-kpi__value { font-size: 22px; }
+  .jb-app-chartcard .jb-chart { padding: 12px 12px 16px; }
+}
+
+/* ---- reduced motion ------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .jb-app-status__dot { animation: none; }
+  .jb-app-steps .is-now .jb-app-steps__dot { animation: none; }
+}

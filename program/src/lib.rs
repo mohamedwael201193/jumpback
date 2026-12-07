@@ -1,0 +1,850 @@
+//! Payday Ticket resolver (devnet only). A program PDA is the pm-AMM market authority.
+//! create_ladder (3): once per ticket. Records one Pyth SOL/USD base price S0 and the shared end_ts in a Ladder PDA.
+//! create_round (0): one rung. strike = S0 * (10000 + offset_bps) / 10000, computed on-chain from the Ladder PDA,
+//!                    stored in a Round PDA; creates the pm-AMM market by CPI with authority = auth PDA.
+//! record_print (2):  permissionless. Stores the Pyth (price, publish_time) in the Round PDA ONLY if the
+//!                    print strictly straddles end: prev_publish_time < end <= publish_time (unique
+//!                    first print after end; a later print is refused even when nothing is stored).
+//!                    Degenerate prints (prev == 0 or prev == publish_time) are refused. Partial
+//!                    verification is rejected; only Full PriceUpdateV2 from the Pyth receiver,
+//!                    with the SOL/USD feed_id, is accepted. Confidence <= 1% of price.
+//!                    NO fallback: if the crossing update is gone from the sponsored account,
+//!                    settlement waits for it to be re-posted (archiver keeper), never settles
+//!                    on a non-crossing print.
+//! resolve (1):       permissionless. Needs now >= end and a stored print. YES iff print price > strike.
+//!                    CPIs pm-AMM resolve_market with the auth PDA signing.
+//! create_ticket (4): receipt/index only. Ticket PDA (owner, ladder, planned_amount,
+//!                    tokens_per_rung, rung market keys, quote paid, created_at). Appended
+//!                    last to the buy tx: verifies each rung's YES ATA balance >= tokens_per_rung
+//!                    and enforces ACTUAL USDC spend: pre-buy balance (client-supplied, read
+//!                    before buy tx 1) minus post-buy balance must be <= max_cost, else
+//!                    MaxCostExceeded (28). Tokens stay in the user's ATAs; no custody change.
+//! sweep_creator_fee (5): permissionless. PDA-signed SPL transfer of the whole creator
+//!                    USDC ATA balance (auth PDA) to the ROUND CREATOR's USDC ATA only.
+//!                    Anyone may call it; funds can only go to the creator. Zero -> 30.
+//! No outcome argument, no admin key, no price setter.
+use borsh::{BorshDeserialize, BorshSerialize};
+use solana_program::{
+    account_info::{next_account_info, AccountInfo},
+    clock::Clock,
+    entrypoint,
+    entrypoint::ProgramResult,
+    instruction::{AccountMeta, Instruction},
+    msg,
+    program::{invoke, invoke_signed},
+    program_error::ProgramError,
+    pubkey,
+    pubkey::Pubkey,
+    rent::Rent,
+    system_instruction,
+    sysvar::Sysvar,
+};
+
+entrypoint!(process);
+
+pub const PYTH_OWNER: Pubkey = pubkey!("rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ");
+pub const SOL_FEED_ACCOUNT: Pubkey = pubkey!("7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE");
+/// sha256("account:PriceUpdateV2")[..8], verified live on the devnet feed account
+/// (discriminator bytes 22f123639d7ef4cd).
+pub const PRICE_UPDATE_V2_DISC: [u8; 8] = [0x22, 0xf1, 0x23, 0x63, 0x9d, 0x7e, 0xf4, 0xcd];
+pub const SOL_FEED_ID: [u8; 32] = [
+    0xef, 0x0d, 0x8b, 0x6f, 0xda, 0x2c, 0xeb, 0xa4, 0x1d, 0xa1, 0x5d, 0x40, 0x95, 0xd1, 0xda, 0x39, 0x2a, 0x0d, 0x2f, 0x8e, 0xd0, 0xc6, 0xc7, 0xbc, 0x0f, 0x4c, 0xfa, 0xc8, 0xc2, 0x80, 0xb5, 0x6d,
+];
+pub const PMAMM_PROGRAM: Pubkey = pubkey!("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
+pub const TOKEN_PROGRAM: Pubkey = pubkey!("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+pub const USDC_MINT: Pubkey = pubkey!("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ");
+pub const INIT_MARKET_DISC: [u8; 8] = [35, 35, 189, 193, 155, 48, 170, 203];
+pub const RESOLVE_DISC: [u8; 8] = [155, 23, 80, 173, 46, 74, 23, 239];
+pub const MIN_DURATION: i64 = 301;
+pub const MAX_PYTH_AGE: i64 = 60;
+pub const MAX_LADDER_AGE: i64 = 600; // S0 must have been published at most 10 min before a rung is created
+pub const MAX_CONF_BPS: u64 = 100; // 1%
+pub const MAX_OFFSET_BPS: i32 = 9000;
+pub const ROUND_TAG: u8 = 8;
+pub const LADDER_TAG: u8 = 9;
+pub const TICKET_TAG: u8 = 10;
+pub const ROUND_LEN: usize = 174;
+pub const LADDER_LEN: usize = 70;
+pub const TICKET_LEN: usize = 242;
+
+#[repr(u32)]
+pub enum RErr {
+    BadInstruction = 1,
+    BadAccount = 2,
+    BadPyth = 10,
+    PythStale = 11,
+    PythWideConf = 12,
+    BadParams = 13,
+    NotOpen = 20,
+    TooEarly = 21,
+    PriceBeforeEnd = 22,
+    NoPrint = 23,
+    PrintNotEarlier = 24,
+    LadderMismatch = 25,
+    LadderStale = 26,
+    /// A print that does not strictly straddle end
+    /// (prev_publish_time < end <= publish_time fails, or prev is 0 / == publish_time).
+    /// NOTE: the fix spec suggested 25, but 25/26 were already taken by
+    /// LadderMismatch/LadderStale, so PrintNotCrossing takes the next free code, 27.
+    PrintNotCrossing = 27,
+    /// Actual USDC spent on the ticket (pre-buy balance minus post-buy balance)
+    /// exceeds the quoted maximum.
+    MaxCostExceeded = 28,
+    /// A rung's YES token balance in the buyer's ATA is below tokens_per_rung.
+    TicketTokensMissing = 29,
+    /// The creator USDC ATA holds no creator fee to sweep.
+    NoCreatorFee = 30,
+}
+fn e(x: RErr) -> ProgramError {
+    ProgramError::Custom(x as u32)
+}
+
+#[derive(BorshSerialize, BorshDeserialize, Clone, Copy)]
+pub struct Round {
+    pub tag: u8,
+    pub bump: u8,
+    pub auth_bump: u8,
+    pub round_id: u64,
+    pub ladder_id: u64,
+    pub market: [u8; 32],
+    pub creator: [u8; 32],
+    pub end_ts: i64,
+    pub expo: i32,
+    pub base_sol: i64,   // S0 copied from the Ladder PDA
+    pub offset_bps: i32, // signed demo/real offset, strike = S0 * (10000 + offset_bps) / 10000
+    pub strike: i64,
+    pub state: u8,       // 0 open, 1 resolved
+    pub outcome: u8,     // 0 none, 1 YES (print > strike), 2 NO (print <= strike)
+    pub print_price: i64,
+    pub print_pub: i64,
+    pub has_print: u8,
+    pub resolver: [u8; 32],
+    pub resolved_at: i64,
+}
+
+#[derive(BorshSerialize, BorshDeserialize, Clone, Copy)]
+pub struct Ladder {
+    pub tag: u8,
+    pub bump: u8,
+    pub ladder_id: u64,
+    pub end_ts: i64,
+    pub expo: i32,
+    pub base_sol: i64,
+    pub base_pub: i64,
+    pub creator: [u8; 32],
+}
+
+/// Receipt/index only: no custody — YES/NO tokens stay in the buyer's ATAs.
+/// Layout size must equal TICKET_LEN (242).
+#[derive(BorshSerialize, BorshDeserialize, Clone, Copy)]
+pub struct Ticket {
+    pub tag: u8,
+    pub bump: u8,
+    pub ticket_id: u64,
+    pub owner: [u8; 32],
+    pub ladder_id: u64,
+    pub planned_amount: u64,
+    pub tokens_per_rung: [u64; 4],
+    pub markets: [[u8; 32]; 4],
+    pub quote_paid: u64, // actual USDC spent (pre-buy balance minus post-buy balance)
+    pub max_cost: u64,
+    pub created_at: i64,
+}
+
+/// Parse an SPL token account: (mint, owner, amount). Layout: mint 0..32,
+/// owner 32..64, amount u64 LE 64..72. Requires the full 165-byte account.
+fn parse_token_account(d: &[u8]) -> Result<([u8; 32], [u8; 32], u64), ProgramError> {
+    if d.len() < 165 {
+        return Err(e(RErr::BadAccount));
+    }
+    let mut mint = [0u8; 32];
+    let mut owner = [0u8; 32];
+    mint.copy_from_slice(&d[0..32]);
+    owner.copy_from_slice(&d[32..64]);
+    Ok((mint, owner, u64::from_le_bytes(d[64..72].try_into().unwrap())))
+}
+
+/// True iff actual spend (pre minus post, saturating) exceeds max_cost.
+fn spend_exceeds(pre: u64, post: u64, max_cost: u64) -> bool {
+    pre.saturating_sub(post) > max_cost
+}
+
+struct Px {
+    price: i64,
+    expo: i32,
+    publish_time: i64,
+    prev_publish_time: i64,
+}
+
+/// Strict unique-print rule: exactly one Pyth update in existence can satisfy it —
+/// the first update published at or after `end`. Degenerate prints (no predecessor,
+/// or prev == publish) can never prove they straddle `end` and are refused.
+fn crossing_ok(prev_publish_time: i64, publish_time: i64, end: i64) -> bool {
+    prev_publish_time != 0
+        && prev_publish_time != publish_time
+        && prev_publish_time < end
+        && end <= publish_time
+}
+
+/// Pure PriceUpdateV2 parser (Full verification only). Layout verified live on the
+/// devnet SOL/USD push account (134 bytes, owner = Pyth receiver):
+///   0..8   Anchor discriminator == sha256("account:PriceUpdateV2")[..8]
+///   8..40  write_authority
+///   40     verification_level (1 = Full; 0 = Partial is REJECTED)
+///   41..   price_message: feed_id 41..73, price 73..81, conf 81..89, expo 89..93,
+///           publish_time 93..101, prev_publish_time 101..109, ema_price 109..117,
+///           ema_conf 117..125.
+/// For a Partial update every price_message offset shifts by 1 (num_signatures byte
+/// at 41) — irrelevant here because Partial is rejected outright.
+fn parse_price_update_v2(d: &[u8], want_feed: &[u8; 32]) -> Result<Px, ProgramError> {
+    if d.len() < 134 {
+        return Err(e(RErr::BadPyth));
+    }
+    if d[0..8] != PRICE_UPDATE_V2_DISC {
+        return Err(e(RErr::BadPyth));
+    }
+    let vl = d[40];
+    if vl != 1 {
+        return Err(e(RErr::BadPyth));
+    }
+    let o = 41;
+    if &d[o..o + 32] != want_feed {
+        return Err(e(RErr::BadPyth));
+    }
+    let price = i64::from_le_bytes(d[73..81].try_into().unwrap());
+    let conf = u64::from_le_bytes(d[81..89].try_into().unwrap());
+    let expo = i32::from_le_bytes(d[89..93].try_into().unwrap());
+    let publish_time = i64::from_le_bytes(d[93..101].try_into().unwrap());
+    let prev_publish_time = i64::from_le_bytes(d[101..109].try_into().unwrap());
+    if price <= 0 {
+        return Err(e(RErr::BadPyth));
+    }
+    if (conf as u128) * 10000 > (price as u128) * (MAX_CONF_BPS as u128) {
+        return Err(e(RErr::PythWideConf));
+    }
+    Ok(Px { price, expo, publish_time, prev_publish_time })
+}
+
+fn read_pyth(a: &AccountInfo, want_feed: &[u8; 32]) -> Result<Px, ProgramError> {
+    if *a.owner != PYTH_OWNER {
+        return Err(e(RErr::BadPyth));
+    }
+    let d = a.try_borrow_data()?;
+    parse_price_update_v2(&d, want_feed)
+}
+
+/// strike = base * (10000 + bps) / 10000, floor. Rejects non-positive or out-of-range results.
+pub fn strike_for(base: i64, bps: i32) -> Result<i64, ProgramError> {
+    if bps < -MAX_OFFSET_BPS || bps > MAX_OFFSET_BPS {
+        return Err(e(RErr::BadParams));
+    }
+    let v = (base as i128) * (10_000i128 + bps as i128) / 10_000i128;
+    if v <= 0 || v > i64::MAX as i128 {
+        return Err(e(RErr::BadParams));
+    }
+    Ok(v as i64)
+}
+
+fn rd_u64(d: &[u8], o: &mut usize) -> Result<u64, ProgramError> {
+    let s = d.get(*o..*o + 8).ok_or(e(RErr::BadInstruction))?;
+    *o += 8;
+    Ok(u64::from_le_bytes(s.try_into().unwrap()))
+}
+fn rd_i32(d: &[u8], o: &mut usize) -> Result<i32, ProgramError> {
+    let s = d.get(*o..*o + 4).ok_or(e(RErr::BadInstruction))?;
+    *o += 4;
+    Ok(i32::from_le_bytes(s.try_into().unwrap()))
+}
+
+fn process(pid: &Pubkey, accs: &[AccountInfo], data: &[u8]) -> ProgramResult {
+    let (tag, rest) = data.split_first().ok_or(e(RErr::BadInstruction))?;
+    match *tag {
+        0 => create_round(pid, accs, rest),
+        1 => resolve(pid, accs),
+        2 => record_print(pid, accs),
+        3 => create_ladder(pid, accs, rest),
+        4 => create_ticket(pid, accs, rest),
+        5 => sweep_creator_fee(pid, accs, rest),
+        _ => Err(e(RErr::BadInstruction)),
+    }
+}
+
+/// accounts: 0 payer(s,w) 1 ladder(w) 2 sol_feed 3 system
+/// data: ladder_id u64, end_ts i64
+fn create_ladder(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult {
+    let mut o = 0;
+    let ladder_id = rd_u64(d, &mut o)?;
+    let end_ts = rd_u64(d, &mut o)? as i64;
+    let it = &mut accs.iter();
+    let payer = next_account_info(it)?;
+    let ladder = next_account_info(it)?;
+    let sol_feed = next_account_info(it)?;
+    if !payer.is_signer {
+        return Err(e(RErr::BadAccount));
+    }
+    let lid = ladder_id.to_le_bytes();
+    let (lpk, lbump) = Pubkey::find_program_address(&[b"ladder", &lid], pid);
+    if *ladder.key != lpk || !ladder.data_is_empty() {
+        return Err(e(RErr::BadAccount));
+    }
+    let now = Clock::get()?.unix_timestamp;
+    if end_ts - now < MIN_DURATION {
+        return Err(e(RErr::BadParams));
+    }
+    let s = read_pyth(sol_feed, &SOL_FEED_ID)?;
+    if now - s.publish_time > MAX_PYTH_AGE {
+        return Err(e(RErr::PythStale));
+    }
+    let rent = Rent::get()?;
+    invoke_signed(
+        &system_instruction::create_account(payer.key, ladder.key, rent.minimum_balance(LADDER_LEN), LADDER_LEN as u64, pid),
+        &[payer.clone(), ladder.clone()],
+        &[&[b"ladder", &lid, &[lbump]]],
+    )?;
+    let l = Ladder {
+        tag: LADDER_TAG,
+        bump: lbump,
+        ladder_id,
+        end_ts,
+        expo: s.expo,
+        base_sol: s.price,
+        base_pub: s.publish_time,
+        creator: payer.key.to_bytes(),
+    };
+    l.serialize(&mut &mut ladder.try_borrow_mut_data()?[..]).map_err(|_| e(RErr::BadAccount))?;
+    msg!("ladder created id={} end={} base_sol={}", ladder_id, end_ts, s.price);
+    Ok(())
+}
+
+/// accounts: 0 payer(s,w) 1 round(w) 2 auth(w) 3 ladder 4 pmamm 5 market(w)
+///           6 collateral_mint(ro) 7 yes_mint(w) 8 no_mint(w) 9 vault(w) 10 yes_meta(w) 11 no_meta(w)
+///           12 token_metadata_prog(ro) 13 system(ro) 14 token(ro) 15 rent(ro)
+/// data: round_id u64, ladder_id u64, end_ts i64, fund_lamports u64, offset_bps i32, name_len u8, name
+fn create_round(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult {
+    let mut o = 0;
+    let round_id = rd_u64(d, &mut o)?;
+    let ladder_id = rd_u64(d, &mut o)?;
+    let end_ts = rd_u64(d, &mut o)? as i64;
+    let fund = rd_u64(d, &mut o)?;
+    let offset = rd_i32(d, &mut o)?;
+    let nl = *d.get(o).ok_or(e(RErr::BadInstruction))? as usize;
+    o += 1;
+    let name = d.get(o..o + nl).ok_or(e(RErr::BadInstruction))?;
+
+    let it = &mut accs.iter();
+    let payer = next_account_info(it)?;
+    let round = next_account_info(it)?;
+    let auth = next_account_info(it)?;
+    let ladder = next_account_info(it)?;
+    let pmamm = next_account_info(it)?;
+    let market = next_account_info(it)?;
+    if !payer.is_signer || *pmamm.key != PMAMM_PROGRAM {
+        return Err(e(RErr::BadAccount));
+    }
+    let rid = round_id.to_le_bytes();
+    let (round_pk, round_bump) = Pubkey::find_program_address(&[b"round", &rid], pid);
+    let (auth_pk, auth_bump) = Pubkey::find_program_address(&[b"auth", &rid], pid);
+    if *round.key != round_pk || *auth.key != auth_pk || !round.data_is_empty() {
+        return Err(e(RErr::BadAccount));
+    }
+
+    // Shared base price from the ticket's Ladder PDA.
+    let lid = ladder_id.to_le_bytes();
+    let (ladder_pk, _) = Pubkey::find_program_address(&[b"ladder", &lid], pid);
+    if *ladder.key != ladder_pk || *ladder.owner != *pid {
+        return Err(e(RErr::BadAccount));
+    }
+    let l = Ladder::deserialize(&mut &ladder.try_borrow_data()?[..]).map_err(|_| e(RErr::BadAccount))?;
+    if l.tag != LADDER_TAG || l.ladder_id != ladder_id {
+        return Err(e(RErr::BadAccount));
+    }
+    if l.end_ts != end_ts {
+        return Err(e(RErr::LadderMismatch));
+    }
+    let now = Clock::get()?.unix_timestamp;
+    if end_ts - now < MIN_DURATION {
+        return Err(e(RErr::BadParams));
+    }
+    if now - l.base_pub > MAX_LADDER_AGE {
+        return Err(e(RErr::LadderStale));
+    }
+    let strike = strike_for(l.base_sol, offset)?;
+
+    // Round PDA (program-owned state)
+    let rent = Rent::get()?;
+    invoke_signed(
+        &system_instruction::create_account(payer.key, round.key, rent.minimum_balance(ROUND_LEN), ROUND_LEN as u64, pid),
+        &[payer.clone(), round.clone()],
+        &[&[b"round", &rid, &[round_bump]]],
+    )?;
+    // Auth PDA stays system-owned with no data so it can sign and pay as the pm-AMM market authority.
+    invoke(&system_instruction::transfer(payer.key, auth.key, fund), &[payer.clone(), auth.clone()])?;
+
+    // CPI: pm-AMM initialize_market(market_id, end_ts, name, initial_price_bps=0) with authority = auth PDA
+    let mut idata = Vec::with_capacity(8 + 8 + 8 + 4 + nl + 2);
+    idata.extend_from_slice(&INIT_MARKET_DISC);
+    idata.extend_from_slice(&rid); // market_id == round_id
+    idata.extend_from_slice(&end_ts.to_le_bytes());
+    idata.extend_from_slice(&(nl as u32).to_le_bytes());
+    idata.extend_from_slice(name);
+    idata.extend_from_slice(&0u16.to_le_bytes());
+    let mut metas = vec![AccountMeta::new(*auth.key, true), AccountMeta::new(*market.key, false)];
+    let tail = &accs[6..16];
+    let w = [false, true, true, true, true, true, false, false, false, false];
+    for (a, wr) in tail.iter().zip(w) {
+        metas.push(if wr { AccountMeta::new(*a.key, false) } else { AccountMeta::new_readonly(*a.key, false) });
+    }
+    invoke_signed(&Instruction { program_id: PMAMM_PROGRAM, accounts: metas, data: idata }, accs, &[&[b"auth", &rid, &[auth_bump]]])?;
+
+    let r = Round {
+        tag: ROUND_TAG,
+        bump: round_bump,
+        auth_bump,
+        round_id,
+        ladder_id,
+        market: market.key.to_bytes(),
+        creator: payer.key.to_bytes(),
+        end_ts,
+        expo: l.expo,
+        base_sol: l.base_sol,
+        offset_bps: offset,
+        strike,
+        state: 0,
+        outcome: 0,
+        print_price: 0,
+        print_pub: 0,
+        has_print: 0,
+        resolver: [0; 32],
+        resolved_at: 0,
+    };
+    r.serialize(&mut &mut round.try_borrow_mut_data()?[..]).map_err(|_| e(RErr::BadAccount))?;
+    msg!("round created id={} ladder={} end={} offset_bps={} strike={}", round_id, ladder_id, end_ts, offset, strike);
+    Ok(())
+}
+
+/// accounts: 0 caller (permissionless) 1 round(w) 2 sol_feed
+/// Stores the Pyth print ONLY if it strictly straddles end:
+/// prev_publish_time < end <= publish_time (Custom 27 PrintNotCrossing otherwise).
+/// The price account may be the sponsored push account OR a keeper-posted ephemeral
+/// PriceUpdateV2 account; either way it must pass owner / discriminator / Full /
+/// feed_id validation in read_pyth. NO fallback: a non-crossing print is never stored.
+/// Existing checks stay: publish_time >= end (22), expo match, confidence <= 1%,
+/// write-once-earliest (24) as a second line of defence.
+fn record_print(pid: &Pubkey, accs: &[AccountInfo]) -> ProgramResult {
+    let it = &mut accs.iter();
+    let _caller = next_account_info(it)?;
+    let round = next_account_info(it)?;
+    let sol_feed = next_account_info(it)?;
+    if *round.owner != *pid {
+        return Err(e(RErr::BadAccount));
+    }
+    let mut r = Round::deserialize(&mut &round.try_borrow_data()?[..]).map_err(|_| e(RErr::BadAccount))?;
+    if r.tag != ROUND_TAG {
+        return Err(e(RErr::BadAccount));
+    }
+    let rid = r.round_id.to_le_bytes();
+    let (round_pk, _) = Pubkey::find_program_address(&[b"round", &rid], pid);
+    if *round.key != round_pk {
+        return Err(e(RErr::BadAccount));
+    }
+    if r.state != 0 {
+        return Err(e(RErr::NotOpen));
+    }
+    let s = read_pyth(sol_feed, &SOL_FEED_ID)?;
+    if s.expo != r.expo {
+        return Err(e(RErr::BadPyth));
+    }
+    if s.publish_time < r.end_ts {
+        return Err(e(RErr::PriceBeforeEnd));
+    }
+    // Strict unique-print rule (Option A, no fallback): only the first update
+    // published at or after end can satisfy prev < end <= publish. A later print
+    // has prev_publish_time >= end and is refused even when nothing is stored yet.
+    if !crossing_ok(s.prev_publish_time, s.publish_time, r.end_ts) {
+        return Err(e(RErr::PrintNotCrossing));
+    }
+    if r.has_print == 1 && s.publish_time >= r.print_pub {
+        return Err(e(RErr::PrintNotEarlier));
+    }
+    r.print_price = s.price;
+    r.print_pub = s.publish_time;
+    r.has_print = 1;
+    r.serialize(&mut &mut round.try_borrow_mut_data()?[..]).map_err(|_| e(RErr::BadAccount))?;
+    msg!("print recorded round={} price={} publish_time={} prev_publish_time={}", r.round_id, s.price, s.publish_time, s.prev_publish_time);
+    Ok(())
+}
+
+/// accounts: 0 cranker(s) 1 round(w) 2 auth 3 market(w) 4 pmamm
+fn resolve(pid: &Pubkey, accs: &[AccountInfo]) -> ProgramResult {
+    let it = &mut accs.iter();
+    let cranker = next_account_info(it)?;
+    let round = next_account_info(it)?;
+    let auth = next_account_info(it)?;
+    let market = next_account_info(it)?;
+    let pmamm = next_account_info(it)?;
+    if !cranker.is_signer || *round.owner != *pid || *pmamm.key != PMAMM_PROGRAM {
+        return Err(e(RErr::BadAccount));
+    }
+    let mut r = Round::deserialize(&mut &round.try_borrow_data()?[..]).map_err(|_| e(RErr::BadAccount))?;
+    if r.tag != ROUND_TAG {
+        return Err(e(RErr::BadAccount));
+    }
+    let rid = r.round_id.to_le_bytes();
+    let (round_pk, _) = Pubkey::find_program_address(&[b"round", &rid], pid);
+    let (auth_pk, auth_bump) = Pubkey::find_program_address(&[b"auth", &rid], pid);
+    if *round.key != round_pk || *auth.key != auth_pk || market.key.to_bytes() != r.market {
+        return Err(e(RErr::BadAccount));
+    }
+    if r.state != 0 {
+        return Err(e(RErr::NotOpen));
+    }
+    let now = Clock::get()?.unix_timestamp;
+    if now < r.end_ts {
+        return Err(e(RErr::TooEarly));
+    }
+    if r.has_print != 1 {
+        return Err(e(RErr::NoPrint));
+    }
+    // YES iff the stored print is strictly above the strike (ties -> NO)
+    let yes = r.print_price > r.strike;
+    r.state = 1;
+    r.outcome = if yes { 1 } else { 2 };
+    r.resolver = cranker.key.to_bytes();
+    r.resolved_at = now;
+    r.serialize(&mut &mut round.try_borrow_mut_data()?[..]).map_err(|_| e(RErr::BadAccount))?;
+
+    let mut idata = Vec::with_capacity(9);
+    idata.extend_from_slice(&RESOLVE_DISC);
+    idata.push(if yes { 0 } else { 1 }); // Side::Yes = 0, Side::No = 1
+    invoke_signed(
+        &Instruction { program_id: PMAMM_PROGRAM, accounts: vec![AccountMeta::new_readonly(*auth.key, true), AccountMeta::new(*market.key, false)], data: idata },
+        &[auth.clone(), market.clone()],
+        &[&[b"auth", &rid, &[auth_bump]]],
+    )?;
+    msg!("resolved round={} outcome={} print={} strike={}", r.round_id, r.outcome, r.print_price, r.strike);
+    Ok(())
+}
+
+/// accounts: 0 owner(s,w) 1 ticket(w) 2 ladder(ro) 3..6 round PDAs(ro)
+///           7..10 buyer YES ATAs(ro, one per rung) 11 buyer USDC ATA(ro) 12 system(ro)
+/// data: ticket_id u64, ladder_id u64, round_ids [u64;4], planned_amount u64,
+///       tokens_per_rung [u64;4], pre_usdc_balance u64, max_cost u64
+/// Intended as the LAST instruction of the second buy tx (after the swaps),
+/// so the YES balances and the post-buy USDC balance are the post-swap ones.
+/// Honest limit (documented in the submission): pre_usdc_balance is read by the
+/// buyer just before buy tx 1 and passed in; a wrong value can only make the
+/// guard stricter or revert, never looser in the buyer's favour — the guard
+/// protects the buyer, who supplies it. YES-only ticket; NO-side buys carry
+/// no ticket.
+fn create_ticket(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult {
+    let mut o = 0;
+    let ticket_id = rd_u64(d, &mut o)?;
+    let ladder_id = rd_u64(d, &mut o)?;
+    let mut round_ids = [0u64; 4];
+    for r in round_ids.iter_mut() {
+        *r = rd_u64(d, &mut o)?;
+    }
+    let planned = rd_u64(d, &mut o)?;
+    let mut tokens_per_rung = [0u64; 4];
+    for t in tokens_per_rung.iter_mut() {
+        *t = rd_u64(d, &mut o)?;
+    }
+    let pre_usdc = rd_u64(d, &mut o)?;
+    let max_cost = rd_u64(d, &mut o)?;
+
+    let it = &mut accs.iter();
+    let owner = next_account_info(it)?;
+    let ticket = next_account_info(it)?;
+    let ladder = next_account_info(it)?;
+    if !owner.is_signer {
+        return Err(e(RErr::BadAccount));
+    }
+    let lid = ladder_id.to_le_bytes();
+    let tid = ticket_id.to_le_bytes();
+    let (ticket_pk, ticket_bump) = Pubkey::find_program_address(
+        &[b"ticket", owner.key.as_ref(), &lid, &tid],
+        pid,
+    );
+    if *ticket.key != ticket_pk || !ticket.data_is_empty() {
+        return Err(e(RErr::BadAccount));
+    }
+    let (ladder_pk, _) = Pubkey::find_program_address(&[b"ladder", &lid], pid);
+    if *ladder.key != ladder_pk || *ladder.owner != *pid {
+        return Err(e(RErr::BadAccount));
+    }
+    let l = Ladder::deserialize(&mut &ladder.try_borrow_data()?[..]).map_err(|_| e(RErr::BadAccount))?;
+    if l.tag != LADDER_TAG || l.ladder_id != ladder_id {
+        return Err(e(RErr::BadAccount));
+    }
+    // Per rung: round PDA + YES ATA balance.
+    let mut markets = [[0u8; 32]; 4];
+    for k in 0..4 {
+        let round = next_account_info(it)?;
+        let rid = round_ids[k].to_le_bytes();
+        let (round_pk, _) = Pubkey::find_program_address(&[b"round", &rid], pid);
+        if *round.key != round_pk || *round.owner != *pid {
+            return Err(e(RErr::BadAccount));
+        }
+        let r = Round::deserialize(&mut &round.try_borrow_data()?[..]).map_err(|_| e(RErr::BadAccount))?;
+        if r.tag != ROUND_TAG || r.round_id != round_ids[k] || r.ladder_id != ladder_id {
+            return Err(e(RErr::BadAccount));
+        }
+        markets[k] = r.market;
+    }
+    // YES ATAs are accounts 7..10 in order; the iterator is positioned there now.
+    let mut yes_balances = [0u64; 4];
+    for k in 0..4 {
+        let ata = next_account_info(it)?;
+        let market = Pubkey::new_from_array(markets[k]);
+        let (yes_mint, _) = Pubkey::find_program_address(&[b"yes_mint", market.as_ref()], &PMAMM_PROGRAM);
+        let (mint, ata_owner, amount) = parse_token_account(&ata.try_borrow_data()?)?;
+        if mint != yes_mint.to_bytes() || ata_owner != owner.key.to_bytes() {
+            return Err(e(RErr::BadAccount));
+        }
+        if amount < tokens_per_rung[k] {
+            return Err(e(RErr::TicketTokensMissing));
+        }
+        yes_balances[k] = amount;
+    }
+    let _ = yes_balances;
+    let usdc_ata = next_account_info(it)?;
+    let system = next_account_info(it)?;
+    let (mint, ata_owner, post_usdc) = parse_token_account(&usdc_ata.try_borrow_data()?)?;
+    if mint != USDC_MINT.to_bytes() || ata_owner != owner.key.to_bytes() {
+        return Err(e(RErr::BadAccount));
+    }
+    let spent = pre_usdc.saturating_sub(post_usdc);
+    if spend_exceeds(pre_usdc, post_usdc, max_cost) {
+        return Err(e(RErr::MaxCostExceeded));
+    }
+    if *system.key != solana_program::system_program::id() {
+        return Err(e(RErr::BadAccount));
+    }
+    let rent = Rent::get()?;
+    invoke_signed(
+        &system_instruction::create_account(owner.key, ticket.key, rent.minimum_balance(TICKET_LEN), TICKET_LEN as u64, pid),
+        &[owner.clone(), ticket.clone()],
+        &[&[b"ticket", owner.key.as_ref(), &lid, &tid, &[ticket_bump]]],
+    )?;
+    let t = Ticket {
+        tag: TICKET_TAG,
+        bump: ticket_bump,
+        ticket_id,
+        owner: owner.key.to_bytes(),
+        ladder_id,
+        planned_amount: planned,
+        tokens_per_rung,
+        markets,
+        quote_paid: spent,
+        max_cost,
+        created_at: Clock::get()?.unix_timestamp,
+    };
+    t.serialize(&mut &mut ticket.try_borrow_mut_data()?[..]).map_err(|_| e(RErr::BadAccount))?;
+    msg!("ticket created id={} ladder={} planned={} quote_paid={} max_cost={}", ticket_id, ladder_id, planned, spent, max_cost);
+    Ok(())
+}
+
+/// accounts: 0 treasury_usdc_ata(w) 1 creator_usdc_ata(w) 2 auth(ro, PDA signer)
+///           3 round(ro) 4 token_program(ro)
+/// data: round_id u64. Transfers the FULL creator fee balance to the round
+/// creator's USDC ATA. The destination is fixed by the Round PDA (creator),
+/// so anyone may call this — the fee can only ever go to the creator.
+fn sweep_creator_fee(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult {
+    let mut o = 0;
+    let round_id = rd_u64(d, &mut o)?;
+    let it = &mut accs.iter();
+    let treasury_ata = next_account_info(it)?;
+    let creator_ata = next_account_info(it)?;
+    let auth = next_account_info(it)?;
+    let round = next_account_info(it)?;
+    let token_prog = next_account_info(it)?;
+    if *token_prog.key != TOKEN_PROGRAM {
+        return Err(e(RErr::BadAccount));
+    }
+    let rid = round_id.to_le_bytes();
+    let (round_pk, _) = Pubkey::find_program_address(&[b"round", &rid], pid);
+    let (auth_pk, auth_bump) = Pubkey::find_program_address(&[b"auth", &rid], pid);
+    if *round.key != round_pk || *round.owner != *pid || *auth.key != auth_pk {
+        return Err(e(RErr::BadAccount));
+    }
+    let r = Round::deserialize(&mut &round.try_borrow_data()?[..]).map_err(|_| e(RErr::BadAccount))?;
+    if r.tag != ROUND_TAG || r.round_id != round_id {
+        return Err(e(RErr::BadAccount));
+    }
+    let (c_mint, c_owner, amount) = parse_token_account(&creator_ata.try_borrow_data()?)?;
+    if c_mint != USDC_MINT.to_bytes() || c_owner != auth.key.to_bytes() {
+        return Err(e(RErr::BadAccount));
+    }
+    if amount == 0 {
+        return Err(e(RErr::NoCreatorFee));
+    }
+    let (t_mint, t_owner, _) = parse_token_account(&treasury_ata.try_borrow_data()?)?;
+    if t_mint != USDC_MINT.to_bytes() || t_owner != r.creator {
+        return Err(e(RErr::BadAccount));
+    }
+    // SPL Token transfer ix, hand-built (no spl-token crate): [3, amount u64 LE].
+    let mut data = Vec::with_capacity(9);
+    data.push(3u8);
+    data.extend_from_slice(&amount.to_le_bytes());
+    let ix = Instruction {
+        program_id: TOKEN_PROGRAM,
+        accounts: vec![
+            AccountMeta::new(*creator_ata.key, false),
+            AccountMeta::new(*treasury_ata.key, false),
+            AccountMeta::new_readonly(*auth.key, true),
+        ],
+        data,
+    };
+    invoke_signed(&ix, &[creator_ata.clone(), treasury_ata.clone(), auth.clone()], &[&[b"auth", &rid, &[auth_bump]]])?;
+    msg!("creator fee swept round={} amount={} to_creator={}", round_id, amount, Pubkey::new_from_array(r.creator));
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn serialized_sizes_match_constants() {
+        let r = Round {
+            tag: ROUND_TAG, bump: 0, auth_bump: 0, round_id: 0, ladder_id: 0, market: [0; 32], creator: [0; 32], end_ts: 0, expo: 0,
+            base_sol: 0, offset_bps: 0, strike: 0, state: 0, outcome: 0, print_price: 0, print_pub: 0, has_print: 0, resolver: [0; 32], resolved_at: 0,
+        };
+        let mut v = Vec::new();
+        r.serialize(&mut v).unwrap();
+        assert_eq!(v.len(), ROUND_LEN);
+        let l = Ladder { tag: LADDER_TAG, bump: 0, ladder_id: 0, end_ts: 0, expo: 0, base_sol: 0, base_pub: 0, creator: [0; 32] };
+        let mut w = Vec::new();
+        l.serialize(&mut w).unwrap();
+        assert_eq!(w.len(), LADDER_LEN);
+    }
+    #[test]
+    fn strike_math() {
+        assert_eq!(strike_for(6_135_512_040, 300).unwrap(), 6_319_577_401);
+        assert_eq!(strike_for(100_000, -10).unwrap(), 99_900);
+        assert_eq!(strike_for(100_000, -20).unwrap(), 99_800);
+        assert_eq!(strike_for(100_000, 10).unwrap(), 100_100);
+        assert!(strike_for(100_000, 9001).is_err());
+        assert!(strike_for(100_000, -9001).is_err());
+    }
+
+    /// Build a synthetic 134-byte PriceUpdateV2 buffer with the Full layout
+    /// (same offsets as the live devnet SOL/USD account).
+    fn v2_buf(price: i64, conf: u64, expo: i32, publish: i64, prev: i64, vl: u8, feed: &[u8; 32]) -> Vec<u8> {
+        let mut d = vec![0u8; 134];
+        d[0..8].copy_from_slice(&PRICE_UPDATE_V2_DISC);
+        d[40] = vl;
+        d[41..73].copy_from_slice(feed);
+        d[73..81].copy_from_slice(&price.to_le_bytes());
+        d[81..89].copy_from_slice(&conf.to_le_bytes());
+        d[89..93].copy_from_slice(&expo.to_le_bytes());
+        d[93..101].copy_from_slice(&publish.to_le_bytes());
+        d[101..109].copy_from_slice(&prev.to_le_bytes());
+        d
+    }
+
+    #[test]
+    fn crossing_rule_accepts_only_the_straddling_print() {
+        let end = 1_000i64;
+        // The unique crossing print: prev < end <= publish.
+        assert!(crossing_ok(999, 1_000, end));
+        assert!(crossing_ok(999, 1_005, end));
+        assert!(crossing_ok(998, 1_000, end));
+        // A later print: its predecessor is already at/after end -> refused,
+        // even when nothing is stored yet (this is the hole the fix closes).
+        assert!(!crossing_ok(1_000, 1_005, end));
+        assert!(!crossing_ok(1_001, 1_010, end));
+        assert!(!crossing_ok(1_005, 1_005, end));
+        // Degenerate prints.
+        assert!(!crossing_ok(0, 1_005, end)); // first-ever update, no predecessor
+        assert!(!crossing_ok(1_005, 1_005, end)); // prev == publish
+        assert!(!crossing_ok(999, 999, end)); // prev == publish, both before end
+        // Print entirely before end.
+        assert!(!crossing_ok(990, 995, end));
+    }
+
+    #[test]
+    fn parse_full_update_reads_prev_publish_time() {
+        // Values mirroring the live devnet decode (price $61.44242677, expo -8).
+        let d = v2_buf(6_144_242_677, 1_732_374, -8, 1_796_615_899, 1_796_615_898, 1, &SOL_FEED_ID);
+        let px = parse_price_update_v2(&d, &SOL_FEED_ID).unwrap();
+        assert_eq!(px.price, 6_144_242_677);
+        assert_eq!(px.expo, -8);
+        assert_eq!(px.publish_time, 1_796_615_899);
+        assert_eq!(px.prev_publish_time, 1_796_615_898);
+        assert!(crossing_ok(px.prev_publish_time, px.publish_time, 1_796_615_899));
+    }
+
+    #[test]
+    fn parse_rejects_partial_bad_disc_wrong_feed_and_wide_conf() {
+        // Partial (verification_level 0) is rejected outright, even with valid fields.
+        let d = v2_buf(6_144_242_677, 1_732_374, -8, 1_796_615_899, 1_796_615_898, 0, &SOL_FEED_ID);
+        assert!(parse_price_update_v2(&d, &SOL_FEED_ID).is_err());
+        // Bad discriminator.
+        let mut d = v2_buf(6_144_242_677, 1_732_374, -8, 1_796_615_899, 1_796_615_898, 1, &SOL_FEED_ID);
+        d[0] ^= 0xff;
+        assert!(parse_price_update_v2(&d, &SOL_FEED_ID).is_err());
+        // Wrong feed_id.
+        let mut other_feed = SOL_FEED_ID;
+        other_feed[0] ^= 0xff;
+        let d = v2_buf(6_144_242_677, 1_732_374, -8, 1_796_615_899, 1_796_615_898, 1, &other_feed);
+        assert!(parse_price_update_v2(&d, &SOL_FEED_ID).is_err());
+        // Confidence > 1% of price.
+        let d = v2_buf(100_000_000, 2_000_000, -8, 1_796_615_899, 1_796_615_898, 1, &SOL_FEED_ID);
+        assert!(parse_price_update_v2(&d, &SOL_FEED_ID).is_err());
+        // Truncated account.
+        let d = vec![0u8; 100];
+        assert!(parse_price_update_v2(&d, &SOL_FEED_ID).is_err());
+    }
+
+    #[test]
+    fn ticket_serialized_size_matches_constant() {
+        let t = Ticket {
+            tag: TICKET_TAG, bump: 0, ticket_id: 0, owner: [0; 32], ladder_id: 0,
+            planned_amount: 0, tokens_per_rung: [0; 4], markets: [[0; 32]; 4],
+            quote_paid: 0, max_cost: 0, created_at: 0,
+        };
+        let mut v = Vec::new();
+        t.serialize(&mut v).unwrap();
+        assert_eq!(v.len(), TICKET_LEN);
+    }
+
+    #[test]
+    fn spend_guard_boundaries() {
+        // Exact max passes; one unit over reverts; balance growth means zero spend.
+        assert!(!spend_exceeds(4_000_000, 0, 4_000_000));
+        assert!(spend_exceeds(4_000_000, 0, 3_999_999));
+        assert!(!spend_exceeds(4_000_000, 4_000_000, 0));
+        assert!(!spend_exceeds(3_000_000, 4_000_000, 0));
+        assert!(spend_exceeds(10_000_000, 6_000_000, 3_999_999));
+    }
+
+    #[test]
+    fn token_account_parse_reads_mint_owner_amount() {
+        let mut d = vec![0u8; 165];
+        let mint = [7u8; 32];
+        let owner = [9u8; 32];
+        d[0..32].copy_from_slice(&mint);
+        d[32..64].copy_from_slice(&owner);
+        d[64..72].copy_from_slice(&1_707_863u64.to_le_bytes());
+        let (m, o, amt) = parse_token_account(&d).unwrap();
+        assert_eq!(m, mint);
+        assert_eq!(o, owner);
+        assert_eq!(amt, 1_707_863);
+        assert!(parse_token_account(&vec![0u8; 100]).is_err());
+    }
+
+    #[test]
+    fn later_print_fails_crossing_even_with_nothing_stored() {
+        // End-to-end shape of the fix: a round whose end is 1_796_615_900.
+        // The crossing print (prev 1_796_615_899 < end <= publish 1_796_615_905)
+        // is accepted; a later print (prev 1_796_615_905 >= end) is refused
+        // by crossing_ok before any stored-print state is consulted.
+        let end = 1_796_615_900i64;
+        let d_cross = v2_buf(6_144_242_677, 1_732_374, -8, 1_796_615_905, 1_796_615_899, 1, &SOL_FEED_ID);
+        let px = parse_price_update_v2(&d_cross, &SOL_FEED_ID).unwrap();
+        assert!(crossing_ok(px.prev_publish_time, px.publish_time, end));
+        let d_late = v2_buf(6_150_000_000, 1_700_000, -8, 1_796_615_920, 1_796_615_905, 1, &SOL_FEED_ID);
+        let px_late = parse_price_update_v2(&d_late, &SOL_FEED_ID).unwrap();
+        assert!(!crossing_ok(px_late.prev_publish_time, px_late.publish_time, end));
+    }
+}

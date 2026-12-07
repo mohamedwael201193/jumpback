@@ -1,0 +1,635 @@
+{
+  "capturedAt": "2026-12-07T13:19:43.291Z",
+  "apiBase": "https://jumpback-api.onrender.com",
+  "network": "devnet",
+  "note": "Committed snapshot from a real run (live RPC + Postgres). Frontend fallback when the API is cold; not a substitute for live reads.",
+  "upgrade": {
+    "programHash": "3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25",
+    "programSizeBytes": 110904,
+    "previousProgramHash": "ea78c612693a2384ac586c8f07364611ea2f7b1249da07e3f8f61473bb0f851b",
+    "previousProgramSizeBytes": 96080,
+    "upgradeTx": "qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb",
+    "upgradeTxSlot": 530462592,
+    "upgradeTxUrl": "https://solscan.io/tx/qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb?cluster=devnet",
+    "strictUniquePrintLive": true,
+    "strictRuleProofTx": "5t6KDWPSyZNRD1WcdfxK6wLFoZWAs7ttPbHoQP6awoqdHLHgnCgynaBRUeu1rFfo6x3A5K1rA3AFRdfCCYdcfW5k",
+    "strictRuleProofTxSlot": 530468862,
+    "strictRuleProofTxUrl": "https://solscan.io/tx/5t6KDWPSyZNRD1WcdfxK6wLFoZWAs7ttPbHoQP6awoqdHLHgnCgynaBRUeu1rFfo6x3A5K1rA3AFRdfCCYdcfW5k?cluster=devnet",
+    "strictRuleProof": "first-posted non-straddling print refused with InstructionError Custom 27 on the CURRENT build (empty v3 rung 17966467961; round stayed empty)",
+    "upgrades": [
+      {
+        "build": "8283d69d…",
+        "bytes": 96416,
+        "upgradeTx": "2pM5jHUrzzogcB9pSfHBjJEKVdMNHFj8DXq6fJFaNXFg8E1tmpYgLayWqYEfAUMAF43k7VHUYcXJBcnuunVTncji",
+        "slot": 530327988,
+        "status": "superseded — pre-fix build"
+      },
+      {
+        "build": "ea78c612…",
+        "bytes": 96080,
+        "upgradeTx": "4GWMgFmygYhpLRdW3bUVCxBY1bDpQ1oFB71WuW6fdHspg7XcDKz31dVAbAjD3nHo1yyFwKdQYL3azWqftw9WDAvG",
+        "slot": 530367482,
+        "status": "superseded — strict-rule build; its Custom-27 proof is 2imFFuoW2BUMPJwoQMop6yA63qm8rvj9PJfovH91NQabbMXBwcRf6JfDQw4GYaUx1arUypswmqyeR1jvUG7RBDb (slot 530372173)"
+      },
+      {
+        "build": "3d543a8a…",
+        "bytes": 110904,
+        "upgradeTx": "qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb",
+        "slot": 530462592,
+        "status": "live"
+      }
+    ],
+    "v3Features": {
+      "ticketPdaTx": "5XBvdbDEnSr5z2gL5RLkvcDNAyYrtbJYQNcFZxrY2k9GSWCjruVKBPLnyEkR9y34csrmJBSMGK2xrc942M1CZtWL",
+      "ticketPdaTxSlot": 530463600,
+      "ticket": "Ticket PDA created (owner buyerA, ladder 1796646796, planned 100000000, quotePaid 4000000, maxCost 4050000). NOTE: the in-buy-tx append failed (tx too large 1303 > 1232 bytes), so the ticket was written standalone seconds after the buys — not in the buy tx as planned.",
+      "maxCostRevertTx": "3H5AWh8Vhxmf63WEW2kxEpk3pfJUayDfx9vpPoohQz4hFm5ZMHxEhycK2QH5j9yaBcHGdYBKnREJCvn2uMcUSRmy",
+      "maxCostRevertTxSlot": 530463607,
+      "maxCostRevert": "create_ticket with max_cost 3000000 < actual spend 4000000 refused with InstructionError Custom 28 (MaxCostExceeded); no ticket created.",
+      "tokensMissingTx": "4nCcnvXzFcs7RG4bk6kFYVR7XnZWG2vVBWdsUEn7P8hdAXeutSnMnHxyK7Sr6b5STkBBSQFsWLYHazVBEdNLz68E",
+      "tokensMissingTxSlot": 530463611,
+      "tokensMissing": "create_ticket with tokens_per_rung 2x actual YES balances refused with InstructionError Custom 29 (TicketTokensMissing); no ticket created.",
+      "creatorFeeSweep": "SWEPT live 2026-12-07 13:18:57Z — tx 3pDhaMn9QNR6gmhd31qxpT1eUjjsg6aYq8sQsL7aJgpgK2AUH6fH9gAPNdyKBmPWqP2vYWTyS4f7NFJSg17raSET (slot 530474904): 10,000 raw mUSDC (the 1% creator share of the $1.00 rung-1 buy) swept from round 17966467961 auth-PDA ATA to the round creator HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ; program log \"creator fee swept round=17966467961 amount=10000\". Rungs 2-4 fees (10,000 each) not yet swept."
+    },
+    "note": "The recorded demo run below still settled under the legacy rule (receipts ruleUsed legacy-write-once-earliest, no stored prev_publish_time). strictUniquePrintLive describes the DEPLOYED program only; no full lifecycle under the strict rule has completed. The v3 DEMO ladder (1796646796, ended 2026-12-07 12:40:16 UTC) is STUCK the same way as the upgrade-run ladder — its crossing update was missed because the settle step was not armed in the window; $8 LP seed + $4 buys stranded, unresolved."
+  },
+  "health": {
+    "source": "live",
+    "network": "devnet",
+    "at": "2026-12-07T13:19:46.051Z",
+    "service": "jumpback-api",
+    "program": "9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa",
+    "programExists": true,
+    "programExecutable": true,
+    "programHash": "3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25",
+    "programHashMatchesPrefixedBuild": false,
+    "programHashMatchesUpgradedBuild": true,
+    "pythFeedExists": true,
+    "pythFeed": {
+      "priceRaw": 6138747754,
+      "expo": -8,
+      "publishTime": 1796649542,
+      "prevPublishTime": 1796649541
+    },
+    "db": {
+      "ok": true
+    }
+  },
+  "stats": {
+    "source": "recorded",
+    "network": "devnet",
+    "at": "2026-12-07T13:19:47.619Z",
+    "counts": {
+      "ladders": 1,
+      "rounds": 4,
+      "roundsResolved": 4,
+      "receipts": 4
+    },
+    "chain": {
+      "checked": 5,
+      "existing": 5,
+      "resolved": 4,
+      "error": null
+    },
+    "byWalletClass": {
+      "team": {
+        "receipts": 4,
+        "claimsPaid": 2,
+        "buyVolumeMusdcRaw": "4000000",
+        "claimedMusdcRaw": "3414914",
+        "distinctWallets": 1
+      },
+      "independent-tester": null
+    },
+    "fees": {
+      "totalMusdcRaw": "80000",
+      "creatorMusdcRaw": "40000",
+      "daoMusdcRaw": "40000",
+      "method": "computed from recorded buy volume at the protocol rate: 2% on the USDC leg (SWAP_FEE_BPS=200), split 50% creator / 50% DAO (1% each). Not measured per trade on-chain.",
+      "rateBps": 200,
+      "split": "50% creator / 50% DAO"
+    },
+    "traction": {
+      "network": "devnet",
+      "scope": "independent-tester wallets only (strangers, own wallets, faucet-funded). Team-wallet activity is NOT traction and is counted separately above.",
+      "independentTesters": {
+        "receipts": 0,
+        "claimsPaid": 0,
+        "buyVolumeMusdcRaw": "0",
+        "claimedMusdcRaw": "0",
+        "distinctWallets": 0
+      },
+      "team": {
+        "receipts": 4,
+        "claimsPaid": 2,
+        "buyVolumeMusdcRaw": "4000000",
+        "claimedMusdcRaw": "3414914",
+        "distinctWallets": 1
+      },
+      "fees": {
+        "independentTesters": {
+          "totalMusdcRaw": "0",
+          "creatorMusdcRaw": "0",
+          "daoMusdcRaw": "0",
+          "method": "computed from recorded buy volume at the protocol rate: 2% on the USDC leg (SWAP_FEE_BPS=200), split 50% creator / 50% DAO (1% each). Not measured per trade on-chain."
+        },
+        "team": {
+          "totalMusdcRaw": "80000",
+          "creatorMusdcRaw": "40000",
+          "daoMusdcRaw": "40000",
+          "method": "computed from recorded buy volume at the protocol rate: 2% on the USDC leg (SWAP_FEE_BPS=200), split 50% creator / 50% DAO (1% each). Not measured per trade on-chain."
+        }
+      },
+      "statement": "No independent tester has used the product yet: all recorded activity so far is from disclosed team test wallets. This is stated plainly, not hidden."
+    }
+  },
+  "receipts": {
+    "source": "recorded",
+    "network": "devnet",
+    "at": "2026-12-07T13:19:48.390Z",
+    "count": 4,
+    "receipts": [
+      {
+        "roundId": "17966143954",
+        "ladderId": "1796614395",
+        "rung": 4,
+        "offsetBps": 300,
+        "strikeRaw": "6310884919",
+        "printPriceRaw": "6127398997",
+        "printPublishTime": 1796614826,
+        "printPrevPublishTime": null,
+        "ruleUsed": "legacy-write-once-earliest",
+        "outcome": "NO",
+        "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+        "walletClass": "team",
+        "buyTx": "3FveYQ1aSXv9nktKVutFWquPMJesWodbScA8qLqRDW7j3Q3LtMYykvpqxb16BnBfaEMZXt1hV5SbXd7srooh56Qw",
+        "buyTxUrl": "https://solscan.io/tx/3FveYQ1aSXv9nktKVutFWquPMJesWodbScA8qLqRDW7j3Q3LtMYykvpqxb16BnBfaEMZXt1hV5SbXd7srooh56Qw?cluster=devnet",
+        "buyUsdcRaw": "1000000",
+        "buyYesRaw": "1680692",
+        "claimTx": "49DLJtbNMDnysYEpCGMdcSUjZGbxbdDBwtGct6yWsFrU8ZBxYRLu5xJBHYbh21feSsHqfpbScrcSNE58EDMtWdrY",
+        "claimTxUrl": "https://solscan.io/tx/49DLJtbNMDnysYEpCGMdcSUjZGbxbdDBwtGct6yWsFrU8ZBxYRLu5xJBHYbh21feSsHqfpbScrcSNE58EDMtWdrY?cluster=devnet",
+        "claimAmountRaw": "0",
+        "computeUnits": {
+          "buy": 912644,
+          "recordPrint": 29658,
+          "resolve": 20360,
+          "claim": 18221
+        }
+      },
+      {
+        "roundId": "17966143953",
+        "ladderId": "1796614395",
+        "rung": 3,
+        "offsetBps": 10,
+        "strikeRaw": "6133199809",
+        "printPriceRaw": "6127398997",
+        "printPublishTime": 1796614826,
+        "printPrevPublishTime": null,
+        "ruleUsed": "legacy-write-once-earliest",
+        "outcome": "NO",
+        "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+        "walletClass": "team",
+        "buyTx": "3FveYQ1aSXv9nktKVutFWquPMJesWodbScA8qLqRDW7j3Q3LtMYykvpqxb16BnBfaEMZXt1hV5SbXd7srooh56Qw",
+        "buyTxUrl": "https://solscan.io/tx/3FveYQ1aSXv9nktKVutFWquPMJesWodbScA8qLqRDW7j3Q3LtMYykvpqxb16BnBfaEMZXt1hV5SbXd7srooh56Qw?cluster=devnet",
+        "buyUsdcRaw": "1000000",
+        "buyYesRaw": "1683842",
+        "claimTx": "5eLxWPUZCfktaUhxDCkGhmPetRfRWYNUpT642WpXy2QfKtiM7hECyxwm2cs2GFwxVsfP9iwqweaBMx3LsQ3rVzaZ",
+        "claimTxUrl": "https://solscan.io/tx/5eLxWPUZCfktaUhxDCkGhmPetRfRWYNUpT642WpXy2QfKtiM7hECyxwm2cs2GFwxVsfP9iwqweaBMx3LsQ3rVzaZ?cluster=devnet",
+        "claimAmountRaw": "0",
+        "computeUnits": {
+          "buy": 912644,
+          "recordPrint": 29658,
+          "resolve": 21861,
+          "claim": 18252
+        }
+      },
+      {
+        "roundId": "17966143952",
+        "ladderId": "1796614395",
+        "rung": 2,
+        "offsetBps": -10,
+        "strikeRaw": "6120945664",
+        "printPriceRaw": "6127398997",
+        "printPublishTime": 1796614826,
+        "printPrevPublishTime": null,
+        "ruleUsed": "legacy-write-once-earliest",
+        "outcome": "YES",
+        "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+        "walletClass": "team",
+        "buyTx": "2yPDLmexbPQsTqXwdCZjjKv8Sb3CxNkstffN5mqaJPdo28aKqsyrwfWWmDr7moVnvsinJaiWYkWrBnHKVqMAG2x3",
+        "buyTxUrl": "https://solscan.io/tx/2yPDLmexbPQsTqXwdCZjjKv8Sb3CxNkstffN5mqaJPdo28aKqsyrwfWWmDr7moVnvsinJaiWYkWrBnHKVqMAG2x3?cluster=devnet",
+        "buyUsdcRaw": "1000000",
+        "buyYesRaw": "1687291",
+        "claimTx": "4TUYbWryRAurXUyPhuEfcHzPNtfLdqhuj86UQM1UTAPDvQVPP3cUjAz5cKRfvbLSV391qEj8R4Ez1Ewk4rAnjF2G",
+        "claimTxUrl": "https://solscan.io/tx/4TUYbWryRAurXUyPhuEfcHzPNtfLdqhuj86UQM1UTAPDvQVPP3cUjAz5cKRfvbLSV391qEj8R4Ez1Ewk4rAnjF2G?cluster=devnet",
+        "claimAmountRaw": "1707574",
+        "computeUnits": {
+          "buy": 911693,
+          "recordPrint": 29658,
+          "resolve": 20363,
+          "claim": 19964
+        }
+      },
+      {
+        "roundId": "17966143951",
+        "ladderId": "1796614395",
+        "rung": 1,
+        "offsetBps": -20,
+        "strikeRaw": "6114818591",
+        "printPriceRaw": "6127398997",
+        "printPublishTime": 1796614826,
+        "printPrevPublishTime": null,
+        "ruleUsed": "legacy-write-once-earliest",
+        "outcome": "YES",
+        "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+        "walletClass": "team",
+        "buyTx": "2yPDLmexbPQsTqXwdCZjjKv8Sb3CxNkstffN5mqaJPdo28aKqsyrwfWWmDr7moVnvsinJaiWYkWrBnHKVqMAG2x3",
+        "buyTxUrl": "https://solscan.io/tx/2yPDLmexbPQsTqXwdCZjjKv8Sb3CxNkstffN5mqaJPdo28aKqsyrwfWWmDr7moVnvsinJaiWYkWrBnHKVqMAG2x3?cluster=devnet",
+        "buyUsdcRaw": "1000000",
+        "buyYesRaw": "1673695",
+        "claimTx": "59BMnTp6y2PgtsFHR2Xdsa83sJqyuV2s74cF6MAYndi8z4udPo6pHx6aaKUNXtRYGupsrnbzvvPwS4ke5fUdXPCZ",
+        "claimTxUrl": "https://solscan.io/tx/59BMnTp6y2PgtsFHR2Xdsa83sJqyuV2s74cF6MAYndi8z4udPo6pHx6aaKUNXtRYGupsrnbzvvPwS4ke5fUdXPCZ?cluster=devnet",
+        "claimAmountRaw": "1707340",
+        "computeUnits": {
+          "buy": 911693,
+          "recordPrint": 29658,
+          "resolve": 29364,
+          "claim": 19964
+        }
+      }
+    ]
+  },
+  "ladder": {
+    "source": "recorded",
+    "network": "devnet",
+    "at": "2026-12-07T13:19:50.275Z",
+    "ladder": {
+      "ladderId": "1796614395",
+      "ladderPda": "EhbFo44R7sNneFNsZRXPL2eot38WpWsV9pnJ4m4V1QYJ",
+      "endTs": 1796614815,
+      "s0Raw": "6127072737",
+      "expo": -8,
+      "basePub": 1796614389,
+      "creator": "HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ",
+      "walletClass": "team",
+      "state": "resolved",
+      "createTx": "4kucNxP2XrrqTH5G6QgqRJGKQN3q4JxRLj4dTvGQ5eYquXA2iQoZiyZWHnSTXtPXhw1e7CNP9TjmSdJjSq2fyD5x",
+      "createTxUrl": "https://solscan.io/tx/4kucNxP2XrrqTH5G6QgqRJGKQN3q4JxRLj4dTvGQ5eYquXA2iQoZiyZWHnSTXtPXhw1e7CNP9TjmSdJjSq2fyD5x?cluster=devnet",
+      "createCu": 14136
+    },
+    "rounds": [
+      {
+        "roundId": "17966143951",
+        "roundPda": "5tVKoZ7J6a7hHxqpZJCHR4wZgjH9rWAruW5p3Sq7FEun",
+        "authPda": "AgtjYsPE7YZS3u7Qt6g13HpK9bHPJTz7gzjppEsTqvBV",
+        "market": "2tRVaSBuE1qs2UpyiZjrQpDnGRW4bG3sVXw6hySbZGm1",
+        "marketUrl": "https://solscan.io/account/2tRVaSBuE1qs2UpyiZjrQpDnGRW4bG3sVXw6hySbZGm1?cluster=devnet",
+        "offsetBps": -20,
+        "strikeRaw": "6114818591",
+        "endTs": 1796614815,
+        "state": 1,
+        "outcome": 1,
+        "printPriceRaw": "6127398997",
+        "printPub": 1796614826,
+        "createTxUrl": "https://solscan.io/tx/5KjVAyWApDhbykwc1Q9oWhWdUi2Azz7qTs1NrapGb2mcJxHkDwBGLXDv5CpYi7EbMzmuxqwXjdPv7525SUAKw8CV?cluster=devnet",
+        "resolveTxUrl": "https://solscan.io/tx/258v5Tg5kcmnvMzQtWKYwcUG1n4Bzx8J8QyNJMCXUzR1dtJYDeHZfkytXc4r4QU9Dt6vBbyUx1AK651NqWujJfxs?cluster=devnet",
+        "computeUnits": {
+          "create": 164067,
+          "deposit": 426368,
+          "recordPrint": 29658,
+          "resolve": 29364
+        },
+        "quote": {
+          "available": false,
+          "resolved": true,
+          "winningSide": "YES",
+          "reason": "market is resolved — trading is closed and the pm-AMM reserves are zeroed on resolve, so there is no live price to quote."
+        }
+      },
+      {
+        "roundId": "17966143952",
+        "roundPda": "GrgEzDD94T4U3NF4ugvn6xsjc7Rsx1PGTmj7B29efpA7",
+        "authPda": "Am3zYyCBgApDNTCsbtX4BETviMyXueL8PAPPFKSZcp2C",
+        "market": "5sFXkUKZej568PBAvy3gkJibJykXqdkzfMQngDnUfkZJ",
+        "marketUrl": "https://solscan.io/account/5sFXkUKZej568PBAvy3gkJibJykXqdkzfMQngDnUfkZJ?cluster=devnet",
+        "offsetBps": -10,
+        "strikeRaw": "6120945664",
+        "endTs": 1796614815,
+        "state": 1,
+        "outcome": 1,
+        "printPriceRaw": "6127398997",
+        "printPub": 1796614826,
+        "createTxUrl": "https://solscan.io/tx/3tFBgKJvSWpNDAZDJ8eKmUS98RYV7NuSTNNoWoHmSFnuhV3swFRsoetyVAxv2BwzUCoN7vbv5428zWN7MrDCecgJ?cluster=devnet",
+        "resolveTxUrl": "https://solscan.io/tx/4raKhUDTyGHHuQysvKxdRb1ueXxfaGDQrUnKZYHjmvaN7JuB8D1ML9uA3qkhYCqtW4Tm4Jv7DjePL7S2M6XsacDc?cluster=devnet",
+        "computeUnits": {
+          "create": 149067,
+          "deposit": 427870,
+          "recordPrint": 29658,
+          "resolve": 20363
+        },
+        "quote": {
+          "available": false,
+          "resolved": true,
+          "winningSide": "YES",
+          "reason": "market is resolved — trading is closed and the pm-AMM reserves are zeroed on resolve, so there is no live price to quote."
+        }
+      },
+      {
+        "roundId": "17966143953",
+        "roundPda": "FAKYk5erzZL7V5Fm4HhxKRq44M7c6bqSxBpspT3igwKG",
+        "authPda": "5ibEskjNFA4H4Xm5sKhSnacFNaWCB5ZuFUz91AGD1xzd",
+        "market": "BdrUstRwkDS6gaSX9EgZRY2wmHcL3gRfv3ivDrNin2JH",
+        "marketUrl": "https://solscan.io/account/BdrUstRwkDS6gaSX9EgZRY2wmHcL3gRfv3ivDrNin2JH?cluster=devnet",
+        "offsetBps": 10,
+        "strikeRaw": "6133199809",
+        "endTs": 1796614815,
+        "state": 1,
+        "outcome": 2,
+        "printPriceRaw": "6127398997",
+        "printPub": 1796614826,
+        "createTxUrl": "https://solscan.io/tx/2nCuFs9LG8E7YVaDEqfDfJnSyyqNwve5BhXJ1uxkGbowpbxxyZGZKwi4UMYPQCLtnvuBXtYNJSVyPaTeoVcKWGiX?cluster=devnet",
+        "resolveTxUrl": "https://solscan.io/tx/4Lsb8xQNTWJP7T42X1GEhkbMdJXLjUFBYVpztLUUXnFUQaLC4Fe136KBCVjLsaVp9UU1pcH1SeFZf6Me2hzLhVaF?cluster=devnet",
+        "computeUnits": {
+          "create": 153542,
+          "deposit": 426548,
+          "recordPrint": 29658,
+          "resolve": 21861
+        },
+        "quote": {
+          "available": false,
+          "resolved": true,
+          "winningSide": "NO",
+          "reason": "market is resolved — trading is closed and the pm-AMM reserves are zeroed on resolve, so there is no live price to quote."
+        }
+      },
+      {
+        "roundId": "17966143954",
+        "roundPda": "BaJXJAUuMidL94r7UJ3vH6FGWMfKBjS5TNxeewAigbRo",
+        "authPda": "F1WbmrhhqNrZBnvfsEgfJQofNADYreWa5tHjBW3rTkkB",
+        "market": "BscYyyb6hd2zK5VVkuWUYQf6BchLSGcmYY22BZn9Ng5f",
+        "marketUrl": "https://solscan.io/account/BscYyyb6hd2zK5VVkuWUYQf6BchLSGcmYY22BZn9Ng5f?cluster=devnet",
+        "offsetBps": 300,
+        "strikeRaw": "6310884919",
+        "endTs": 1796614815,
+        "state": 1,
+        "outcome": 2,
+        "printPriceRaw": "6127398997",
+        "printPub": 1796614826,
+        "createTxUrl": "https://solscan.io/tx/24E47joRssK5FjJfJDniAwg9aTUUWhkCx84VVPK1kuH8UCLEkx9U1qhRyKPVpSYW3Ybro1cMYtMt1xbDADrQaBbp?cluster=devnet",
+        "resolveTxUrl": "https://solscan.io/tx/3L4cfGS6FTJa6pFbpmWBorfXmqQdTXFcbhvjCRwzerzdU9Y55ChL3WD1tAbRiyrmrLigafdP9cXuUhrirXJynuM1?cluster=devnet",
+        "computeUnits": {
+          "create": 152053,
+          "deposit": 427901,
+          "recordPrint": 29658,
+          "resolve": 20360
+        },
+        "quote": {
+          "available": false,
+          "resolved": true,
+          "winningSide": "NO",
+          "reason": "market is resolved — trading is closed and the pm-AMM reserves are zeroed on resolve, so there is no live price to quote."
+        }
+      }
+    ],
+    "live": {
+      "ladderPda": {
+        "exists": true,
+        "owner": "9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa",
+        "data": {
+          "tag": 9,
+          "bump": 253,
+          "ladderId": "1796614395",
+          "endTs": 1796614815,
+          "expo": -8,
+          "baseSol": 6127072737,
+          "basePub": 1796614389,
+          "creator": "HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ"
+        }
+      },
+      "rounds": [
+        {
+          "roundId": "17966143951",
+          "roundPda": "5tVKoZ7J6a7hHxqpZJCHR4wZgjH9rWAruW5p3Sq7FEun",
+          "roundExists": true,
+          "round": {
+            "tag": 8,
+            "bump": 254,
+            "authBump": 250,
+            "roundId": "17966143951",
+            "ladderId": "1796614395",
+            "market": "2tRVaSBuE1qs2UpyiZjrQpDnGRW4bG3sVXw6hySbZGm1",
+            "creator": "HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ",
+            "endTs": 1796614815,
+            "expo": -8,
+            "baseSol": 6127072737,
+            "offsetBps": -20,
+            "strike": 6114818591,
+            "state": 1,
+            "outcome": 1,
+            "printPrice": 6127398997,
+            "printPub": 1796614826,
+            "hasPrint": 1,
+            "resolver": "8XtTs3zBng3CeqCjsWwXmUCha8sXB6L8aAiXu29s6fhg",
+            "resolvedAt": 1796614858
+          },
+          "market": "2tRVaSBuE1qs2UpyiZjrQpDnGRW4bG3sVXw6hySbZGm1",
+          "marketExists": true,
+          "marketOwner": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+          "marketLamports": 1470325
+        },
+        {
+          "roundId": "17966143952",
+          "roundPda": "GrgEzDD94T4U3NF4ugvn6xsjc7Rsx1PGTmj7B29efpA7",
+          "roundExists": true,
+          "round": {
+            "tag": 8,
+            "bump": 255,
+            "authBump": 255,
+            "roundId": "17966143952",
+            "ladderId": "1796614395",
+            "market": "5sFXkUKZej568PBAvy3gkJibJykXqdkzfMQngDnUfkZJ",
+            "creator": "HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ",
+            "endTs": 1796614815,
+            "expo": -8,
+            "baseSol": 6127072737,
+            "offsetBps": -10,
+            "strike": 6120945664,
+            "state": 1,
+            "outcome": 1,
+            "printPrice": 6127398997,
+            "printPub": 1796614826,
+            "hasPrint": 1,
+            "resolver": "8XtTs3zBng3CeqCjsWwXmUCha8sXB6L8aAiXu29s6fhg",
+            "resolvedAt": 1796614859
+          },
+          "market": "5sFXkUKZej568PBAvy3gkJibJykXqdkzfMQngDnUfkZJ",
+          "marketExists": true,
+          "marketOwner": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+          "marketLamports": 1470325
+        },
+        {
+          "roundId": "17966143953",
+          "roundPda": "FAKYk5erzZL7V5Fm4HhxKRq44M7c6bqSxBpspT3igwKG",
+          "roundExists": true,
+          "round": {
+            "tag": 8,
+            "bump": 254,
+            "authBump": 255,
+            "roundId": "17966143953",
+            "ladderId": "1796614395",
+            "market": "BdrUstRwkDS6gaSX9EgZRY2wmHcL3gRfv3ivDrNin2JH",
+            "creator": "HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ",
+            "endTs": 1796614815,
+            "expo": -8,
+            "baseSol": 6127072737,
+            "offsetBps": 10,
+            "strike": 6133199809,
+            "state": 1,
+            "outcome": 2,
+            "printPrice": 6127398997,
+            "printPub": 1796614826,
+            "hasPrint": 1,
+            "resolver": "8XtTs3zBng3CeqCjsWwXmUCha8sXB6L8aAiXu29s6fhg",
+            "resolvedAt": 1796614860
+          },
+          "market": "BdrUstRwkDS6gaSX9EgZRY2wmHcL3gRfv3ivDrNin2JH",
+          "marketExists": true,
+          "marketOwner": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+          "marketLamports": 1470325
+        },
+        {
+          "roundId": "17966143954",
+          "roundPda": "BaJXJAUuMidL94r7UJ3vH6FGWMfKBjS5TNxeewAigbRo",
+          "roundExists": true,
+          "round": {
+            "tag": 8,
+            "bump": 255,
+            "authBump": 255,
+            "roundId": "17966143954",
+            "ladderId": "1796614395",
+            "market": "BscYyyb6hd2zK5VVkuWUYQf6BchLSGcmYY22BZn9Ng5f",
+            "creator": "HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ",
+            "endTs": 1796614815,
+            "expo": -8,
+            "baseSol": 6127072737,
+            "offsetBps": 300,
+            "strike": 6310884919,
+            "state": 1,
+            "outcome": 2,
+            "printPrice": 6127398997,
+            "printPub": 1796614826,
+            "hasPrint": 1,
+            "resolver": "8XtTs3zBng3CeqCjsWwXmUCha8sXB6L8aAiXu29s6fhg",
+            "resolvedAt": 1796614862
+          },
+          "market": "BscYyyb6hd2zK5VVkuWUYQf6BchLSGcmYY22BZn9Ng5f",
+          "marketExists": true,
+          "marketOwner": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+          "marketLamports": 1470325
+        }
+      ],
+      "error": null
+    },
+    "pyth": {
+      "priceRaw": 6138747754,
+      "expo": -8,
+      "publishTime": 1796649542
+    }
+  },
+  "verifyData": {
+    "source": "live",
+    "network": "devnet",
+    "at": "2026-12-07T13:19:51.071Z",
+    "roundId": "17966143951",
+    "program": {
+      "programId": "9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa",
+      "exists": true,
+      "executable": true,
+      "hash": "3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25"
+    },
+    "strictUniquePrintLive": true,
+    "settlementRuleInDeployedProgram": "strict-unique-print",
+    "pdas": {
+      "round": "5tVKoZ7J6a7hHxqpZJCHR4wZgjH9rWAruW5p3Sq7FEun",
+      "auth": "AgtjYsPE7YZS3u7Qt6g13HpK9bHPJTz7gzjppEsTqvBV",
+      "ladder": "EhbFo44R7sNneFNsZRXPL2eot38WpWsV9pnJ4m4V1QYJ",
+      "market": "2tRVaSBuE1qs2UpyiZjrQpDnGRW4bG3sVXw6hySbZGm1"
+    },
+    "roundOnChain": {
+      "tag": 8,
+      "bump": 254,
+      "authBump": 250,
+      "roundId": "17966143951",
+      "ladderId": "1796614395",
+      "market": "2tRVaSBuE1qs2UpyiZjrQpDnGRW4bG3sVXw6hySbZGm1",
+      "creator": "HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ",
+      "endTs": 1796614815,
+      "expo": -8,
+      "baseSol": 6127072737,
+      "offsetBps": -20,
+      "strike": 6114818591,
+      "state": 1,
+      "outcome": 1,
+      "printPrice": 6127398997,
+      "printPub": 1796614826,
+      "hasPrint": 1,
+      "resolver": "8XtTs3zBng3CeqCjsWwXmUCha8sXB6L8aAiXu29s6fhg",
+      "resolvedAt": 1796614858
+    },
+    "roundExistsOnChain": true,
+    "ladderOnChain": {
+      "tag": 9,
+      "bump": 253,
+      "ladderId": "1796614395",
+      "endTs": 1796614815,
+      "expo": -8,
+      "baseSol": 6127072737,
+      "basePub": 1796614389,
+      "creator": "HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ"
+    },
+    "printVsStrike": {
+      "printPriceRaw": 6127398997,
+      "strikeRaw": 6114818591,
+      "printGreaterThanStrike": true,
+      "recomputedOutcome": "YES",
+      "recordedOutcome": "YES",
+      "match": true,
+      "printPublishTime": 1796614826,
+      "endTs": 1796614815,
+      "printAtOrAfterEnd": true
+    },
+    "strictCrossingCheck": {
+      "verifiableFromChainNow": false,
+      "reason": "prev_publish_time of the stored print is not stored in the Round PDA and the live Pyth feed has moved past it; only the archiver keeper (which saves the crossing update when it lands) can supply it.",
+      "storedPrintPrevPublishTime": null,
+      "ruleUsedForThisReceipt": "legacy-write-once-earliest",
+      "keeperSeam": "keeper/ archives PriceUpdateV2 bytes keyed by publish_time and fills receipts.print_prev_publish_time; then this endpoint can evaluate prev_publish_time < end <= publish_time."
+    },
+    "computeUnits": {
+      "create": 164067,
+      "deposit": 426368,
+      "recordPrint": 29658,
+      "resolve": 29364,
+      "note": "Measured on-chain CU (TICKET-EVIDENCE §5). The buy tx covered two rungs (911693 / 912644 CU); per-receipt buy CU is on each claim below."
+    },
+    "claims": [
+      {
+        "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+        "walletClass": "team",
+        "claimTx": "59BMnTp6y2PgtsFHR2Xdsa83sJqyuV2s74cF6MAYndi8z4udPo6pHx6aaKUNXtRYGupsrnbzvvPwS4ke5fUdXPCZ",
+        "claimTxUrl": "https://solscan.io/tx/59BMnTp6y2PgtsFHR2Xdsa83sJqyuV2s74cF6MAYndi8z4udPo6pHx6aaKUNXtRYGupsrnbzvvPwS4ke5fUdXPCZ?cluster=devnet",
+        "claimAmountRaw": "1707340",
+        "buyTxUrl": "https://solscan.io/tx/2yPDLmexbPQsTqXwdCZjjKv8Sb3CxNkstffN5mqaJPdo28aKqsyrwfWWmDr7moVnvsinJaiWYkWrBnHKVqMAG2x3?cluster=devnet",
+        "ruleUsed": "legacy-write-once-earliest",
+        "computeUnits": {
+          "buy": 911693,
+          "recordPrint": 29658,
+          "resolve": 29364,
+          "claim": 19964
+        }
+      }
+    ],
+    "resolveTxUrl": "https://solscan.io/tx/258v5Tg5kcmnvMzQtWKYwcUG1n4Bzx8J8QyNJMCXUzR1dtJYDeHZfkytXc4r4QU9Dt6vBbyUx1AK651NqWujJfxs?cluster=devnet",
+    "recordPrintTxUrl": "https://solscan.io/tx/3PWUaTj4PVYCxkJG6qH94GaQXrmW3LamgkwFTQpPehTygHXQSbozdHDadc8CwNC4gcZGtZsW7RTyoPfCwFjv9AGM?cluster=devnet"
+  }
+}

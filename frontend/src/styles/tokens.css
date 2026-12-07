@@ -1,0 +1,321 @@
+/* ==========================================================================
+   Jumpback — design tokens (design/tokens.css)
+   Single source of truth. Every other file reads var(--jb-*).
+   Companion: design/IDENTITY_BRIEF.md (brand lock, §5) — contrast ratios in
+   the brief were computed live (Python WCAG) on 2026-12-07; all text pairs
+   below are >= 4.5:1. Add a test that fails if a mirrored TS copy drifts.
+
+   HARD BANS (enforced by absence — none of these appear in this file):
+   no purple/violet-to-blue gradients, no neon glow halos, no floating blur
+   orbs, no glassmorphism, no tracked-caps eyebrows, no emoji icons.
+   Accent covers < 5-10% of any viewport. One dark stage only (see --jb-dark).
+   ========================================================================== */
+
+:root {
+  /* ---- ground and surfaces: warm paper, never cool grey ---------------- */
+  --jb-ground: #f7f2e9;        /* page ground: landing + whole app */
+  --jb-surface: #ffffff;       /* cards */
+  --jb-sunken: #f1ebe0;        /* nested, recessed boxes */
+  --jb-paper: #fffdf8;         /* receipt / ticket paper */
+  --jb-ink: #0e1219;           /* text, hairline strokes */
+  --jb-muted: #4d4a44;         /* secondary text: 7.92:1 on ground, 8.83:1 on surface */
+  --jb-line: #e6dccb;          /* hairlines, warm — decorative only */
+
+  /* ---- brand accent: sunrise amber. Graphic accent + button fill -------- */
+  /* #ea580c (3.56:1 on white) FAILS for text/fill and is NOT tokenised. */
+  --jb-accent: #c2410c;        /* graphic accent only: rung highlight, live dot, print line (5.18:1 on white) */
+  --jb-accent-ink: #9a3412;    /* accent as text: 7.31:1 on white, 6.55:1 on ground */
+  --jb-accent-fill: #9a3412;   /* primary button fill: white on fill 7.31:1 */
+  --jb-accent-deep: #7c2d12;   /* primary button hover / pressed: white on deep 9.37:1 */
+  --jb-accent-soft: #fdeee3;   /* soft accent tint: tag bg, rung hover (accent-ink on soft 6.44:1) */
+
+  /* ---- status = meaning only, never decoration -------------------------- */
+  --jb-ok: #157a3a;   --jb-ok-bg: #e3f4e8;     /* landed rung, success (ok on bg 4.74:1) */
+  --jb-warn: #9a5b00; --jb-warn-bg: #fff1d6;   /* pending, waiting (warn on bg 4.86:1) */
+  --jb-bad: #b42318;  --jb-bad-bg: #fbe4e1;    /* failed, reverted (bad on bg 5.41:1) */
+
+  /* ---- the ONE dark stage (Threat Shatter, landing only) ---------------- */
+  --jb-dark: #141210;          /* dark band ground (ground text on dark 16.76:1) */
+  --jb-dark-surface: #211d18;  /* panels inside the dark stage */
+  --jb-dark-line: #3a332a;     /* hairlines on dark */
+  --jb-dark-muted: #cfc8b8;    /* secondary text on dark (11.22:1) */
+  --jb-dark-accent: #f5e6d3;   /* warm highlight text on dark (15.25:1) — not a second accent */
+
+  /* ---- type: self-hosted via @fontsource -------------------------------- */
+  /* Display: Fraunces variable (600, 700). Body: Inter variable (400, 600).
+     Mono: JetBrains Mono variable (400, 500) — hashes/addresses/prices ONLY. */
+  --jb-display: 'Fraunces', 'Fraunces Fallback', Georgia, serif;
+  --jb-body: 'Inter', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
+  --jb-mono: 'JetBrains Mono', 'JetBrains Mono Fallback', ui-monospace, SFMono-Regular, monospace;
+
+  /* Type scale. Body >= 16px, mono >= 12px. Nothing under 12px anywhere. */
+  --jb-text-display: clamp(2.5rem, 6vw, 4.25rem);   /* hero H1, Fraunces 700, 1.05 lh */
+  --jb-text-h1: clamp(2rem, 4.5vw, 3rem);           /* page H1, Fraunces 700 */
+  --jb-text-h2: clamp(1.625rem, 3vw, 2.25rem);      /* section H2, Fraunces 600 */
+  --jb-text-h3: 1.25rem;                            /* card H3, Inter 600 */
+  --jb-text-body: 1rem;                             /* 16px body, Inter 400, 1.5 lh */
+  --jb-text-small: 0.875rem;                        /* 14px secondary, Inter 400 */
+  --jb-text-mono: 0.8125rem;                        /* 13px receipt/hash, JetBrains Mono 400 */
+  --jb-text-mono-sm: 0.75rem;                       /* 12px floor for mono, never smaller */
+  --jb-leading-tight: 1.05;
+  --jb-leading-head: 1.15;
+  --jb-leading-body: 1.5;
+  --jb-leading-mono: 1.45;
+
+  /* ---- spacing scale (4px base) ------------------------------------------ */
+  --jb-space-1: 4px;
+  --jb-space-2: 8px;
+  --jb-space-3: 12px;
+  --jb-space-4: 16px;
+  --jb-space-5: 20px;
+  --jb-space-6: 24px;
+  --jb-space-8: 32px;
+  --jb-space-10: 40px;
+  --jb-space-12: 48px;
+  --jb-space-16: 64px;
+  --jb-space-20: 80px;
+  --jb-space-24: 96px;
+  --jb-space-32: 128px;
+  --jb-gut: clamp(20px, 4vw, 56px);                /* section gutter */
+  --jb-section-pad: clamp(64px, 10vw, 128px);      /* section vertical padding */
+  --jb-max: 1200px;                                 /* content max width */
+
+  /* ---- shape, depth ------------------------------------------------------- */
+  --jb-r-card: 20px;
+  --jb-r-ctl: 12px;
+  --jb-r-pill: 999px;
+  --jb-r-stamp: 6px;
+  --jb-shadow-card: 0 1px 0 rgba(74, 52, 28, 0.04), 0 2px 6px rgba(74, 52, 28, 0.06), 0 18px 44px -18px rgba(74, 52, 28, 0.22);
+  --jb-shadow-lift: 0 2px 0 rgba(74, 52, 28, 0.05), 0 4px 10px rgba(74, 52, 28, 0.08), 0 24px 54px -18px rgba(74, 52, 28, 0.28);
+  --jb-shadow-printer: 0 10px 24px rgba(14, 18, 25, 0.25);
+
+  /* ---- motion -------------------------------------------------------------- */
+  --jb-ease: cubic-bezier(0.16, 1, 0.3, 1);        /* entrances */
+  --jb-ease-io: cubic-bezier(0.65, 0, 0.35, 1);    /* draws, wipes */
+  --jb-ease-print: cubic-bezier(0.22, 1, 0.36, 1); /* receipt print */
+  --jb-dur-micro: 150ms;
+  --jb-dur-enter: 500ms;
+  --jb-dur-signature: 1.3s;
+
+  /* ---- inline grain: warm tactility, zero network -------------------------- */
+  --jb-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+
+  /* ---- focus ---------------------------------------------------------------- */
+  --jb-focus: 0 0 0 3px var(--jb-accent);
+}
+
+/* ---- metric-matched font fallbacks (no first-paint reflow) ----------------- */
+@font-face { font-family: 'Fraunces Fallback'; src: local('Georgia'); size-adjust: 105%; ascent-override: 92%; descent-override: 24%; }
+@font-face { font-family: 'Inter Fallback'; src: local('Arial'); size-adjust: 106.6%; ascent-override: 90.9%; descent-override: 22.7%; }
+@font-face { font-family: 'JetBrains Mono Fallback'; src: local('Courier New'); size-adjust: 102%; ascent-override: 88%; descent-override: 24%; }
+
+/* ---- base ------------------------------------------------------------------- */
+html, body { overflow-x: clip; }
+body {
+  background: var(--jb-ground);
+  color: var(--jb-ink);
+  font: 400 var(--jb-text-body) / var(--jb-leading-body) var(--jb-body);
+}
+body::before { /* grain on the ground only */
+  content: ''; position: fixed; inset: 0; pointer-events: none;
+  background-image: var(--jb-grain); opacity: 0.5; z-index: 0;
+}
+::selection { background: var(--jb-accent-soft); color: var(--jb-accent-ink); }
+:focus-visible { outline: 3px solid var(--jb-accent); outline-offset: 2px; }
+
+/* Tabular numbers on every counter, price, strike and KPI — always. */
+.jb-num, .jb-kpi, .jb-price, .jb-strike, .jb-hash, time, td, .jb-receipt {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- type utilities ---------------------------------------------------------- */
+.jb-display { font-family: var(--jb-display); font-weight: 700; line-height: var(--jb-leading-tight); letter-spacing: -0.01em; }
+.jb-h2 { font-family: var(--jb-display); font-weight: 600; font-size: var(--jb-text-h2); line-height: var(--jb-leading-head); }
+.jb-h3 { font-family: var(--jb-body); font-weight: 600; font-size: var(--jb-text-h3); line-height: 1.3; }
+.jb-mono { font-family: var(--jb-mono); font-size: var(--jb-text-mono); line-height: var(--jb-leading-mono); }
+.jb-muted { color: var(--jb-muted); }
+.jb-accent-text { color: var(--jb-accent-ink); }
+
+/* ---- buttons / CTAs: verb + object. One primary action per view. ------------ */
+.jb-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--jb-space-2);
+  min-height: 48px; padding: 0 var(--jb-space-6);
+  border-radius: var(--jb-r-ctl); border: 1px solid transparent;
+  font: 600 var(--jb-text-body) / 1 var(--jb-body);
+  text-decoration: none; cursor: pointer;
+  transition: background-color var(--jb-dur-micro) var(--jb-ease),
+    color var(--jb-dur-micro) var(--jb-ease),
+    transform var(--jb-dur-micro) var(--jb-ease),
+    box-shadow var(--jb-dur-micro) var(--jb-ease);
+}
+.jb-btn--primary { /* the only large accent area on a view */
+  background: var(--jb-accent-fill); color: #ffffff;
+  box-shadow: 0 1px 0 rgba(124, 45, 18, 0.4);
+}
+.jb-btn--primary:hover { background: var(--jb-accent-deep); transform: translateY(-1px); }
+.jb-btn--primary:active { background: var(--jb-accent-deep); transform: translateY(0); }
+.jb-btn--secondary {
+  background: var(--jb-surface); color: var(--jb-ink);
+  border-color: var(--jb-ink);
+}
+.jb-btn--secondary:hover { background: var(--jb-sunken); transform: translateY(-1px); }
+.jb-btn--ghost {
+  background: transparent; color: var(--jb-ink); border-color: var(--jb-line);
+}
+.jb-btn--ghost:hover { background: var(--jb-sunken); }
+.jb-btn--dark { /* on the dark stage only: warm paper button, ink text */
+  background: var(--jb-ground); color: var(--jb-ink);
+}
+.jb-btn--dark:hover { background: var(--jb-dark-accent); }
+.jb-btn:disabled, .jb-btn[aria-disabled='true'] {
+  background: var(--jb-sunken); color: var(--jb-muted); border-color: var(--jb-line);
+  cursor: not-allowed; transform: none; box-shadow: none;
+}
+.jb-btn .jb-btn__arrow { transition: transform var(--jb-dur-micro) var(--jb-ease); }
+.jb-btn:hover .jb-btn__arrow { transform: translateX(3px); }
+
+/* ---- cards ------------------------------------------------------------------- */
+.jb-card {
+  background: var(--jb-surface); border: 1px solid var(--jb-line);
+  border-radius: var(--jb-r-card); box-shadow: var(--jb-shadow-card);
+}
+.jb-card:hover { /* hover micro: card lifts 2px */
+  transform: translateY(-2px); box-shadow: var(--jb-shadow-lift);
+  transition: transform var(--jb-dur-micro) var(--jb-ease), box-shadow var(--jb-dur-micro) var(--jb-ease);
+}
+.jb-sunken { background: var(--jb-sunken); border-radius: var(--jb-r-ctl); }
+
+/* ---- source tags: LIVE / RECORDED / ILLUSTRATION / DEMO / EXAMPLE ---------- */
+/* Sentence case, mono, normal letter-spacing. NOT tracked-caps eyebrows. */
+.jb-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 8px; border-radius: var(--jb-r-pill);
+  font: 500 var(--jb-text-mono-sm) / 1.4 var(--jb-mono);
+  letter-spacing: 0; text-transform: none; white-space: nowrap;
+  border: 1px solid transparent;
+}
+.jb-tag::before { /* the dot is the only decoration */
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none;
+}
+.jb-tag--live { background: var(--jb-accent-soft); color: var(--jb-accent-ink); border-color: var(--jb-accent); }
+.jb-tag--live::before { animation: jb-live-pulse 2.4s ease-in-out infinite; }
+.jb-tag--recorded { background: var(--jb-sunken); color: var(--jb-muted); border-color: var(--jb-line); }
+.jb-tag--illustration { background: transparent; color: var(--jb-muted); border-color: var(--jb-line); border-style: dashed; }
+.jb-tag--demo { background: var(--jb-warn-bg); color: var(--jb-warn); border-color: var(--jb-warn); }
+.jb-tag--example { background: var(--jb-surface); color: var(--jb-muted); border-color: var(--jb-line); }
+@keyframes jb-live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+/* ---- receipt / ticket paper (see IDENTITY_BRIEF §11) ------------------------- */
+.jb-receipt {
+  background: var(--jb-paper); color: var(--jb-ink);
+  font-family: var(--jb-mono); font-size: var(--jb-text-mono); line-height: var(--jb-leading-mono);
+  padding: var(--jb-space-5) var(--jb-space-5) var(--jb-space-6);
+  box-shadow: var(--jb-shadow-printer);
+}
+.jb-receipt__rule { border-top: 1px dashed var(--jb-line); margin: var(--jb-space-3) 0; }
+.jb-receipt__row { display: flex; justify-content: space-between; gap: var(--jb-space-3); }
+.jb-receipt__row dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.jb-receipt__tear { /* torn zigzag bottom edge */
+  height: 8px; margin: var(--jb-space-5) calc(var(--jb-space-5) * -1) calc(var(--jb-space-6) * -1);
+  background:
+    linear-gradient(135deg, var(--jb-paper) 50%, transparent 50%) 0 0 / 12px 8px,
+    linear-gradient(225deg, var(--jb-paper) 50%, transparent 50%) 0 0 / 12px 8px;
+}
+
+/* ---- rubber stamp (verdicts) -------------------------------------------------- */
+.jb-stamp {
+  display: inline-block; padding: 4px 10px;
+  border: 2px solid currentColor; border-radius: var(--jb-r-stamp);
+  font: 700 13px / 1.3 var(--jb-body); letter-spacing: 0.04em; text-transform: uppercase;
+}
+.jb-stamp--ok { color: var(--jb-ok); background: var(--jb-ok-bg); }
+.jb-stamp--warn { color: var(--jb-warn); background: var(--jb-warn-bg); }
+.jb-stamp--bad { color: var(--jb-bad); background: var(--jb-bad-bg); }
+.jb-stamp--neutral { color: var(--jb-muted); background: var(--jb-sunken); }
+
+/* ---- hash chips (proof wall / marquee) ---------------------------------------- */
+.jb-hashchip {
+  display: inline-flex; align-items: center; gap: var(--jb-space-2);
+  padding: var(--jb-space-2) var(--jb-space-3);
+  background: var(--jb-surface); border: 1px solid var(--jb-line); border-radius: var(--jb-r-pill);
+  font: 500 var(--jb-text-mono-sm) / 1.4 var(--jb-mono); color: var(--jb-ink);
+  text-decoration: none; overflow-wrap: anywhere;
+}
+.jb-hashchip:hover { border-color: var(--jb-accent); color: var(--jb-accent-ink); }
+.jb-hashchip .jb-hashchip__outcome { font-weight: 600; }
+
+/* ---- journey stepper (done / now / remaining) ---------------------------------- */
+.jb-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.jb-steps li { flex: 1; position: relative; }
+.jb-steps li + li::before {
+  content: ''; position: absolute; left: -6px; top: 20px; width: 12px; height: 2px;
+  background: var(--jb-line);
+}
+.jb-steps li.is-done + li::before, .jb-steps li.is-done::before { background: var(--jb-ok); }
+.jb-steps button {
+  width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px;
+  border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left;
+}
+.jb-steps__dot {
+  width: 28px; height: 28px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; border: 2px solid var(--jb-line);
+  font: 600 13px / 1 var(--jb-body);
+}
+.jb-steps .is-now .jb-steps__dot { border-color: var(--jb-accent-fill); background: var(--jb-accent-fill); color: #fff; }
+.jb-steps .is-done .jb-steps__dot { border-color: var(--jb-ok); color: var(--jb-ok); }
+@media (max-width: 640px) {
+  .jb-steps__label { font-size: 13px; }
+  .jb-steps li:not(.is-now) .jb-steps__label { display: none; }
+}
+
+/* ---- app shell: light sidebar (232px), active item = accent pill ------------- */
+.jb-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); background: var(--jb-ground); }
+.jb-side {
+  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 18px;
+  padding: 22px 14px; background: var(--jb-surface); border-right: 1px solid var(--jb-line);
+}
+.jb-nav-item {
+  display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px;
+  border-radius: var(--jb-r-ctl); color: var(--jb-ink); text-decoration: none; font-weight: 500;
+}
+.jb-nav-item:hover { background: var(--jb-sunken); }
+.jb-nav-item[aria-current='page'] { background: var(--jb-accent-fill); color: #fff; font-weight: 600; }
+@media (max-width: 1023px) {
+  .jb-shell { grid-template-columns: 1fr; }
+  .jb-side:not(.jb-side--drawer) { display: none; }
+}
+
+/* ---- dark stage (ONE band, landing only) --------------------------------------- */
+.jb-dark {
+  background: var(--jb-dark); color: var(--jb-ground);
+}
+.jb-dark .jb-card { background: var(--jb-dark-surface); border-color: var(--jb-dark-line); color: var(--jb-ground); box-shadow: none; }
+.jb-dark .jb-muted { color: var(--jb-dark-muted); }
+.jb-dark .jb-h2, .jb-dark .jb-display { color: var(--jb-ground); }
+
+/* ---- hairline figures: one stroke weight, one accent fill ----------------------- */
+.jb-fig { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.jb-fig__i { stroke: var(--jb-ink); stroke-width: 1.5; }
+.jb-fig__a { stroke: var(--jb-accent); stroke-width: 1.5; }
+.jb-fig__fill { fill: var(--jb-accent-soft); stroke: none; }
+.jb-fig__dot { fill: var(--jb-accent); stroke: none; }
+
+/* ---- rise headline mask (word-by-word rise, --jb-ease) -------------------------- */
+.jb-rise-mask { display: inline-block; overflow: hidden; padding-bottom: 0.08em; margin-right: 0.25em; vertical-align: bottom; }
+
+/* ---- anchor offset: measured per breakpoint, never a guessed value ------------- */
+section[id], [id^='jb-'] { scroll-margin-top: 96px; }
+@media (max-width: 640px) { section[id], [id^='jb-'] { scroll-margin-top: 120px; } }
+
+/* ---- reduced motion: every animation ends in its final state -------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .jb-tag--live::before { animation: none; }
+  .jb-marquee__track { animation: none; flex-wrap: wrap; width: auto; }
+  .jb-card:hover, .jb-btn--primary:hover, .jb-btn--secondary:hover { transform: none; }
+}

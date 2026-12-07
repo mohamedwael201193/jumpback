@@ -1,0 +1,216 @@
+# Jumpback
+
+**Devnet only. No mainnet transaction has ever been sent, and none will be from this repo.**
+
+> Your pay lands Friday but SOL can jump before then: a $2.40 ticket pays you $3 for every 3% it jumps, up to $12 — no form, no claim, the price itself is the proof — and $2.40 is the most you can lose.
+
+> Planning to sell some SOL into a pump anyway? Get paid now for the jump you'd sell into.
+
+Jumpback is a weekly ticket on Solana. You buy it on Monday for a planned SOL buy on Friday. If SOL jumps before payday, the ticket pays you the jump. If it doesn't jump — or falls — the ticket pays $0, and you buy your SOL cheaper on Friday. That is the whole hedge: the payout is the pain.
+
+Every rung of the ticket is a plain binary market on the **official pm-AMM**. The ticket is settled by a **keyless program PDA** reading a **Pyth** price on-chain. No committee, no team key, no claim form. The price itself is the proof.
+
+---
+
+## How it works
+
+```
+Monday                          Friday 20:00 UTC
+  │                                     │
+  │  Ladder opens: one Pyth print       │  Ladder ends: anyone can press
+  │  S0 is captured on-chain            │  Settle. The program reads Pyth,
+  │  and four rungs are created:        │  resolves each rung, and you tap
+  │                                     │  Collect. Money lands in mUSDC.
+  ▼                                     ▼
+```
+
+### The ladder — four rungs, one ticket
+
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="220" viewBox="0 0 640 220" role="img" aria-label="Jumpback ladder: four rungs at plus 3, 6, 9 and 12 percent above the Monday price">
+  <rect x="0" y="0" width="640" height="220" fill="#0e1116" rx="8"/>
+  <text x="24" y="30" fill="#e6e6e6" font-family="sans-serif" font-size="15" font-weight="bold">One ticket, four rungs — each landed rung pays $3 per $100 planned</text>
+  <line x1="40" y1="180" x2="600" y2="180" stroke="#3a4356" stroke-width="2"/>
+  <line x1="40" y1="60" x2="40" y2="180" stroke="#3a4356" stroke-width="2"/>
+  <text x="24" y="200" fill="#9aa4b2" font-family="sans-serif" font-size="12">Monday price S0 (one Pyth print, captured on-chain)</text>
+  <g font-family="sans-serif" font-size="13" font-weight="bold">
+    <line x1="120" y1="150" x2="280" y2="150" stroke="#4ade80" stroke-width="3"/>
+    <text x="120" y="140" fill="#4ade80">+3% → $3</text>
+    <line x1="220" y1="120" x2="380" y2="120" stroke="#4ade80" stroke-width="3"/>
+    <text x="220" y="110" fill="#4ade80">+6% → $6</text>
+    <line x1="320" y1="90" x2="480" y2="90" stroke="#4ade80" stroke-width="3"/>
+    <text x="320" y="80" fill="#4ade80">+9% → $9</text>
+    <line x1="420" y1="60" x2="580" y2="60" stroke="#4ade80" stroke-width="3"/>
+    <text x="420" y="50" fill="#4ade80">+12% → $12</text>
+  </g>
+  <text x="24" y="215" fill="#9aa4b2" font-family="sans-serif" font-size="11">No jump, or a fall → $0, and you buy cheaper on Friday. Worst case: the ticket price.</text>
+</svg>
+
+| SOL at Friday 20:00 UTC | Ticket pays (per $100 planned) |
+|---|---|
+| Below +3% | $0 — you buy cheaper |
+| +3% or more | $3 |
+| +6% or more | $6 |
+| +9% or more | $9 |
+| +12% or more | $12 (capped) |
+
+The $2.40 ticket price is a **worked example at one quote**, not a fixed price. The live price is quoted from the pm-AMM pools just before you sign — the model cost is about 2.4% of the planned buy at 60% volatility and about 2.9% at 75% volatility, plus the pm-AMM's 2% fee on the USDC leg (see `docs/BUILD-PLAN-PAYDAY-TICKET.md` §7). Never take $2.40 as a promise: the quote is what you pay.
+
+### The two faces of the same ladder
+
+- **Payday buyer (YES side):** you plan to buy SOL from your paycheck and fear the price runs up first. The ticket pays you when that fear comes true.
+- **Holder (NO side):** you were going to sell some SOL into a pump anyway. Buying NO pays you now for the jump you'd sell into.
+
+### Settlement — the price itself is the proof
+
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="200" viewBox="0 0 640 200" role="img" aria-label="Settlement flow: Pyth print, keyless PDA resolver, official pm-AMM, claim to your wallet">
+  <rect x="0" y="0" width="640" height="200" fill="#0e1116" rx="8"/>
+  <g font-family="sans-serif" font-size="13">
+    <rect x="20" y="70" width="120" height="60" rx="8" fill="#1b2432" stroke="#3a4356"/>
+    <text x="80" y="95" fill="#e6e6e6" text-anchor="middle" font-weight="bold">Pyth</text>
+    <text x="80" y="113" fill="#9aa4b2" text-anchor="middle" font-size="11">SOL/USD print</text>
+    <line x1="140" y1="100" x2="180" y2="100" stroke="#4ade80" stroke-width="2"/>
+    <polygon points="180,100 172,95 172,105" fill="#4ade80"/>
+    <rect x="180" y="70" width="150" height="60" rx="8" fill="#1b2432" stroke="#3a4356"/>
+    <text x="255" y="95" fill="#e6e6e6" text-anchor="middle" font-weight="bold">Resolver PDA</text>
+    <text x="255" y="113" fill="#9aa4b2" text-anchor="middle" font-size="11">keyless, no outcome arg</text>
+    <line x1="330" y1="100" x2="370" y2="100" stroke="#4ade80" stroke-width="2"/>
+    <polygon points="370,100 362,95 362,105" fill="#4ade80"/>
+    <rect x="370" y="70" width="120" height="60" rx="8" fill="#1b2432" stroke="#3a4356"/>
+    <text x="430" y="95" fill="#e6e6e6" text-anchor="middle" font-weight="bold">pm-AMM</text>
+    <text x="430" y="113" fill="#9aa4b2" text-anchor="middle" font-size="11">resolve by CPI</text>
+    <line x1="490" y1="100" x2="530" y2="100" stroke="#4ade80" stroke-width="2"/>
+    <polygon points="530,100 522,95 522,105" fill="#4ade80"/>
+    <rect x="530" y="70" width="90" height="60" rx="8" fill="#1b2432" stroke="#3a4356"/>
+    <text x="575" y="95" fill="#e6e6e6" text-anchor="middle" font-weight="bold">You</text>
+    <text x="575" y="113" fill="#9aa4b2" text-anchor="middle" font-size="11">tap Collect</text>
+  </g>
+  <text x="24" y="30" fill="#e6e6e6" font-family="sans-serif" font-size="15" font-weight="bold">Settlement: no key can pick an outcome</text>
+  <text x="24" y="165" fill="#9aa4b2" font-family="sans-serif" font-size="12">A direct resolve by any wallet reverts (Unauthorized, 6008) — proven live, twice.</text>
+  <text x="24" y="183" fill="#9aa4b2" font-family="sans-serif" font-size="12">Resolve before the end reverts. A later print cannot overwrite the stored first print.</text>
+</svg>
+
+1. **Monday — the ladder opens.** `create_ladder` stores one Pyth SOL/USD price (S0) and the shared end time in a Ladder PDA. `create_round` creates each rung: the strike is computed on-chain as `S0 × (10000 + offset_bps) / 10000`, and the official pm-AMM market is created by CPI with the resolver's PDA as authority.
+2. **Monday — you buy.** Your own wallet swaps mUSDC for YES tokens on the rungs you want, 2 rungs per transaction (the pm-AMM compute ceiling). The tokens stay in your own token accounts. No vault holds your money and no vault trades with itself.
+3. **Friday 20:00 UTC — the ladder ends.** Anyone can press Settle: `record_print` stores the first Pyth print at or after the end (write-once-earliest, confidence ≤ 1%), then `resolve` settles each rung through CPI, signed by the keyless PDA. `resolve` takes no outcome argument — the program reads the print and the strike and decides.
+4. **Collect.** You tap Collect on the landed rungs (2 per transaction). mUSDC lands in your wallet.
+
+---
+
+## Live proof on devnet
+
+Everything below was executed on Solana devnet and re-fetched from RPC. Full transaction list: [`docs/TICKET-EVIDENCE.md`](docs/TICKET-EVIDENCE.md).
+
+### Programs and accounts
+
+| What | Address | Explorer |
+|---|---|---|
+| Jumpback resolver program | `9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa` | [Solscan](https://solscan.io/account/9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa?cluster=devnet) |
+| Official pm-AMM program | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` | [Solscan](https://solscan.io/account/GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y?cluster=devnet) |
+| Pyth SOL/USD push feed | `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE` | [Solscan](https://solscan.io/account/7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE?cluster=devnet) |
+| mUSDC mint (devnet) | `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ` | [Solscan](https://solscan.io/account/3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ?cluster=devnet) |
+
+Verified by RPC at repo creation (devnet slot 530,349,408): the resolver program exists and is executable under the BPF loader upgradeable program; the pm-AMM program exists and is executable; the Pyth feed account exists under the Pyth push owner; the mUSDC mint exists under the Token program.
+
+The deployed resolver binary is 96,416 bytes, SBPF v3, sha256 `8283d69d3d9c824e67a603fbc846b4a5a19ea1bfd008ef0630b47e206948419c` — the on-chain bytes match the local build exactly (see `docs/TICKET-EVIDENCE.md` §1). Source: [`program/src/lib.rs`](program/src/lib.rs).
+
+### The 4-rung demo lifecycle — 2026-12-07
+
+A full lifecycle ran on devnet: **38 transactions** in the evidence table, plus the program-upgrade transaction — every success has `err: null`, and every failure is an intended negative test.
+
+Demo ladder PDA: `EhbFo44R7sNneFNsZRXPL2eot38WpWsV9pnJ4m4V1QYJ`. Base price S0: 61.27072737 (Pyth raw 6127072737, expo −8). Settling print: 61.27398997. The demo strikes were **−20 / −10 / +10 / +300 bps around spot, labelled DEMO** — chosen so the run could show both landed and non-landed rungs within minutes. They are not a real +3% ticket.
+
+| Rung | Demo offset | Strike | Print | Outcome | Buyer claim |
+|---|---|---|---|---|---|
+| 1 | −20 bps | 61.14818591 | 61.27398997 | YES (landed) | +1.707340 mUSDC |
+| 2 | −10 bps | 61.20945664 | 61.27398997 | YES (landed) | +1.707574 mUSDC |
+| 3 | +10 bps | 61.33199809 | 61.27398997 | NO | 0 |
+| 4 | +300 bps | 63.10884919 | 61.27398997 | NO | 0 |
+
+The buyer put in 1 mUSDC per rung (4 mUSDC total) and collected 1.707340 + 1.707574 mUSDC on the two landed rungs. Net for the buyer on this demo run: **−0.585086 mUSDC** — a demo run is not a profit claim.
+
+Key transactions (all devnet):
+
+| Step | Signature |
+|---|---|
+| Ladder created (S0 + end stored) | [`4kucNxP2XrrqTH5G6QgqRJGKQN3q4JxRLj4dTvGQ5eYquXA2iQoZiyZWHnSTXtPXhw1e7CNP9TjmSdJjSq2fyD5x`](https://solscan.io/tx/4kucNxP2XrrqTH5G6QgqRJGKQN3q4JxRLj4dTvGQ5eYquXA2iQoZiyZWHnSTXtPXhw1e7CNP9TjmSdJjSq2fyD5x?cluster=devnet) |
+| Buyer buys rungs 1+2 in one tx (~912k CU) | [`2yPDLmexbPQsTqXwdCZjjKv8Sb3CxNkstffN5mqaJPdo28aKqsyrwfWWmDr7moVnvsinJaiWYkWrBnHKVqMAG2x3`](https://solscan.io/tx/2yPDLmexbPQsTqXwdCZjjKv8Sb3CxNkstffN5mqaJPdo28aKqsyrwfWWmDr7moVnvsinJaiWYkWrBnHKVqMAG2x3?cluster=devnet) |
+| Buyer buys rungs 3+4 in one tx (~913k CU) | [`3FveYQ1aSXv9nktKVutFWquPMJesWodbScA8qLqRDW7j3Q3LtMYykvpqxb16BnBfaEMZXt1hV5SbXd7srooh56Qw`](https://solscan.io/tx/3FveYQ1aSXv9nktKVutFWquPMJesWodbScA8qLqRDW7j3Q3LtMYykvpqxb16BnBfaEMZXt1hV5SbXd7srooh56Qw?cluster=devnet) |
+| Print recorded (one tx, all 4 rungs) | [`3PWUaTj4PVYCxkJG6qH94GaQXrmW3LamgkwFTQpPehTygHXQSbozdHDadc8CwNC4gcZGtZsW7RTyoPfCwFjv9AGM`](https://solscan.io/tx/3PWUaTj4PVYCxkJG6qH94GaQXrmW3LamgkwFTQpPehTygHXQSbozdHDadc8CwNC4gcZGtZsW7RTyoPfCwFjv9AGM?cluster=devnet) |
+| Resolves (rungs 1–4) | [`258v5Tg5kcmnvMzQtWKYwcUG1n4Bzx8J8QyNJMCXUzR1dtJYDeHZfkytXc4r4QU9Dt6vBbyUx1AK651NqWujJfxs`](https://solscan.io/tx/258v5Tg5kcmnvMzQtWKYwcUG1n4Bzx8J8QyNJMCXUzR1dtJYDeHZfkytXc4r4QU9Dt6vBbyUx1AK651NqWujJfxs?cluster=devnet) · [`4raKhUDTyGHHuQysvKxdRb1ueXxfaGDQrUnKZYHjmvaN7JuB8D1ML9uA3qkhYCqtW4Tm4Jv7DjePL7S2M6XsacDc`](https://solscan.io/tx/4raKhUDTyGHHuQysvKxdRb1ueXxfaGDQrUnKZYHjmvaN7JuB8D1ML9uA3qkhYCqtW4Tm4Jv7DjePL7S2M6XsacDc?cluster=devnet) · [`4Lsb8xQNTWJP7T42X1GEhkbMdJXLjUFBYVpztLUUXnFUQaLC4Fe136KBCVjLsaVp9UU1pcH1SeFZf6Me2hzLhVaF`](https://solscan.io/tx/4Lsb8xQNTWJP7T42X1GEhkbMdJXLjUFBYVpztLUUXnFUQaLC4Fe136KBCVjLsaVp9UU1pcH1SeFZf6Me2hzLhVaF?cluster=devnet) · [`3L4cfGS6FTJa6pFbpmWBorfXmqQdTXFcbhvjCRwzerzdU9Y55ChL3WD1tAbRiyrmrLigafdP9cXuUhrirXJynuM1`](https://solscan.io/tx/3L4cfGS6FTJa6pFbpmWBorfXmqQdTXFcbhvjCRwzerzdU9Y55ChL3WD1tAbRiyrmrLigafdP9cXuUhrirXJynuM1?cluster=devnet) |
+| Claims (rungs 1–4) | [`59BMnTp6y2PgtsFHR2Xdsa83sJqyuV2s74cF6MAYndi8z4udPo6pHx6aaKUNXtRYGupsrnbzvvPwS4ke5fUdXPCZ`](https://solscan.io/tx/59BMnTp6y2PgtsFHR2Xdsa83sJqyuV2s74cF6MAYndi8z4udPo6pHx6aaKUNXtRYGupsrnbzvvPwS4ke5fUdXPCZ?cluster=devnet) · [`4TUYbWryRAurXUyPhuEfcHzPNtfLdqhuj86UQM1UTAPDvQVPP3cUjAz5cKRfvbLSV391qEj8R4Ez1Ewk4rAnjF2G`](https://solscan.io/tx/4TUYbWryRAurXUyPhuEfcHzPNtfLdqhuj86UQM1UTAPDvQVPP3cUjAz5cKRfvbLSV391qEj8R4Ez1Ewk4rAnjF2G?cluster=devnet) · [`5eLxWPUZCfktaUhxDCkGhmPetRfRWYNUpT642WpXy2QfKtiM7hECyxwm2cs2GFwxVsfP9iwqweaBMx3LsQ3rVzaZ`](https://solscan.io/tx/5eLxWPUZCfktaUhxDCkGhmPetRfRWYNUpT642WpXy2QfKtiM7hECyxwm2cs2GFwxVsfP9iwqweaBMx3LsQ3rVzaZ?cluster=devnet) · [`49DLJtbNMDnysYEpCGMdcSUjZGbxbdDBwtGct6yWsFrU8ZBxYRLu5xJBHYbh21feSsHqfpbScrcSNE58EDMtWdrY`](https://solscan.io/tx/49DLJtbNMDnysYEpCGMdcSUjZGbxbdDBwtGct6yWsFrU8ZBxYRLu5xJBHYbh21feSsHqfpbScrcSNE58EDMtWdrY?cluster=devnet) |
+
+### Negative tests — the program refuses what it should refuse
+
+| Attempt | Result | Transaction |
+|---|---|---|
+| Resolve before end | `TooEarly` (Custom 21), twice | [`hKDdzA66fCaaaB9fEpgdZpmTyNjaDdDrefCfCRFsMLJhFcqTGWVHtH2eKmjiXnbxTumfPNn1NwNp5QQVT5DTTaT`](https://solscan.io/tx/hKDdzA66fCaaaB9fEpgdZpmTyNjaDdDrefCfCRFsMLJhFcqTGWVHtH2eKmjiXnbxTumfPNn1NwNp5QQVT5DTTaT?cluster=devnet) · [`3KArr4oVeDXit37DkAyiaYp2fnFQEDvaEdLyG1JHR4VN7Q281JozbPeQiLLnsoic2V8X3GsNTA8urvVgHFzeujoe`](https://solscan.io/tx/3KArr4oVeDXit37DkAyiaYp2fnFQEDvaEdLyG1JHR4VN7Q281JozbPeQiLLnsoic2V8X3GsNTA8urvVgHFzeujoe?cluster=devnet) |
+| Record a print before end | `PriceBeforeEnd` (Custom 22) | [`2uqj9skdgMNJ6ccoSsWNg2LXX6CjkyBM8NuJ7dkyV7xZc75r1sXzdLUDjwmzpCR6Zo1squFysm7AeHnAqdCrnot5`](https://solscan.io/tx/2uqj9skdgMNJ6ccoSsWNg2LXX6CjkyBM8NuJ7dkyV7xZc75r1sXzdLUDjwmzpCR6Zo1squFysm7AeHnAqdCrnot5?cluster=devnet) |
+| Overwrite the stored print with a later one | `PrintNotEarlier` (Custom 24), stored print unchanged | [`4EAcknh4mSWFUuopTZqgMVhtwkyXLASjALqhxaZJzy667Gqu4jg4trBm5YfxW1nM3bdVQFMSGBK1h76wUYuVJmS5`](https://solscan.io/tx/4EAcknh4mSWFUuopTZqgMVhtwkyXLASjALqhxaZJzy667Gqu4jg4trBm5YfxW1nM3bdVQFMSGBK1h76wUYuVJmS5?cluster=devnet) |
+| Direct pm-AMM resolve by a non-PDA wallet | `Unauthorized` (Custom 6008), before and after end | [`28KvpMqVZqApUbAqGbtxRa135vwuZNeb8JiChbgfSDZvHeu8a3Hf7CtJxLBvEsrXxkRpyhGruHm8zFBWfNxo8iMW`](https://solscan.io/tx/28KvpMqVZqApUbAqGbtxRa135vwuZNeb8JiChbgfSDZvHeu8a3Hf7CtJxLBvEsrXxkRpyhGruHm8zFBWfNxo8iMW?cluster=devnet) · [`37zkQgjkdBMVXDqQc7Lxd7JWrNJZTpWTEu88G3tVK7ChuwtYc98MrknjmYoj4RvreSbDwjSwJzieTWs33ACw1KTS`](https://solscan.io/tx/37zkQgjkdBMVXDqQc7Lxd7JWrNJZTpWTEu88G3tVK7ChuwtYc98MrknjmYoj4RvreSbDwjSwJzieTWs33ACw1KTS?cluster=devnet) |
+
+---
+
+## Honest limits — read before trusting the ticket
+
+- **Devnet only.** mUSDC and SOL on devnet have no value. Nothing here is a real-money product, and no mainnet transaction has been sent.
+- **The unique-print hole is still open.** Today a cranker could wait and record a later post-end Pyth print instead of the first one. The current rule only rejects a *later* print once an earlier one is stored. The fix — accept only the print whose previous publish time is before the end (`prev_publish_time < end ≤ publish_time`, new error `PrintNotCrossing`, plus an archiver keeper) — is specified and **in progress, not done**. See the acceptance checklist below.
+- **Liquidity is seeded by us.** pm-AMM LPs earn no fee and lose to arbitrage (LVR). Our creator PDA earns the 1% creator share, which offsets part of the seed's loss. Seed sizes are disclosed in the build plan; the fee sweep is not yet built or tested.
+- **There is no perp leg.** The ticket is the alternative to a perp: a 1× perp long also protects a planned buy, but it needs margin and can be liquidated on a dip. No perp is executed anywhere in this product.
+- **All wallets in the demo run are team test wallets.** The buyer, the liquidity provider, the deployer and the settler are our own devnet burners. There are no outside users yet, and none are claimed.
+- **Demo cycles are short and labelled DEMO.** Real tickets run Monday → Friday 20:00 UTC. The demo ladder ran for minutes with near-spot strikes so the full lifecycle could be shown end to end.
+- **The upgrade authority is still a single burner key** (`BRP1rUzFFc36Y3zDYZqX8niqModUtcTrgpZDmATSxynK`). It must move to a named multisig or be set final, and that move is not done yet. Until then, the program is upgradeable by one key — disclosed, not hidden.
+- **The step payout is approximate.** The ticket pays fixed steps ($3 / $6 / $9 / $12), not the exact size of the jump.
+- **Not tested yet:** fee sweep of creator fees; leftover lamports stranded in auth PDAs; concurrent tickets; missed-window behaviour if nobody records a print (resolve reverts with `NoPrint`, error 23 — no fallback exists today). See `docs/TICKET-EVIDENCE.md` §7.
+
+---
+
+## Status — acceptance checklist
+
+From `docs/BUILD-PLAN-PAYDAY-TICKET.md` §9. Checked means proven live on devnet with a transaction link; anything else is written as not done.
+
+- [x] Full lifecycle on devnet: create ladder → 2 buy txs → settle by a third wallet → collect. All signatures re-fetched, `err: null` except the intended negatives.
+- [ ] **Unique-print rule live, with a refused-later-print test and a fallback test — IN PROGRESS.**
+- [ ] `max_cost` slippage guard with a proven revert — NOT DONE.
+- [ ] Creator-fee sweep proven — NOT DONE.
+- [ ] A real-strike Friday ladder open (+3/+6/+9/+12%, Friday 20:00 UTC), with at least 3 labelled team test wallets — NOT DONE.
+- [ ] Public site live, every button real, with a `/verify` page recomputing from RPC — NOT DONE.
+- [ ] Upgrade authority moved to a multisig or set final, disclosed — NOT DONE.
+- [x] No other team's name anywhere in this repo. No secrets in this repo.
+- [x] Every limit in the section above is stated here.
+
+---
+
+## Repo map
+
+```
+jumpback/
+├── README.md                 # this file — the product, the proof, the limits
+├── program/                  # the resolver program (Rust, SBPF v3, devnet only)
+│   ├── Cargo.toml
+│   ├── Cargo.lock
+│   └── src/lib.rs            # create_ladder / create_round / record_print / resolve
+├── frontend/                 # the web app — NOT BUILT YET (placeholder README only)
+├── api/                      # keeper services — NOT BUILT YET (placeholder README only)
+└── docs/
+    ├── BUILD-PLAN-PAYDAY-TICKET.md   # the full product spec and build order
+    ├── TICKET-EVIDENCE.md            # every devnet transaction, re-fetched
+    ├── AUDIT-WEEKBACK-PAYDAY.md      # strict audit of the earlier designs
+    └── FACTS.md                      # hackathon facts (competitor analysis removed)
+```
+
+## Build and test
+
+The program deploys on devnet only, SBPF v3 (SIMD-0500 rejects v0/v1/v2). What actually worked for the deployed build:
+
+- Agave CLI 4.3.2 + `cargo-build-sbf` 4.4.0, `--skip-tools-install`
+- Build: `cargo build-sbf --arch v3` (from `program/`)
+- Host unit tests: `cargo test` (checks the serialized `Round`/`Ladder` sizes and strike math)
+- Deploy/upgrade: `solana program deploy --program-id 9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa --upgrade-authority <deployer-keypair> program/target/deploy/resolver.so --url devnet`
+- pm-AMM swaps cost about 0.45–0.64M compute units, so at most 2 swaps fit in one transaction (cap 1.4M). Markets need at least 300 s duration.
+
+## Docs
+
+- [`docs/BUILD-PLAN-PAYDAY-TICKET.md`](docs/BUILD-PLAN-PAYDAY-TICKET.md) — product spec, pricing model, demo script, acceptance checklist
+- [`docs/TICKET-EVIDENCE.md`](docs/TICKET-EVIDENCE.md) — the 38-transaction devnet run, re-fetched with `getTransaction`
+- [`docs/AUDIT-WEEKBACK-PAYDAY.md`](docs/AUDIT-WEEKBACK-PAYDAY.md) — strict audit: what the earlier designs got wrong, and what this build fixes
+- [`docs/FACTS.md`](docs/FACTS.md) — hackathon facts and constraints (private competitor analysis removed before publication)

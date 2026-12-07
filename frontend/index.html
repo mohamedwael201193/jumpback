@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Jumpback — buy the jump before payday. A weekly SOL ladder ticket on the official pm-AMM, settled by a keyless program reading Pyth. Devnet only." />
+    <title>Jumpback — Buy the jump before payday</title>
+    <style>
+      /* Minimal static first-paint shell. No designed sections: the visual
+         direction is under design review (2026-12-07 design gate). This shell
+         only prevents a blank first paint; React replaces it after mount. */
+      html, body { margin: 0; padding: 0; background: #f7f2e9; color: #0e1219; }
+      body { font-family: Georgia, 'Times New Roman', serif; }
+      #first-paint {
+        min-height: 100vh; display: flex; flex-direction: column;
+        align-items: flex-start; justify-content: center;
+        max-width: 720px; margin: 0 auto; padding: 24px;
+        box-sizing: border-box;
+      }
+      #first-paint h1 { font-size: 40px; line-height: 1.05; margin: 0 0 16px 0; font-weight: 700; }
+      #first-paint p { font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.5; margin: 0 0 16px 0; color: #4d4a44; }
+      #first-paint .tag { font-family: Arial, Helvetica, sans-serif; font-size: 13px; color: #9a3412; }
+    </style>
+  </head>
+  <body>
+    <!-- Static first-paint shell: removed after React mounts (double rAF, no fade). -->
+    <div id="first-paint">
+      <h1>Buy the jump before payday.</h1>
+      <p>Your pay lands Friday but SOL can jump before then: a $2.40 ticket pays you $3 for every 3% it jumps, up to $12 — no form, no claim, the price itself is the proof — and $2.40 is the most you can lose.</p>
+      <p class="tag">Devnet only · Loading the live ladder…</p>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

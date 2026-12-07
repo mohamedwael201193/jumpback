@@ -1,0 +1,105 @@
+# TICKET-EVIDENCE: Payday Ticket ladder on pm-AMM (devnet only)
+
+Scope: devnet feasibility test only. No mainnet transaction was sent. Demo strikes are labelled DEMO and are NOT real round strikes.
+
+## 1. Program
+- Program id: `9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa` (upgraded in place from the r4 resolver; upgrade authority = r4 deployer burner `BRP1rUzFFc36Y3zDYZqX8niqModUtcTrgpZDmATSxynK`).
+- Source: `r6/resolver/src/lib.rs`. Build: SBPF v3 via cargo-build-sbf 4.4.0 (--arch v3, --skip-tools-install), Agave 4.3.2.
+- Local .so sha256: `8283d69d3d9c824e67a603fbc846b4a5a19ea1bfd008ef0630b47e206948419c` (96416 bytes).
+- On-chain (`solana program dump` after upgrade, first 96416 bytes): sha256 `8283d69d3d9c824e67a603fbc846b4a5a19ea1bfd008ef0630b47e206948419c`. MATCH. ProgramData data length 96416 (was 83936 before the upgrade).
+- Upgrade signature (CLI "Signature"): `2pM5jHUrzzogcB9pSfHBjJEKVdMNHFj8DXq6fJFaNXFg8E1tmpYgLayWqYEfAUMAF43k7VHUYcXJBcnuunVTncji`. The CLI also writes many buffer txs; those are included in section 5 only if fetched (see notes). The CLI printed a recovery phrase for an intermediate ephemeral keypair in its output; it was removed from logs/deploy_upgrade.log and is not recorded anywhere in this folder.
+- Host unit tests (cargo test): serialized Round (174 B) and Ladder (70 B) sizes match constants; strike math checked.
+
+## 2. Demo ladder
+- Ladder PDA: `EhbFo44R7sNneFNsZRXPL2eot38WpWsV9pnJ4m4V1QYJ`. Base S0 (Pyth SOL/USD raw, expo -8): 6127072737 (publish_time 1796614389). End (shared): 1796614815.
+- Rungs (strike = S0 * (10000 + bps) / 10000, floor, computed on-chain):
+
+| Rung | Offset bps | Round id | Strike (on-chain) | Print price used | Outcome | Buyer mUSDC delta (raw, claim) |
+|---|---|---|---|---|---|---|
+| 1 | -20 (DEMO) | 17966143951 | 6114818591 | 6127398997 | YES (landed) | 1707340 |
+| 2 | -10 (DEMO) | 17966143952 | 6120945664 | 6127398997 | YES (landed) | 1707574 |
+| 3 | 10 (DEMO) | 17966143953 | 6133199809 | 6127398997 | NO | 0 |
+| 4 | 300 (DEMO) | 17966143954 | 6310884919 | 6127398997 | NO | 0 |
+
+- Offsets -20, -10, +10, +300 bps are DEMO strikes straddling spot, chosen so the run can show both landed and non-landed rungs within minutes. They do not represent a real +3% ticket.
+
+## 3. Balances
+- Before: {"main":9.56258284,"mainUSDC":"536785622","deployerSOL":0.849486025,"lpSOL":0.07843485,"lpUSDC":"10000000","buyerSOL":0.029235525,"buyerUSDC":"14323001","crankSOL":0.02998,"crankUSDC":"0"}
+- Main wallet outflow: 0.6 SOL to the deployer burner (ledger logs/ledger.json). Total outflow cap 0.8 SOL.
+- Mainnet: never touched.
+
+## 4. Negative and key tests
+- resolve before end: 21 (TooEarly = 21). PASS.
+- record_print before end: Custom 22 (PriceBeforeEnd). PASS.
+- Direct pm-AMM resolve_market by non-PDA wallet (before end): Custom 6008 (Unauthorized). PASS. Repeated after end: see table.
+- record_print with a later Pyth print after the first stored print: see NEG PrintNotEarlier row (expect Custom 24; stored print must not change). Result: {"err":{"InstructionError":[1,{"Custom":24}]},"storedBefore":1796614826,"storedAfter":1796614826}.
+
+## 5. Every transaction (re-fetched with getTransaction at generation time)
+| Step | Signature | Slot | CU | Err |
+|---|---|---|---|---|
+| top up LP burner from deployer burner (creator/payer for 4 rungs) | `3bTnYLVbzjkCDYHATumq5TdYuNPLZUpgJPtzxzdhC6Aa254U3MAgYnrJhQag4mVsyCL69Zgkjre6WQHhFC3jKndU` | 530328596 | 150 | null |
+| top up buyer burner from deployer burner | `54Hxet45U7vULCGYTKnJAymRvVUt8VcjFWcgf5cQj4qSv7Hr4d3PueUtZxwg67ENNzBHkkEARpRrAH69ay1uErwf` | 530328602 | 150 | null |
+| top up third-wallet burner from deployer burner | `ymJgVnhezdfZHqEbKb6Pc8mUTXgf7re44jy1LrQcjNKcMJVksjqDPbnjoKHgnS3Q3P9JkqzPBYG1K1uTPgr5iCq` | 530328607 | 150 | null |
+| create_ladder: records Pyth SOL/USD base S0 and shared end_ts in Ladder PDA (LP burner pays) | `4kucNxP2XrrqTH5G6QgqRJGKQN3q4JxRLj4dTvGQ5eYquXA2iQoZiyZWHnSTXtPXhw1e7CNP9TjmSdJjSq2fyD5x` | 530328612 | 14136 | null |
+| create_round rung 1 (demo offset -20 bps, strike = S0*(10000+bps)/10000 on-chain, pm-AMM market by CPI) | `5KjVAyWApDhbykwc1Q9oWhWdUi2Azz7qTs1NrapGb2mcJxHkDwBGLXDv5CpYi7EbMzmuxqwXjdPv7525SUAKw8CV` | 530328618 | 164067 | null |
+| create_round rung 2 (demo offset -10 bps, strike = S0*(10000+bps)/10000 on-chain, pm-AMM market by CPI) | `3tFBgKJvSWpNDAZDJ8eKmUS98RYV7NuSTNNoWoHmSFnuhV3swFRsoetyVAxv2BwzUCoN7vbv5428zWN7MrDCecgJ` | 530328643 | 149067 | null |
+| create_round rung 3 (demo offset 10 bps, strike = S0*(10000+bps)/10000 on-chain, pm-AMM market by CPI) | `2nCuFs9LG8E7YVaDEqfDfJnSyyqNwve5BhXJ1uxkGbowpbxxyZGZKwi4UMYPQCLtnvuBXtYNJSVyPaTeoVcKWGiX` | 530328648 | 153542 | null |
+| create_round rung 4 (demo offset 300 bps, strike = S0*(10000+bps)/10000 on-chain, pm-AMM market by CPI) | `24E47joRssK5FjJfJDniAwg9aTUUWhkCx84VVPK1kuH8UCLEkx9U1qhRyKPVpSYW3Ybro1cMYtMt1xbDADrQaBbp` | 530328654 | 152053 | null |
+| deposit_liquidity 2 mUSDC into rung 1 (LP burner) | `2WLMKrTYLqw8WL3cnp9n41adCuKPgGSY2Bb2eJ1WH7TJhan1hjJ38RNSuH9UyyeGhPhNqNGRev9f5SYFLnvfkh7R` | 530328662 | 426368 | null |
+| deposit_liquidity 2 mUSDC into rung 2 (LP burner) | `3YYbXW1rAp54BiW3CsuxLZvj3toZi6CPsFwttxvKG3P8bDEmTo35Taat824DS23k3GwXaMr23tmRrmo6H8pwH6BL` | 530328668 | 427870 | null |
+| deposit_liquidity 2 mUSDC into rung 3 (LP burner) | `5Z9aiyG65PunY4LK6jQEaRQrF4SnUZiNWhPhovT71g6aqnZhGF2Jr8DpXF1w2PLHDi3dtgjQQXYA6D3zu5BQveys` | 530328678 | 426548 | null |
+| deposit_liquidity 2 mUSDC into rung 4 (LP burner) | `4CQCmAdmDUuwg8JWWd5bNPZBYiLwbk23wEAN4nueJ5zHsasHzi1jdck74ZK5pSt9a98KEfjtkW8DbFBePhBSWbJ8` | 530328688 | 427901 | null |
+| NEG resolve before end (expect TooEarly Custom 21) | `hKDdzA66fCaaaB9fEpgdZpmTyNjaDdDrefCfCRFsMLJhFcqTGWVHtH2eKmjiXnbxTumfPNn1NwNp5QQVT5DTTaT` | 530328789 | 15732 | `{"InstructionError":[1,{"Custom":21}]}` |
+| NEG resolve before end (expect TooEarly Custom 21) | `3KArr4oVeDXit37DkAyiaYp2fnFQEDvaEdLyG1JHR4VN7Q281JozbPeQiLLnsoic2V8X3GsNTA8urvVgHFzeujoe` | 530328828 | 15732 | `{"InstructionError":[1,{"Custom":21}]}` |
+| NEG record_print before end (expect PriceBeforeEnd Custom 22) | `2uqj9skdgMNJ6ccoSsWNg2LXX6CjkyBM8NuJ7dkyV7xZc75r1sXzdLUDjwmzpCR6Zo1squFysm7AeHnAqdCrnot5` | 530328841 | 5989 | `{"InstructionError":[1,{"Custom":22}]}` |
+| NEG direct pm-AMM resolve_market by non-PDA wallet (expect Unauthorized Custom 6008) | `28KvpMqVZqApUbAqGbtxRa135vwuZNeb8JiChbgfSDZvHeu8a3Hf7CtJxLBvEsrXxkRpyhGruHm8zFBWfNxo8iMW` | 530328854 | 3746 | `{"InstructionError":[1,{"Custom":6008}]}` |
+| buyer ATA prep (YES ATAs for 4 rungs, creator/DAO USDC ATAs; idempotent) | `4JmYYaSC7HQdB4AkaepaV8jkfupMZdFunhzcfc1HKdyvPBj8HxurSQv7uSe9FTXDXjecMEB91Xno7TW1tjkJyqMM` | 530328868 | 137827 | null |
+| buyer ATA prep for rung 1 (YES, NO, creator USDC ATA, DAO USDC ATA; idempotent) | `39AspAFjhJfr2XwWSCJ548hAXnKbW2LVrE46yKaDn2iq9DcjNrbqRqK2RwyyG2pBxdh9dYKP8Auosxz1Lv4WDFbE` | 530328942 | 35779 | null |
+| buyer ATA prep for rung 2 (YES, NO, creator USDC ATA; idempotent) | `4Mrabu2r63SrDrhiQo2htnku6StkCEtM9WMpx93syYDs7LMRhjhrJqYNVJb2HEq6zjJNcuSezbqSrJPJnAzk2JG9` | 530328947 | 37342 | null |
+| buyer ATA prep for rung 3 (YES, NO, creator USDC ATA; idempotent) | `457W8PVj2Y5gEYrzJZW2Pv5HxYYbBTUqhmEZ9ru6gqtDj6MFteZXz4HKqspYVFsbcqaFj8FrtWHPc6tiCCYeokXE` | 530328951 | 23842 | null |
+| buyer ATA prep for rung 4 (YES, NO, creator USDC ATA; idempotent) | `2NpAezsP91U938Dqr3fgSfkFxRhxm4kYQdWyyXYj3c6W3kRmc1SYy8wBAkZi6c7fLjBQ21vhi2xqCrjEPCKjPJtD` | 530328955 | 31342 | null |
+| buyer swaps: 2 x usdcToYes (1 mUSDC each) on rungs 1 and 2 in ONE tx | `2yPDLmexbPQsTqXwdCZjjKv8Sb3CxNkstffN5mqaJPdo28aKqsyrwfWWmDr7moVnvsinJaiWYkWrBnHKVqMAG2x3` | 530328960 | 911693 | null |
+| buyer swaps: 2 x usdcToYes (1 mUSDC each) on rungs 3 and 4 in ONE tx | `3FveYQ1aSXv9nktKVutFWquPMJesWodbScA8qLqRDW7j3Q3LtMYykvpqxb16BnBfaEMZXt1hV5SbXd7srooh56Qw` | 530328967 | 912644 | null |
+| record_print x4 by third wallet: stores Pyth print (publish_time >= end, first print) into each Round PDA | `3PWUaTj4PVYCxkJG6qH94GaQXrmW3LamgkwFTQpPehTygHXQSbozdHDadc8CwNC4gcZGtZsW7RTyoPfCwFjv9AGM` | 530330423 | 29658 | null |
+| NEG record_print with a later Pyth print on rung 4 (expect PrintNotEarlier Custom 24, stored print must not change) | `4EAcknh4mSWFUuopTZqgMVhtwkyXLASjALqhxaZJzy667Gqu4jg4trBm5YfxW1nM3bdVQFMSGBK1h76wUYuVJmS5` | 530330523 | 4493 | `{"InstructionError":[1,{"Custom":24}]}` |
+| NEG direct pm-AMM resolve_market by non-PDA third wallet, after end (expect Unauthorized Custom 6008) | `37zkQgjkdBMVXDqQc7Lxd7JWrNJZTpWTEu88G3tVK7ChuwtYc98MrknjmYoj4RvreSbDwjSwJzieTWs33ACw1KTS` | 530330539 | 3746 | `{"InstructionError":[1,{"Custom":6008}]}` |
+| resolve rung 1 (permissionless; reads stored print; CPI pm-AMM resolve_market with auth PDA) | `258v5Tg5kcmnvMzQtWKYwcUG1n4Bzx8J8QyNJMCXUzR1dtJYDeHZfkytXc4r4QU9Dt6vBbyUx1AK651NqWujJfxs` | 530330543 | 29364 | null |
+| resolve rung 2 (permissionless; reads stored print; CPI pm-AMM resolve_market with auth PDA) | `4raKhUDTyGHHuQysvKxdRb1ueXxfaGDQrUnKZYHjmvaN7JuB8D1ML9uA3qkhYCqtW4Tm4Jv7DjePL7S2M6XsacDc` | 530330548 | 20363 | null |
+| resolve rung 3 (permissionless; reads stored print; CPI pm-AMM resolve_market with auth PDA) | `4Lsb8xQNTWJP7T42X1GEhkbMdJXLjUFBYVpztLUUXnFUQaLC4Fe136KBCVjLsaVp9UU1pcH1SeFZf6Me2hzLhVaF` | 530330553 | 21861 | null |
+| resolve rung 4 (permissionless; reads stored print; CPI pm-AMM resolve_market with auth PDA) | `3L4cfGS6FTJa6pFbpmWBorfXmqQdTXFcbhvjCRwzerzdU9Y55ChL3WD1tAbRiyrmrLigafdP9cXuUhrirXJynuM1` | 530330559 | 20360 | null |
+| buyer claim_winnings rung 1 (outcome YES landed) | `59BMnTp6y2PgtsFHR2Xdsa83sJqyuV2s74cF6MAYndi8z4udPo6pHx6aaKUNXtRYGupsrnbzvvPwS4ke5fUdXPCZ` | 530330576 | 19964 | null |
+| buyer claim_winnings rung 2 (outcome YES landed) | `4TUYbWryRAurXUyPhuEfcHzPNtfLdqhuj86UQM1UTAPDvQVPP3cUjAz5cKRfvbLSV391qEj8R4Ez1Ewk4rAnjF2G` | 530330598 | 19964 | null |
+| buyer claim_winnings rung 3 (outcome NO, did not land) | `5eLxWPUZCfktaUhxDCkGhmPetRfRWYNUpT642WpXy2QfKtiM7hECyxwm2cs2GFwxVsfP9iwqweaBMx3LsQ3rVzaZ` | 530330612 | 18252 | null |
+| buyer claim_winnings rung 4 (outcome NO, did not land) | `49DLJtbNMDnysYEpCGMdcSUjZGbxbdDBwtGct6yWsFrU8ZBxYRLu5xJBHYbh21feSsHqfpbScrcSNE58EDMtWdrY` | 530330628 | 18221 | null |
+| sweep leftover SOL from lp burner back to main wallet (own wallet, 0.062952 SOL) | `2FPPUMgucZ8kHLi1Sh2MsdiT8xvXBajZyb6w8mihLpR2Yp6u7SgZ5qFL2MLJxBTGJHswbEdzqFNKa3o9UNyW3gWX` | 530330701 | 150 | null |
+| sweep leftover SOL from buyerA burner back to main wallet (own wallet, 0.045158 SOL) | `2GVEJEt2N5i7DhDtm51WxKwFXJS6bSTLCqxKaoYSRhnFAXGm6eNh34T2ARpi9Hrm2rXjzbBoAh9gxcymujDhVHDt` | 530330708 | 150 | null |
+| sweep leftover SOL from cranker burner back to main wallet (own wallet, 0.048905 SOL) | `2b7bH8rS72pAMZFoFRVYnK8H2vofbeBxcf3K6o3GYt1pU8dfNXTUqCM6czegyHVjbNag8cce1DiP5GdyuwUAJiy1` | 530330713 | 150 | null |
+| sweep leftover SOL from deployer burner back to main wallet (own wallet, 0.688466 SOL) | `2hu8rT4MarP1oA9JBjLioDiMdqaUrKdLaJmcnT8UR9pRT44Qt299cEDsFJhpvPK29t1ZLW9wnqKnJoiXjgVfdUcK` | 530330718 | 150 | null |
+
+Notes: failed attempts that were rejected before send (for example a 1264-byte transaction over the 1232-byte limit, or a swap simulation error) are not on-chain and are not listed; they are in logs/run.log. The resolve-before-end negative test appears twice because an earlier run executed it on-chain before a rerun.
+
+## 6. What worked
+- Ladder S0 captured once in a Ladder PDA; all four rungs created with offsets, strikes computed on-chain.
+- Buyer bought YES on two rungs in one tx (CU ~912k), then two more in a second tx.
+- Negative tests above.
+
+## 7. Not tested / limits (read before trusting the rule)
+- The "earliest print" rule as specified only rejects a later print once an earlier one is stored. It does not stop a cranker from waiting for a favourable post-end Pyth update and recording that one first. A stronger check would require prev_publish_time < end_ts (the first update after end), at the cost of a short recording window. NOT implemented; NOT TESTED.
+- Missed-window behaviour: if no caller records a print, resolve reverts with NoPrint (23). No fallback.
+- Fee sweep of creator fees accrued to the auth PDA ATA: NOT TESTED.
+- Leftover lamports in each auth PDA (stranded, PDA-owned; not recoverable without a sweep instruction): NOT TESTED.
+- Concurrent tickets, multi-rung resolution by different crankers, immutable program: NOT TESTED.
+- Claim by a loser holding YES on a NO rung: see table; any on-chain error is recorded as-is.
+
+## 8. Balances after the run and money flow
+- Main wallet: SOL 10.16258784 before, 10.40806399 after. mUSDC 536.785622 before and after (no mUSDC left the main wallet).
+- Main SOL outflow to burners: 0.6 SOL (deployer burner, one transfer). Everything else came from the deployer burner. The sweep returned 0.846 SOL from the burners (lp, buyerA, cranker, deployer) to main, so the net SOL change is +0.246. The increase is burner SOL that predated this run.
+- Ledger of main-wallet outflow: 0.6 SOL, within the 0.8 SOL cap.
+- Program cost: ProgramData grew from 83936 to 96416 bytes (rent for the extra bytes stays in the program account). The write buffer was refunded to the deployer on upgrade.
+- Ticket economics (buyer, mUSDC raw): before buys 14323001, after buys 10323001 (4 mUSDC in, 2 mUSDC at 1 mUSDC per rung), after claims 13737915. Two landed YES rungs paid 1707340 and 1707574 raw (about 1.71 mUSDC each for 1 mUSDC in). Two NO rungs paid 0. Net for the buyer: -0.585086 mUSDC.
+- Sweep txs are listed in section 5.
+
+## 9. Verdict
+- Works on devnet: upgrade in place (sha256 match), ladder with shared S0, 4 on-chain strikes, 2 buy txs with 2 swaps each, record_print x4 in one tx, resolve x4 by a third wallet, claims on landed and non-landed rungs, and negative tests (TooEarly 21, PriceBeforeEnd 22, PrintNotEarlier 24, Unauthorized 6008 before and after end).
+- Caveat: the "earliest print" rule does not stop a cranker from choosing among post-end Pyth updates. A prev_publish_time < end_ts check would fix that. Not implemented here.
+- Demo strikes only. Not a real +3% ticket. Not a real risk test.

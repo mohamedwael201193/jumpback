@@ -1,0 +1,42 @@
+/* LiveChart styles — Jumpback tokens only (tokens.css is the single source).
+   Tabular numerals everywhere on the chart (rules.md §5, tokens.css). */
+.jb-chart { font-variant-numeric: tabular-nums; }
+.jb-chart__head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; }
+.jb-chart__price { font-family: var(--jb-mono); font-size: 28px; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.jb-chart__meta { font-family: var(--jb-mono); font-size: 12px; line-height: 1.45; color: var(--jb-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.jb-chart__svg { width: 100%; height: auto; display: block; }
+.jb-chart__svg text { font-family: var(--jb-mono); font-variant-numeric: tabular-nums; }
+.jb-chart__toggle { display: inline-flex; gap: 4px; border: 1px solid var(--jb-line); border-radius: var(--jb-r-pill); padding: 3px; background: var(--jb-surface); }
+.jb-chart__toggle button {
+  border: 0; background: transparent; cursor: pointer; min-height: 32px; padding: 0 12px;
+  border-radius: var(--jb-r-pill); font: 600 13px/1 var(--jb-body); color: var(--jb-ink);
+}
+.jb-chart__toggle button[aria-pressed='true'] { background: var(--jb-accent-fill); color: #fff; }
+.jb-chart__rung-hit { cursor: pointer; outline: none; }
+.jb-chart__rung-hit:focus-visible .jb-chart__rung-line { stroke-width: 3; }
+.jb-chart__rung-line { transition: stroke-width 150ms var(--jb-ease); }
+.jb-chart__legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--jb-muted); margin-top: 12px; }
+.jb-chart__legend .sw { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--jb-ink); vertical-align: middle; margin-right: 6px; }
+.jb-chart__legend .sw--accent { border-top-color: var(--jb-accent); }
+.jb-chart__legend .sw--dashed { border-top-style: dashed; }
+.jb-chart__err { border: 1px solid var(--jb-bad); background: var(--jb-bad-bg); color: var(--jb-bad); border-radius: var(--jb-r-ctl); padding: 10px 14px; font-size: 14px; margin-top: 12px; }
+.jb-chart__err button { margin-left: 12px; }
+
+/* Payout table, linked to the chart both ways. */
+.jb-payout { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.jb-payout caption { text-align: left; font-weight: 600; padding: 0 0 8px; }
+.jb-payout th, .jb-payout td { text-align: right; padding: 10px 12px; border-top: 1px solid var(--jb-line); font-size: 14px; }
+.jb-payout th:first-child, .jb-payout td:first-child { text-align: left; }
+.jb-payout thead th { font-size: 12px; color: var(--jb-muted); font-weight: 600; }
+.jb-payout tbody tr { cursor: pointer; }
+.jb-payout tbody tr:hover { background: var(--jb-sunken); }
+.jb-payout tbody tr.is-active { background: var(--jb-accent-soft); }
+.jb-payout tbody tr:focus-visible { outline: 3px solid var(--jb-accent); outline-offset: -3px; }
+.jb-payout tfoot td { font-weight: 700; border-top: 2px solid var(--jb-ink); }
+.jb-payout tfoot td:first-child { text-align: left; }
+.jb-payout td .jb-mono, .jb-payout th .jb-mono { font-size: 13px; }
+.jb-payout__note { font-size: 13px; color: var(--jb-muted); margin-top: 10px; line-height: 1.5; }
+@media (max-width: 640px) {
+  .jb-payout th:nth-child(5), .jb-payout td:nth-child(5) { display: none; } /* model probability folds away on phones; fair value stays */
+  .jb-chart__price { font-size: 24px; }
+}

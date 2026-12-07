@@ -1,0 +1,1 @@
+{"note":"Disclosed Jumpback team test wallets (devnet). Populated by npm run seed, which derives pubkeys LIVE from the evidence transactions' signers. A wallet NOT in this list classifies as independent-tester.","wallets":[]}
