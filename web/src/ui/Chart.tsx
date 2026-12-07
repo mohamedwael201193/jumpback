@@ -25,6 +25,20 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
     if (!box.current) return;
     const chart = createChart(box.current, {
       autoSize: true,
+      // Pin the chart's own locale: the library otherwise takes the browser's,
+      // and a locale it cannot format throws inside the tick formatter, which
+      // kills the plot before a single strike is drawn.
+      localization: {
+        locale: 'en-US',
+        priceFormatter: (p: number) => p.toFixed(2),
+        timeFormatter: (t: number) => {
+          const d = new Date(t * 1000);
+          const hh = String(d.getUTCHours()).padStart(2, '0');
+          const mm = String(d.getUTCMinutes()).padStart(2, '0');
+          const ss = String(d.getUTCSeconds()).padStart(2, '0');
+          return `${hh}:${mm}:${ss}`;
+        },
+      },
       layout: {
         attributionLogo: false,
         background: { type: ColorType.Solid, color: 'transparent' },

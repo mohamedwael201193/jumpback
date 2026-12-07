@@ -132,7 +132,7 @@ export default function Landing() {
           </h1>
           <p style={{ fontSize: 'clamp(17px, 2vw, 21px)', lineHeight: 1.45, color: 'var(--ink-2)', maxWidth: 700 }}>
             A weekly ticket on SOL: four strikes on the Friday ladder, bought with the pay you are waiting for.
-            It costs {usd(ticketCost)} and pays up to {usd(FRIDAY.rungs.length)} if every rung lands.
+            It costs {usd(ticketCost)} for four rungs and pays $1.00 for every YES that lands, so a single rung that finishes above its strike pays on its own.
           </p>
           <div style={{ display: 'flex', gap: 10, marginTop: 26, flexWrap: 'wrap' }}>
             <Link className="jb-btn jb-btn--primary" to="/app">

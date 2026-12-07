@@ -111,7 +111,9 @@ export function go(path: string) {
 export const shortHash = (h: string) => h.slice(0, 10) + '…' + h.slice(-4);
 export const txUrl = (sig: string) => `${SNAP.explorerTx}${sig}?cluster=devnet`;
 export const fmtUsd = (n: number, d = 2) =>
-  n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: d, maximumFractionDigits: d });
+  // Never let a locale-dependent call throw: a currency format that fails is a
+  // blank panel, and a blank panel reads as a broken product.
+  (() => { try { return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: d, maximumFractionDigits: d }); } catch { return `$${n.toFixed(d)}`; } })();
 export const fmtTime = (unix: number) =>
   new Date(unix * 1000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 
