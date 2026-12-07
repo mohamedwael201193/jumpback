@@ -32,7 +32,8 @@ function ReceiptBody({ t }: { t: TicketRow }) {
 
   const paidPerRung = r.usdRaw / 4;
   const yesTotal = r.yesRaw.reduce((a, b) => a + b, 0);
-  const cents = (yes: number, dollars: number) => (yes > 0 ? (dollars / (yes / 1e6)) * 100 : 0);
+  // yes is raw 6-decimal units, dollars is raw too, so both sides are scaled the same way
+  const cents = (yes: number, dollars: number) => (yes > 0 ? (dollars / yes) * 100 : 0);
 
   return (
     <div style={{ marginTop: 10 }}>
