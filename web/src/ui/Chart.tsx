@@ -63,6 +63,8 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
   const lineRef = useRef<ISeriesApi<'Line'> | null>(null);
   const domainRef = useRef<{ minValue: number; maxValue: number }>({ minValue: 0, maxValue: 1 });
   const priceLineRef = useRef<ReturnType<ISeriesApi<'Line'>['createPriceLine']> | null>(null);
+  // the printed time span, so the tick formatter can keep labels off the edges
+  const spanRef = useRef<{ first: number; last: number }>({ first: 0, last: 0 });
 
   useEffect(() => {
     if (!box.current) return;
@@ -102,7 +104,28 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
       // two or three prints still spans the whole plot instead of being centred
       // at half the width. rightOffset is 0 for the same reason: there is no
       // empty space to reserve when the last bar is the right edge.
-      timeScale: { borderColor: 'rgba(21,19,13,0.12)', timeVisible: true, secondsVisible: true, rightOffset: 0, fixLeftEdge: true, fixRightEdge: true },
+      timeScale: {
+        borderColor: 'rgba(21,19,13,0.12)',
+        timeVisible: true,
+        secondsVisible: true,
+        rightOffset: 0,
+        fixLeftEdge: true,
+        fixRightEdge: true,
+        // A tick label is drawn centred on its tick, so the one on either edge
+        // is cut in half by the plot boundary. Those two are left blank, so the
+        // axis shows only labels that read whole.
+        tickMarkFormatter: (time: unknown) => {
+          const t = Number(time);
+          const { first, last } = spanRef.current;
+          const span = last - first;
+          if (span > 0 && (t - first < span * 0.14 || last - t < span * 0.14)) return '';
+          const d = new Date(t * 1000);
+          const hh = String(d.getUTCHours()).padStart(2, '0');
+          const mm = String(d.getUTCMinutes()).padStart(2, '0');
+          const ss = String(d.getUTCSeconds()).padStart(2, '0');
+          return `${hh}:${mm}:${ss}`;
+        },
+      },
       crosshair: {
         mode: 1,
         vertLine: { color: 'rgba(21,19,13,0.35)', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#15130d' },
@@ -166,6 +189,7 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
     const pad = Math.max((hi - lo) * 0.04, hi * 0.0015);
     domainRef.current = { minValue: lo - pad, maxValue: hi + pad };
     const data = timeEven(series);
+    spanRef.current = { first: Number(data[0]?.time ?? 0), last: Number(data[data.length - 1]?.time ?? 0) };
     line.setData(data as never);
     // The current print is drawn as a price line with its value on the axis, so
     // a page that has only seen one or two prints still shows the live number
