@@ -102,10 +102,27 @@ export default function Landing() {
     setSlot(inEl);
   }, []);
 
+  // The plate's own card is marked here, on the frame's load, before React portals anything
+  // into the slot: marking later would also mark the live card's own nodes and hide the whole
+  // panel. The rule goes into the frame's document, since the frame carries the stylesheet.
+  const markStatic = useCallback(() => {
+    const doc = frame.current?.contentDocument;
+    const inEl = doc?.querySelector('.panel .in');
+    if (!doc || !inEl) return;
+    if (!doc.getElementById('jb-live-rule')) {
+      const st = doc.createElement('style');
+      st.id = 'jb-live-rule';
+      st.textContent = '[data-live] .jb-static-card{display:none!important}';
+      doc.head.appendChild(st);
+    }
+    Array.from(inEl.children).forEach((c) => c.classList.add('jb-static-card'));
+  }, []);
+
   const wire = useCallback(() => {
     const f = frame.current;
     const doc = f?.contentDocument;
     if (!f || !doc) return;
+    markStatic();
     measure();
     // The frame is the page, so its links have to drive the app's router rather than
     // navigate inside the frame.
@@ -127,26 +144,14 @@ export default function Landing() {
         window.scrollTo({ top: offset + f.getBoundingClientRect().top + window.scrollY - 8, behavior: 'smooth' });
       }
     });
-  }, [measure, navigate]);
+  }, [measure, navigate, markStatic]);
 
-  // Hide, never remove: if the live card never mounts, the page keeps the designer's card.
-  // The rule lives in the frame's own document, since the frame carries the page's stylesheet.
+  // Hide, never remove: until a live quote exists the plate keeps the designer's card, so a
+  // failed read leaves the page as drawn rather than an empty panel.
   const markLive = useCallback(() => {
     if (!slot) return;
-    const doc = slot.ownerDocument;
-    if (doc && !doc.getElementById('jb-live-rule')) {
-      const st = doc.createElement('style');
-      st.id = 'jb-live-rule';
-      st.textContent = '[data-live] .jb-static-card{display:none!important}';
-      doc.head.appendChild(st);
-    }
-    Array.from(slot.children).forEach((c) => c.classList.add('jb-static-card'));
     slot.setAttribute('data-live', '1');
   }, [slot]);
-
-  useEffect(() => {
-    if (slot) markLive();
-  }, [slot, markLive]);
 
   return (
     <div style={{ width: '100%', overflow: 'hidden', height: height ? height * scale : '100vh', background: 'var(--paper, #F2EAD8)' }}>
