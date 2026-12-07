@@ -17,27 +17,40 @@ interface Props {
  * reader arrives and grows with the feed, which is the honest picture.
  */
 /**
- * Even time steps between the first print and the latest one.
+ * Bars on a grid set by the feed's own cadence.
  *
- * Lightweight Charts spaces bars by index, not by time, so a window holding
- * only three or five prints drew a short line in the middle of a plot whose
- * axis still spanned the real minute. These bars put one slot on the axis at a
- * fixed time step, and the slots between prints carry no value: they are gaps,
- * not invented samples. Every number the line draws is a real Pyth print at its
- * true time, and the axis is time-proportional.
+ * The app appends at most one point per poll, so prints arrive about every
+ * three seconds. The grid step is the median gap between the prints actually
+ * recorded, not a guessed constant: every bar then carries a real print at its
+ * real time, the axis stays proportional to time, and the line joins
+ * consecutive prints. Where a real gap is more than twice the median, the
+ * missing bars carry no value, so the line breaks there instead of drawing a
+ * straight segment across a stretch where the feed printed nothing.
  */
 type Bar = { time: UTCTimestamp; value?: number };
-const MAX_BARS = 240;
+const MAX_BARS = 600;
 
-function timeEven(series: Point[]): Bar[] {
+function cadence(series: Point[]): number {
+  const deltas: number[] = [];
+  for (let i = 1; i < series.length; i++) {
+    const d = series[i].time - series[i - 1].time;
+    if (Number.isFinite(d) && d > 0) deltas.push(d);
+  }
+  if (!deltas.length) return 3;
+  deltas.sort((a, b) => a - b);
+  const mid = deltas[Math.floor(deltas.length / 2)];
+  return Math.max(1, Math.min(60, Math.round(mid)));
+}
+
+function timeEven(series: Point[]): { data: Bar[]; step: number; prints: number } {
   const first = series[0]?.time;
   const last = series[series.length - 1]?.time;
   const printed = new Map<number, number>();
   series.forEach((p) => { if (Number.isFinite(p.value)) printed.set(p.time, p.value); });
+  const step = cadence(series);
   if (!first || !last || last <= first) {
-    return series.map((p) => ({ time: p.time as UTCTimestamp, value: p.value }));
+    return { data: series.map((p) => ({ time: p.time as UTCTimestamp, value: p.value })), step, prints: series.length };
   }
-  const step = Math.max(1, Math.ceil((last - first) / MAX_BARS));
   const out: Bar[] = [];
   const used = new Set<number>();
   for (let t = first; t <= last; t += step) {
@@ -54,7 +67,7 @@ function timeEven(series: Point[]): Bar[] {
     if (!used.has(t)) out.push({ time: t as UTCTimestamp, value: v });
   });
   out.sort((a, b) => (a.time as number) - (b.time as number));
-  return out;
+  return { data: out.slice(-MAX_BARS), step, prints: printed.size };
 }
 
 export default function Chart({ series, height = 320, showStrikes = true }: Props) {
@@ -188,9 +201,17 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
     const hi = Math.max(...all);
     const pad = Math.max((hi - lo) * 0.04, hi * 0.0015);
     domainRef.current = { minValue: lo - pad, maxValue: hi + pad };
-    const data = timeEven(series);
+    const { data, step, prints } = timeEven(series);
     spanRef.current = { first: Number(data[0]?.time ?? 0), last: Number(data[data.length - 1]?.time ?? 0) };
     line.setData(data as never);
+    // reported on the element so the interval and the print count can be read
+    // off the live page instead of being asserted
+    if (box.current) {
+      box.current.dataset.jbStep = String(step);
+      box.current.dataset.jbBars = String(data.length);
+      box.current.dataset.jbPrints = String(prints);
+      box.current.dataset.jbValues = String(data.filter((d) => d.value !== undefined).length);
+    }
     // The current print is drawn as a price line with its value on the axis, so
     // a page that has only seen one or two prints still shows the live number
     // and the level it is at, instead of an empty rectangle. It is moved, not

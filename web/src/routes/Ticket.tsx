@@ -444,7 +444,7 @@ export default function TicketRoute() {
                 <div className="jb-row" key={r.rung} style={{ gridTemplateColumns: '1.1fr 1fr 1fr 1fr', gap: 8 }}>
                   <div>
                     <div className="jb-row__key">+{(r.offsetBps / 100).toFixed(0)}%</div>
-                    <div className="jb-row__sub">{usd(r.strikeUsd)}</div>
+                    <div className="jb-row__sub">{usd(r.strikeUsd, 4)}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div className="jb-row__val">{(q.payoutPerRungUsd[i] ?? 0).toFixed(2)}</div>

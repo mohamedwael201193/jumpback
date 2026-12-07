@@ -124,7 +124,7 @@ export default function Overview() {
             {strikes.map((r) => (
               <span className="jb-chart__key" key={r.rung}>
                 <span className="jb-chart__swatch jb-chart__swatch--yes" />
-                +{(r.offsetBps / 100).toFixed(0)}% · {usd(r.strikeUsd)}
+                +{(r.offsetBps / 100).toFixed(0)}% · {usd(r.strikeUsd, 4)}
               </span>
             ))}
             <span className="jb-chart__key" style={{ marginLeft: 'auto' }}>
@@ -134,7 +134,7 @@ export default function Overview() {
 
           <p className="jb-tiny" style={{ marginTop: 8 }}>
             Every point is a real Pyth print pulled from the on-chain feed. The line starts when you arrive because the
-            feed keeps no history; nothing here is backfilled or smoothed. The dashed lines are the four strikes, fixed
+            feed keeps no history; nothing here is backfilled or smoothed. The line joins consecutive prints. The dashed lines are the four strikes, fixed
             when the ladder opened at {usd(FRIDAY.baseSolUsd, 4)}. The far three quote alike because only the near rung
             has traded since the markets were created at parity.
           </p>
@@ -154,7 +154,7 @@ export default function Overview() {
                 {q.rungs.map((r, i) => (
                   <div className="jb-row" key={r.rung} style={{ gridTemplateColumns: '1fr auto auto', gap: 8 }}>
                     <div>
-                      <div className="jb-row__key">+{(r.offsetBps / 100).toFixed(0)}% · {usd(r.strikeUsd)}</div>
+                      <div className="jb-row__key">+{(r.offsetBps / 100).toFixed(0)}% · {usd(r.strikeUsd, 4)}</div>
                       <div className="jb-row__sub">
                         spot {pct(r.priceYes)} · you receive {(q.payoutPerRungUsd[i] ?? 0).toFixed(2)} YES ·
                         filled at {((q.payoutPerRungUsd[i] ?? 0) > 0 ? 100 / (q.payoutPerRungUsd[i] as number) : 0).toFixed(1)}c

@@ -330,6 +330,15 @@ details.jb-tiny p{font-size:12.5px;color:var(--ink-2);padding:8px 0 2px}
    phone, so the phone keeps 118px of clearance instead. */
 @media (max-width:560px){ .jb-main{padding-bottom:118px} }
 
+/* App-side contrast fixes, measured on the deployed pages:
+   the rail's DEVNET ONLY chip inherited the app's dark ink onto the dark field
+   (1.96:1); the ghost button that ends the proof page sits on the dark field,
+   not on a sheet, and drew dark ink on it (1.01:1); the primary button's border
+   was the same red as its fill, reaching 2.98:1 - --rule-strong composites 5.13. */
+.jb-rail .jb-chip--stamp{color:rgba(244,237,223,.86);border-color:rgba(244,237,223,.5)}
+.jb-stack > .jb-btn--ghost{color:var(--paper);border-color:rgba(244,237,223,.55)}
+.jb-btn--primary{border-color:var(--rule-strong)}
+
 /* ---------- 12. the desktop: ladder leads the row ----------------------- */
 @media (min-width:901px){
   .jb-main{padding:26px 30px 44px}
