@@ -42,6 +42,9 @@ function humanize(e: unknown): Shown {
   if (/did not answer|did not confirm|timeout/i.test(raw)) {
     return { s: raw.split('\n')[0].slice(0, 200), d: blob ? raw : undefined };
   }
+  if (/custom program error|ProgramFailedToComplete|exceeded CUs meter/i.test(raw)) {
+    return { s: 'The program refused that step, so nothing in it was sent. The steps before it did go through.', d: raw };
+  }
   const first = raw.split('\n')[0].trim();
   return { s: first ? (first.length > 200 ? `${first.slice(0, 197)}…` : first) : 'That step did not go through.', d: blob ? raw : undefined };
 }
@@ -140,6 +143,16 @@ export default function TicketRoute() {
 
   async function run(startStep: Step) {
     if (!publicKey) return;
+    // The cap is checked before the first prompt, never after a swap: a purchase that spends
+    // its four dollars and only then cannot write the ticket leaves the buyer holding YES with
+    // no ticket pointing at it. This costs nothing when it fires.
+    if (startStep === 'prep') {
+      const free = await findFreeTicketId(connection, publicKey).catch(() => null);
+      if (free === null) {
+        setError({ s: 'This wallet already holds three tickets on this ladder, which is the maximum. Nothing was sent and nothing was spent.' });
+        return;
+      }
+    }
     setError(null);
     setDone(null);
     setBusy(true);
@@ -284,8 +297,10 @@ export default function TicketRoute() {
                 ? 'The chain read did not come back. Nothing is lost: what the app wrote down before any money moved is above, and checking again costs nothing.'
                 : landed.next === 'ticket'
                   ? 'All four swaps confirmed and the ticket was not written. Finishing writes the ticket only: it will not buy anything a second time.'
-                  : landed.swaps > 0
-                    ? `${landed.swaps} of the four swaps confirmed. Finishing sends the remaining ones, then writes the ticket.`
+                  : landed.swaps >= 4
+                    ? 'All four swaps confirmed. Only the ticket write is left, and it buys nothing: it records the YES you already hold.'
+                    : landed.swaps > 0
+                      ? `${landed.swaps} of the four swaps confirmed. Finishing sends the ${4 - landed.swaps} that did not land, then writes the ticket.`
                     : landed.prepDone
                       ? 'No mUSDC has moved. The token accounts already exist, so finishing starts at the first swap.'
                       : 'No mUSDC has moved and the token accounts have not been created yet. Finishing creates them first, then sends the four swaps.'}
