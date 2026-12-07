@@ -88,6 +88,7 @@ function card(): HTMLElement | null {
 
 export function blank() {
   for (const el of qsa('[data-jb-authored]')) el.textContent = el.dataset.jbAuthored ?? '';
+  restoreCta();
   const el = card();
   if (el) {
     el.querySelectorAll('.prow .v').forEach((v) => { (v as HTMLElement).textContent = '—'; });
@@ -100,9 +101,38 @@ export function blank() {
   guard(el, null);
 }
 
+/** The button the page was authored with, kept so a failed read can put it back. */
+function snapshotCta(cta: HTMLAnchorElement) {
+  if (cta.dataset.jbAuthoredHtml !== undefined) return;
+  cta.dataset.jbAuthoredHtml = cta.innerHTML;
+  cta.dataset.jbAuthoredBlocked = cta.hasAttribute('data-jb-blocked') ? '1' : '0';
+}
+
+/**
+ * A card with no quote offers no purchase: back to exactly the state the page was authored in.
+ * Unknown is not a licence to buy, and the authored empty state is a blocked control.
+ */
+function restoreCta() {
+  const el = card();
+  const cta = el && (el.querySelector('a.btn') as HTMLAnchorElement | null);
+  if (!cta || cta.dataset.jbAuthoredHtml === undefined) return;
+  cta.innerHTML = cta.dataset.jbAuthoredHtml;
+  if (cta.dataset.jbAuthoredBlocked === '1') {
+    cta.dataset.jbBlocked = '1';
+    cta.classList.add('is-off');
+    cta.setAttribute('aria-disabled', 'true');
+  } else {
+    delete cta.dataset.jbBlocked;
+    cta.classList.remove('is-off');
+    cta.removeAttribute('aria-disabled');
+  }
+  delete cta.dataset.jbLabel;
+}
+
 function guard(el: HTMLElement | null, bad: boolean | null) {
   if (!el) return;
   const cta = el.querySelector('a.btn') as HTMLAnchorElement | null;
+  if (cta) snapshotCta(cta);
   const note = el.querySelector('.pnote') as HTMLElement | null;
   if (note) {
     if (note.dataset.jbNote === undefined) note.dataset.jbNote = note.textContent || '';
