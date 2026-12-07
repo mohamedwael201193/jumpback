@@ -139,16 +139,26 @@ export default function TicketRoute() {
     return balances.usdc >= BUY_RAW_PER_RUNG * 4 && balances.sol >= 0.005;
   }, [balances]);
 
-  // What the ticket is worth at the live quotes. Each leg pays $1.00 if its strike clears, so the
-  // four legs are worth their YES prices times the tokens bought per rung - not the price paid.
-  // The ticket costs a fixed $4.00 (four rungs at $1.00, cap $4.05). When the legs are worth less
-  // than the ticket, buying it is a loss before the print, and the purchase is refused.
-  const worth = useMemo(() => {
+  // Mark-to-market is not the test: priceYes x yesOut is just the money in minus the fee, so it
+  // can never exceed what was paid. What decides repayment is the CEILING - the YES the fixed
+  // $1.00 per rung actually buys, each paying $1.00 if its strike clears - against the $4.00.
+  // The ceiling, not the mark-to-market: each swap spends a fixed $1.00 per rung, so the YES you
+  // receive is net / average price, and each YES pays $1.00 if its strike clears. Four legs at
+  // $1.00 each is the ticket's cost. The ticket repays itself only when the four legs can pay
+  // back more than it costs - at $0.50 a rung they can pay about $7.90, at $0.99 about $3.96.
+  const ticketCost = (BUY_RAW_PER_RUNG * 4) / 1e6;
+  const feeRate = q && q.totalGrossUsd > 0 ? q.totalFeeUsd / q.totalGrossUsd : 0.02;
+  const netPerRung = (BUY_RAW_PER_RUNG / 1e6) * (1 - feeRate);
+  const ceiling = useMemo(() => {
     if (!q) return null;
-    const w = q.rungs.reduce((a, r) => a + r.priceYes * r.yesOut, 0);
-    return Number.isFinite(w) ? Math.round(w * 100) / 100 : null;
-  }, [q]);
-  const repayable = !q || worth === null ? null : worth >= q.totalGrossUsd - 0.005;
+    const c = q.rungs.reduce((a, r) => {
+      const netRung = r.costGrossUsd - r.feeUsd;
+      const avg = r.yesOut > 0 ? netRung / r.yesOut : 0;
+      return a + (avg > 0 ? netPerRung / avg : 0);
+    }, 0);
+    return Number.isFinite(c) && c > 0 ? Math.round(c * 100) / 100 : null;
+  }, [q, netPerRung]);
+  const repayable = !q || ceiling === null ? null : ceiling >= ticketCost - 0.005;
 
   // A resumed purchase only needs the swaps that did not land, so the funds guard is measured
   // against what is left to send rather than the whole ticket.
@@ -177,7 +187,7 @@ export default function TicketRoute() {
     // legs are worth less than it costs cannot repay itself, so nothing is sent and no prompt
     // appears. This runs whatever the resume index, the same way the cap check below does.
     if (repayable === false) {
-      setError({ s: `Nothing was sent. At this quote the four legs are worth ${usd(worth ?? 0)} and the ticket costs ${usd(q?.totalGrossUsd ?? 4)}: four clears would not repay the ticket, so it is refused.` });
+      setError({ s: `Nothing was sent. At this quote the four legs can pay at most ${usd(ceiling ?? 0)} and the ticket costs ${usd(ticketCost)}: four clears would not repay the ticket, so it is refused.` });
       return;
     }
     if (canFinish === false) {
@@ -489,12 +499,8 @@ export default function TicketRoute() {
               <span className="jb-row__val">{q ? usd(q.totalFeeUsd) : '—'}</span>
             </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
-              <span className="jb-row__key">Four legs worth, at the live quotes</span>
-              <span className="jb-row__val">{q && worth !== null ? usd(worth) : '—'}</span>
-            </div>
-            <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
-              <span className="jb-row__key">Most this ticket can pay</span>
-              <span className="jb-row__val">{q ? usd(q.maxPayoutUsd) : '—'}</span>
+              <span className="jb-row__key">Four legs can pay at most, at the live quotes</span>
+              <span className="jb-row__val">{q && ceiling !== null ? usd(ceiling) : '—'}</span>
             </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
               <span className="jb-row__key">Most you can lose (the on-chain cap)</span>
@@ -531,7 +537,7 @@ export default function TicketRoute() {
             )}
             {repayable === false && (
               <p className="jb-tiny jb-bad" style={{ marginTop: 8 }}>
-                At this quote the four legs are worth {usd(worth ?? 0)} and the ticket costs {usd(q?.totalGrossUsd ?? 4)}.
+                At this quote the four legs can pay at most {usd(ceiling ?? 0)} and the ticket costs {usd(ticketCost)}.
                 Four clears would not repay the ticket, so the purchase is refused. Nothing is sent and nothing is spent;
                 this clears by itself when the ladder quotes a ticket that can repay itself.
               </p>
@@ -633,8 +639,7 @@ export default function TicketRoute() {
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Rungs</span><span className="jb-row__val">+3 / +6 / +9 / +12%</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Ticket, quoted</span><span className="jb-row__val">{usd(q.totalGrossUsd)} mUSDC</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Fee included</span><span className="jb-row__val">{usd(q.totalFeeUsd)}</span></div>
-              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Four legs worth, at the live quotes</span><span className="jb-row__val">{worth !== null ? usd(worth) : '—'}</span></div>
-              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Most this ticket can pay</span><span className="jb-row__val">{usd(q.maxPayoutUsd)}</span></div>
+              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Four legs can pay at most, at the live quotes</span><span className="jb-row__val">{ceiling !== null ? usd(ceiling) : '—'}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Most you can lose, the on-chain cap</span><span className="jb-row__val">{usd(q.maxPayUsd)}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Quoted at</span><span className="jb-row__val">{quotedAt ?? '—'}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Your mUSDC</span><span className="jb-row__val">{balances.usdc === null ? '—' : usd(balances.usdc / 1e6)}</span></div>
@@ -642,14 +647,13 @@ export default function TicketRoute() {
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Program</span><span className="jb-row__val">{PROGRAM_ID.toBase58().slice(0, 6)}…</span></div>
             </div>
             <p className="jb-tiny" style={{ marginTop: 8 }}>
-              Each YES pays $1.00 if its strike clears, and the ticket buys {q.rungs[0] ? q.rungs[0].yesOut.toFixed(4) : '—'} YES on each of
-              the four rungs, so the most it can pay is {usd(q.maxPayoutUsd)}. What the four legs are worth right now is
-              {' '}{worth !== null ? usd(worth) : '—'}, read from the four markets at {quotedAt ?? '—'}.
+              Each swap spends $1.00 on its rung, and each YES pays $1.00 if its strike clears, so the four legs can pay at most
+              {' '}{ceiling !== null ? usd(ceiling) : '—'} against the {usd(ticketCost)} ticket - read from the four markets at {quotedAt ?? '—'}.
             </p>
             {repayable === false && (
               <p className="jb-tiny jb-bad" style={{ marginTop: 6 }}>
-                Four legs worth {usd(worth ?? 0)} against a {usd(q.totalGrossUsd)} ticket: four clears would not repay it, so this
-                purchase is refused and nothing is sent. It clears by itself when the ladder quotes a ticket that can repay itself.
+                Four legs that can pay at most {usd(ceiling ?? 0)} against a {usd(ticketCost)} ticket: four clears would not repay it,
+                so this purchase is refused and nothing is sent. It clears by itself when the ladder quotes a ticket that can repay itself.
               </p>
             )}
             <p className="jb-tiny" style={{ marginTop: 10 }}>
