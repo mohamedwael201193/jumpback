@@ -32,7 +32,7 @@ const RUNGS = [
     resolveTx: '258v5Tg5kcmnvMzQtWKYwcUG1n4Bzx8J8QyNJMCXUzR1dtJYDeHZfkytXc4r4QU9Dt6vBbyUx1AK651NqWujJfxs',
     claimTx: '59BMnTp6y2PgtsFHR2Xdsa83sJqyuV2s74cF6MAYndi8z4udPo6pHx6aaKUNXtRYGupsrnbzvvPwS4ke5fUdXPCZ',
     claimAmountRaw: 1707340, buyTx: '2yPDLmexbPQsTqXwdCZjjKv8Sb3CxNkstffN5mqaJPdo28aKqsyrwfWWmDr7moVnvsinJaiWYkWrBnHKVqMAG2x3',
-    buyUsdcRaw: 1000000, buyYesRaw: 1673695, outcome: 'YES' ,
+    buyUsdcRaw: 1000000, buyYesRaw: 1707340, outcome: 'YES' ,
     createCu: 164067, depositCu: 426368, resolveCu: 29364, claimCu: 19964, buyCu: 911693 },
   { rung: 2, roundId: 17966143952, offsetBps: -10, strike: 6120945664,
     market: '5sFXkUKZej568PBAvy3gkJibJykXqdkzfMQngDnUfkZJ', auth: 'Am3zYyCBgApDNTCsbtX4BETviMyXueL8PAPPFKSZcp2C',
@@ -41,7 +41,7 @@ const RUNGS = [
     resolveTx: '4raKhUDTyGHHuQysvKxdRb1ueXxfaGDQrUnKZYHjmvaN7JuB8D1ML9uA3qkhYCqtW4Tm4Jv7DjePL7S2M6XsacDc',
     claimTx: '4TUYbWryRAurXUyPhuEfcHzPNtfLdqhuj86UQM1UTAPDvQVPP3cUjAz5cKRfvbLSV391qEj8R4Ez1Ewk4rAnjF2G',
     claimAmountRaw: 1707574, buyTx: '2yPDLmexbPQsTqXwdCZjjKv8Sb3CxNkstffN5mqaJPdo28aKqsyrwfWWmDr7moVnvsinJaiWYkWrBnHKVqMAG2x3',
-    buyUsdcRaw: 1000000, buyYesRaw: 1687291, outcome: 'YES' ,
+    buyUsdcRaw: 1000000, buyYesRaw: 1707574, outcome: 'YES' ,
     createCu: 149067, depositCu: 427870, resolveCu: 20363, claimCu: 19964, buyCu: 911693 },
   { rung: 3, roundId: 17966143953, offsetBps: 10, strike: 6133199809,
     market: 'BdrUstRwkDS6gaSX9EgZRY2wmHcL3gRfv3ivDrNin2JH', auth: '5ibEskjNFA4H4Xm5sKhSnacFNaWCB5ZuFUz91AGD1xzd',
@@ -50,7 +50,7 @@ const RUNGS = [
     resolveTx: '4Lsb8xQNTWJP7T42X1GEhkbMdJXLjUFBYVpztLUUXnFUQaLC4Fe136KBCVjLsaVp9UU1pcH1SeFZf6Me2hzLhVaF',
     claimTx: '5eLxWPUZCfktaUhxDCkGhmPetRfRWYNUpT642WpXy2QfKtiM7hECyxwm2cs2GFwxVsfP9iwqweaBMx3LsQ3rVzaZ',
     claimAmountRaw: 0, buyTx: '3FveYQ1aSXv9nktKVutFWquPMJesWodbScA8qLqRDW7j3Q3LtMYykvpqxb16BnBfaEMZXt1hV5SbXd7srooh56Qw',
-    buyUsdcRaw: 1000000, buyYesRaw: 1683842, outcome: 'NO' ,
+    buyUsdcRaw: 1000000, buyYesRaw: 1707996, outcome: 'NO' ,
     createCu: 153542, depositCu: 426548, resolveCu: 21861, claimCu: 18252, buyCu: 912644 },
   { rung: 4, roundId: 17966143954, offsetBps: 300, strike: 6310884919,
     market: 'BscYyyb6hd2zK5VVkuWUYQf6BchLSGcmYY22BZn9Ng5f', auth: 'F1WbmrhhqNrZBnvfsEgfJQofNADYreWa5tHjBW3rTkkB',
@@ -59,7 +59,7 @@ const RUNGS = [
     resolveTx: '3L4cfGS6FTJa6pFbpmWBorfXmqQdTXFcbhvjCRwzerzdU9Y55ChL3WD1tAbRiyrmrLigafdP9cXuUhrirXJynuM1',
     claimTx: '49DLJtbNMDnysYEpCGMdcSUjZGbxbdDBwtGct6yWsFrU8ZBxYRLu5xJBHYbh21feSsHqfpbScrcSNE58EDMtWdrY',
     claimAmountRaw: 0, buyTx: '3FveYQ1aSXv9nktKVutFWquPMJesWodbScA8qLqRDW7j3Q3LtMYykvpqxb16BnBfaEMZXt1hV5SbXd7srooh56Qw',
-    buyUsdcRaw: 1000000, buyYesRaw: 1680692, outcome: 'NO' ,
+    buyUsdcRaw: 1000000, buyYesRaw: 1708468, outcome: 'NO' ,
     createCu: 152053, depositCu: 427901, resolveCu: 20360, claimCu: 18221, buyCu: 912644 },
 ];
 const PRINT_TX = '3PWUaTj4PVYCxkJG6qH94GaQXrmW3LamgkwFTQpPehTygHXQSbozdHDadc8CwNC4gcZGtZsW7RTyoPfCwFjv9AGM';
@@ -99,6 +99,14 @@ async function signersOf(conn, sig, tries = 8) {
   }
   throw lastErr;
 }
+
+// buyYesRaw is the YES the buyer actually received, read from the chain as the
+// delta of that rung's YES mint in the buy transaction (the mint is identified
+// by its mint authority, which is the rung's market account). Four values were
+// re-measured this way on 2026-12-08 00:13 EET and differ from the first
+// recording, which was 1.2% to 2.0% low: 1707340 / 1707574 / 1707996 / 1708468
+// for rungs 1 to 4. The claim payouts were already chain-measured and did not
+// change. api/scripts/verify-chain.mjs re-checks all four on every run.
 
 async function main() {
   const pool = getPool();
