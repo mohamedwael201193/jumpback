@@ -87,6 +87,8 @@ export default function Proof() {
         <div className="jb-mono" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.9 }}>
           <div>2,698 instructions attempted · 74 succeeded · 2,624 refused</div>
           <div>33 rounds left open past their end time, across 8 ladders</div>
+          <div>The published buyer wallet was funded from the sponsors&apos; own devnet faucet: 1,000 mUSDC, one transaction,
+            5Y21kDPwfFyypW4GXVQoV91VSsjubavffES6oDqSFsR4yBs4gM2k2gufdaopKaumtmhm74aVVgf6smKCQbbzUASN</div>
         </div>
         <p className="jb-tiny" style={{ marginTop: 8 }}>
           Refusals are the program rejecting a buy it could not honour (stale or missing market state, an amount below

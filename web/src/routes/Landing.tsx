@@ -230,10 +230,12 @@ export default function Landing() {
                 Every rung was seeded at parity, so nothing has converged.
               </h2>
               <p style={{ color: 'var(--ink-2)', marginTop: 16, lineHeight: 1.55 }}>
-                The four markets on the live Friday ladder opened at the same price and no arbitrage has moved them, so
-                all four rungs quote alike. A ladder should price a bigger jump as less likely. The fix is to seed each
-                market at the model&apos;s probability, which needs a program upgrade. Until then the app prints what the
-                market actually charges and nothing else: no model column, no implied probability we have not measured.
+                The four markets on the live Friday ladder were created at the pm-AMM&apos;s default parity price. Trading
+                has moved the near rung since: +3% quotes about 73.5% while the three far rungs still sit near 63.5%,
+                because nothing has traded them yet. The near rung pricing higher than the far ones is the direction a
+                ladder should go. What has not happened is a proper spread across all four, and that needs each market
+                seeded at the model&apos;s probability, which is a program upgrade. Until then the app prints what the market
+                actually charges and nothing else: no model column, no implied probability we have not measured.
               </p>
             </div>
           </section>

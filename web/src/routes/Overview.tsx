@@ -167,8 +167,8 @@ export default function Overview() {
               </div>
               <div className="jb-tiny" style={{ marginTop: 8 }}>
                 The +6%, +9% and +12% rungs quote alike because all four markets were created at the pm-AMM's default
-                parity price and no arbitrage has moved them yet. They are four separate markets in the same state, not
-                one market read four times.
+                parity price and only the near rung has been traded since. They are four separate markets that happen to
+                be in the same state, not one market read four times.
               </div>
               <div className="jb-tiny" style={{ marginTop: 6 }}>
                 Check any row by hand: the YES you receive is what $1.00 filled at, and each one pays a dollar, so{' '}
