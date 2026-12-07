@@ -54,6 +54,17 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
       lastValueVisible: true,
       crosshairMarkerRadius: 3,
     });
+    // The frame must show the whole ladder: base at the bottom, top strike at
+    // the top. Without this the scale hugs the live print and every strike
+    // falls outside the plot, which made the caption a lie.
+    const strikes = FRIDAY.rungs.map((r) => r.strikeUsd);
+    const base = FRIDAY.baseSolUsd;
+    const lo = Math.min(base, ...strikes) * 0.9985;
+    const hi = Math.max(base, ...strikes) * 1.004;
+    line.applyOptions({
+      autoscaleInfoProvider: () => ({ priceRange: { minValue: lo, maxValue: hi } }),
+    });
+
     chartRef.current = chart;
     lineRef.current = line;
 
@@ -79,11 +90,19 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
     if (!line || !showStrikes) return;
     const created = FRIDAY.rungs.map((r) => line.createPriceLine({
       price: r.strikeUsd,
-      color: 'rgba(12,107,65,0.75)',
+      color: 'rgba(12,107,65,0.85)',
       lineWidth: 1,
       lineStyle: LineStyle.Dashed,
       axisLabelVisible: true,
-      title: `+${(r.offsetBps / 100).toFixed(0)}% pays $${(r.rung).toFixed(0)}`,
+      title: `+${(r.offsetBps / 100).toFixed(0)}% · $${r.strikeUsd.toFixed(2)}`,
+    }));
+    created.push(line.createPriceLine({
+      price: FRIDAY.baseSolUsd,
+      color: 'rgba(21,19,13,0.55)',
+      lineWidth: 1,
+      lineStyle: LineStyle.Solid,
+      axisLabelVisible: true,
+      title: `base $${FRIDAY.baseSolUsd.toFixed(2)}`,
     }));
     return () => { created.forEach((p) => { try { line.removePriceLine(p); } catch { /* chart gone */ } }); };
   }, [showStrikes]);

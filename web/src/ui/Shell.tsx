@@ -1,6 +1,5 @@
 import { NavLink, Outlet, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { useApiStatus } from './useLive';
 
 const IconOverview = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -34,7 +33,6 @@ const NAV = [
 ];
 
 export default function Shell() {
-  const apiOk = useApiStatus();
   const [walletError, setWalletError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -70,15 +68,6 @@ export default function Shell() {
           </svg>
           Public repo
         </a>
-        <div className="jb-rail__foot">
-          <div className="jb-rail__item" style={{ cursor: 'default' }} aria-live="polite">
-            <span className={`jb-dot jb-dot--pulse${apiOk === false ? ' jb-dot--off' : ''}`} />
-            <span style={{ fontSize: 13 }}>
-              {apiOk === null ? 'Checking the index' : apiOk ? 'Index live' : 'Index unreachable'}
-            </span>
-          </div>
-          <div className="jb-tiny" style={{ padding: '0 11px' }}>Devnet only. No mainnet transaction has ever been sent.</div>
-        </div>
       </aside>
 
       <header className="jb-topbar">

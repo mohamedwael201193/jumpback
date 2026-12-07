@@ -203,7 +203,7 @@ export default function TicketRoute() {
               <span className="jb-row__val">{q ? usd(q.totalFeeUsd) : '—'}</span>
             </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
-              <span className="jb-row__key">Hard cap on chain</span>
+              <span className="jb-row__key">Most you can be charged (on-chain cap)</span>
               <span className="jb-row__val">{q ? usd(q.maxPayUsd) : '—'}</span>
             </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
