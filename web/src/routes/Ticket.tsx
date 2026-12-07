@@ -179,7 +179,7 @@ export default function TicketRoute() {
     // legs are worth less than it costs cannot repay itself, so nothing is sent and no prompt
     // appears. This runs whatever the resume index, the same way the cap check below does.
     if (repayable === false) {
-      setError({ s: `Nothing was sent. At this quote the four legs can pay at most ${usd(ceiling ?? 0)} and the ticket costs ${usd(ticketCost)}: four clears would not repay the ticket, so it is refused.` });
+      setError({ s: `Nothing was sent. At this quote the four legs can pay at most ${usd(ceiling ?? 0)} and the ticket costs ${usd(ticketCost)}: even if all four clear, the quote does not repay the ticket, so it is refused.` });
       return;
     }
     if (canFinish === false) {
@@ -530,7 +530,7 @@ export default function TicketRoute() {
             {repayable === false && (
               <p className="jb-tiny jb-bad" style={{ marginTop: 8 }}>
                 At this quote the four legs can pay at most {usd(ceiling ?? 0)} and the ticket costs {usd(ticketCost)}.
-                Four clears would not repay the ticket, so the purchase is refused. Nothing is sent and nothing is spent;
+                Even if all four clear, this quote does not repay the ticket, so the purchase is refused. Nothing is sent and nothing is spent;
                 this clears by itself when the ladder quotes a ticket that can repay itself.
               </p>
             )}
@@ -644,7 +644,7 @@ export default function TicketRoute() {
             </p>
             {repayable === false && (
               <p className="jb-tiny jb-bad" style={{ marginTop: 6 }}>
-                Four legs that can pay at most {usd(ceiling ?? 0)} against a {usd(ticketCost)} ticket: four clears would not repay it,
+                Four legs that can pay at most {usd(ceiling ?? 0)} against a {usd(ticketCost)} ticket: even if all four clear, the quote does not repay it,
                 so this purchase is refused and nothing is sent. It clears by itself when the ladder quotes a ticket that can repay itself.
               </p>
             )}
