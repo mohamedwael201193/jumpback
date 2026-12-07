@@ -17,6 +17,14 @@
 .jb-app-section { margin-bottom: 40px; }
 section.jb-app-section, div.jb-app-section { scroll-margin-top: 72px; }
 
+/* N-30 — first-screen order: on desktop the KPI strip sits directly under
+   the head (chart below it), so H1 + KPIs + the chart top are all visible
+   in the 900px viewport. On mobile the KPI grid stacks 5-high (~550px),
+   which would push the chart off the first screen — so there the chart
+   stays first and the KPIs follow it. DOM order stays head → chart →
+   KPIs → journey (screen readers read the chart first); only the visual
+   order swaps, on desktop only. */
+
 /* N-29 / F-25 — the landing's global `section` rule (styles.css: the
    rounded 40px panel, 3px border, 96px vertical padding, NO horizontal
    padding) also matched the /app <section> elements, so the "Overview" H1
@@ -59,6 +67,17 @@ section.jb-app-section, div.jb-app-section { scroll-margin-top: 72px; }
   margin-bottom: 20px;
 }
 .jb-app-head .jb-tag { margin-left: auto; }
+
+#jb-app-overview { display: flex; flex-direction: column; }
+#jb-app-overview .jb-app-head { order: 1; }
+#jb-app-overview .jb-app-kpis { order: 2; }
+#jb-app-overview .jb-app-chartcard { order: 3; }
+#jb-app-overview #jb-app-journey { order: 4; }
+@media (max-width: 1023px) {
+  /* Mobile/tablet: the KPI grid stacks, so the chart stays first. */
+  #jb-app-overview .jb-app-kpis { order: 3; }
+  #jb-app-overview .jb-app-chartcard { order: 2; }
+}
 
 /* ---- sidebar (desktop) ---------------------------------------------- */
 .jb-app-side {
