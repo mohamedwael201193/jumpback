@@ -275,12 +275,12 @@ export default function TicketRoute() {
               : !landed
                 ? 'The chain read did not come back. Nothing is lost: what the app wrote down before any money moved is above, and checking again costs nothing.'
                 : landed.next === 'ticket'
-                  ? 'Both swaps confirmed and the ticket was not written. Finishing writes the ticket only: it will not buy anything a second time.'
+                  ? 'All four swaps confirmed and the ticket was not written. Finishing writes the ticket only: it will not buy anything a second time.'
                   : landed.swaps > 0
                     ? `${landed.swaps} of the four swaps confirmed. Finishing sends the remaining ones, then writes the ticket.`
                     : landed.prepDone
                       ? 'No mUSDC has moved. The token accounts already exist, so finishing starts at the first swap.'
-                      : 'No mUSDC has moved and the token accounts have not been created yet. Finishing creates them first, then sends the two swaps.'}
+                      : 'No mUSDC has moved and the token accounts have not been created yet. Finishing creates them first, then sends the four swaps.'}
           </p>
           {rec.note && <p className="jb-tiny jb-bad" style={{ marginTop: 6 }}>{rec.note}</p>}
           <div className="flex gap-2" style={{ marginTop: 12, flexWrap: 'wrap' }}>

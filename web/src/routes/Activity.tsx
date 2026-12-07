@@ -28,7 +28,7 @@ function ReceiptBody({ t }: { t: TicketRow }) {
       </p>
     );
   }
-  if (!r) return <p className="jb-tiny" style={{ margin: '8px 0 0' }}>Reading the two swaps…</p>;
+  if (!r) return <p className="jb-tiny" style={{ margin: '8px 0 0' }}>Reading the swaps…</p>;
 
   const paidPerRung = r.usdRaw / 4;
   const yesTotal = r.yesRaw.reduce((a, b) => a + b, 0);
