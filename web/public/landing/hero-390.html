@@ -141,9 +141,9 @@ footer .hr{position:static;width:342px;margin:0}
 html.shot *,html.shot *::before,html.shot *::after{animation:none!important;transition:none!important}
 html.shot .plate,html.shot .panel,html.shot .fact,html.shot .cta,html.shot .sub,html.shot .below-plate{opacity:1!important;transform:none!important}
 html.shot h1 span i{transform:none!important}
-</style>.pguard{margin-top:9px;padding-top:8px;border-top:1px solid var(--hair);font-family:'JetBrains Mono',monospace;font-size:11.5px;line-height:1.5;color:var(--ink)}
+.pnote.is-warn{color:var(--ink);font-weight:700}
 .btn.is-off{opacity:.4;cursor:not-allowed}
-<meta property="og:type" content="website">
+</style><meta property="og:type" content="website">
 <meta property="og:site_name" content="Jumpback">
 <meta property="og:title" content="Jumpback — four strikes, one $4.00 ticket">
 <meta property="og:description" content="A weekly ticket on SOL: four strikes on the Friday 20:00 UTC ladder, priced live from four pm-AMM markets. Devnet only, no real funds.">
@@ -252,8 +252,8 @@ html.shot h1 span i{transform:none!important}
   if(narrow&&!phone){location.replace('/landing/hero-390.html'+location.search);return;}
   if(!narrow&&phone){location.replace('/landing/hero-1440.html'+location.search);return;}
   var base=390;
-  function fit(){document.documentElement.style.zoom=String(Math.min(1,innerWidth/base));}
-  fit();addEventListener('resize',fit);
+  function fit(){document.documentElement.style.zoom=String(Math.min(1,(document.documentElement.clientWidth||innerWidth)/base));}
+  fit();addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,400);
 })();
 </script>
 <script src="/landing/live.js" defer></script>
