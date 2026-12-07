@@ -26,13 +26,13 @@ const keyMeta = (k: { pubkey: PublicKey; isSigner: boolean; isWritable: boolean 
 describe('friday ladder constants', () => {
   test('strikes are S0 x (10000 + bps) / 10000, exactly as created on chain', () => {
     for (const r of FRIDAY.rungs) {
-      const expect = Number((BigInt(FRIDAY.baseSolRaw) * BigInt(10000 + r.offsetBps)) / 10000n);
-      expect(r.strikeRaw).toBe(expect);
+      const expected = Number((BigInt(FRIDAY.baseSolRaw) * BigInt(10000 + r.offsetBps)) / 10000n);
+      expect(r.strikeRaw).toBe(expected);
     }
   });
   test('u64le encodes little-endian', () => {
     expect(Buffer.from(u64le(1_000_000)).toString('hex')).toBe('40420f0000000000');
-    expect(Buffer.from(u64le(1797019200)).toString('hex')).toBe('80e9206b00000000');
+    expect(Buffer.from(u64le(1797019200)).toString('hex')).toBe('40561c6b00000000');
   });
 });
 

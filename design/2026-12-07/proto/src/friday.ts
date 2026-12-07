@@ -290,7 +290,10 @@ export function buildSwapIx(owner: PublicKey, rung: number, amountInRaw: number,
       { pubkey: ata(USDC_MINT, owner), isSigner: false, isWritable: true },
       { pubkey: ata(yesMint, owner), isSigner: false, isWritable: true },
       { pubkey: ata(noMint, owner), isSigner: false, isWritable: true },
-      { pubkey: ata(USDC_MINT, DAO), isSigner: false, isWritable: true },
+      // The DAO address is a PDA (off-curve) — its ATA needs
+      // allowOwnerOffCurve, or getAssociatedTokenAddressSync throws
+      // TokenOwnerOffCurveError (caught by the SDK-oracle test).
+      { pubkey: ata(USDC_MINT, DAO, true), isSigner: false, isWritable: true },
       { pubkey: ata(USDC_MINT, auth, true), isSigner: false, isWritable: true },
       { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
     ],
@@ -314,7 +317,8 @@ export function buildPrepIx(owner: PublicKey): TransactionInstruction[] {
     ixs.push(createAssociatedTokenAccountIdempotentInstruction(owner, ata(noMint, owner), owner, noMint));
     ixs.push(createAssociatedTokenAccountIdempotentInstruction(owner, ata(USDC_MINT, auth, true), auth, USDC_MINT));
     if (k === 0) {
-      ixs.push(createAssociatedTokenAccountIdempotentInstruction(owner, ata(USDC_MINT, DAO), DAO, USDC_MINT));
+      // DAO is a PDA (off-curve) — see buildSwapIx.
+      ixs.push(createAssociatedTokenAccountIdempotentInstruction(owner, ata(USDC_MINT, DAO, true), DAO, USDC_MINT));
     }
   });
   return ixs;
