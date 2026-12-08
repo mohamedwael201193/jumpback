@@ -85,7 +85,7 @@ export default function Activity() {
 
   useEffect(() => {
     let live = true;
-    fetchCensus().then((c) => { if (live) setCensus(c); }).catch(() => setCensus({ tickets: [], ladders: [], source: 'unavailable' }));
+    fetchCensus().then((c) => { if (live) setCensus(c); }).catch(() => setCensus({ tickets: [], ladders: [], rounds: [], source: 'unavailable' }));
     return () => { live = false; };
   }, []);
 

@@ -36,12 +36,14 @@ export interface TicketRow {
 }
 export interface LadderRow { pubkey: string; ladderId: number; endTs: number; creator: string; baseUsd: number }
 
-export interface Census { tickets: TicketRow[]; ladders: LadderRow[]; source: 'live' | 'unavailable' }
+export interface RoundRow { pubkey: string; roundId: number; endTs: number; state: number; hasPrint: boolean; strikeUsd: number; printUsd: number }
+
+export interface Census { tickets: TicketRow[]; ladders: LadderRow[]; rounds: RoundRow[]; source: 'live' | 'unavailable' }
 
 export async function fetchCensus(): Promise<Census> {
   for (const path of ['/rpc', PUBLIC_RPC]) {
     try {
-      const [tRaw, lRaw] = await Promise.all([gpa(path, 242), gpa(path, 70)]);
+      const [tRaw, lRaw, rRaw] = await Promise.all([gpa(path, 242), gpa(path, 70), gpa(path, 174)]);
       const tickets = tRaw.map(({ pubkey, data }) => {
         const tokens = [0, 1, 2, 3].map((i) => u64(data, 58 + i * 8) / 1e6);
         const paidUsd = u64(data, 218) / 1e6;
@@ -56,10 +58,14 @@ export async function fetchCensus(): Promise<Census> {
         pubkey, ladderId: u64(data, 2), endTs: i64(data, 10), creator: b58(data.subarray(38, 70)),
         baseUsd: u64(data, 22) / 1e6,
       })).sort((a, b) => b.ladderId - a.ladderId);
-      return { tickets, ladders, source: 'live' };
+      const rounds = rRaw.map(({ pubkey, data }) => ({
+        pubkey, roundId: u64(data, 3), endTs: i64(data, 83), state: data[115],
+        hasPrint: data[133] === 1, strikeUsd: i64(data, 107) / 1e8, printUsd: i64(data, 117) / 1e8,
+      })).sort((a, b) => b.roundId - a.roundId);
+      return { tickets, ladders, rounds, source: 'live' };
     } catch { /* try the next RPC path */ }
   }
-  return { tickets: [], ladders: [], source: 'unavailable' };
+  return { tickets: [], ladders: [], rounds: [], source: 'unavailable' };
 }
 
 export const explorer = (addr: string) => `https://explorer.solana.com/address/${addr}?cluster=devnet`;

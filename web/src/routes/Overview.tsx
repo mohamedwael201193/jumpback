@@ -8,6 +8,7 @@ import Connect from '../ui/Connect';
 import Journey, { type Step } from '../ui/Journey';
 import { useCountdown, useFridayQuote, useLivePrice } from '../ui/useLive';
 import { FRIDAY, ticketPda } from '../chain/friday';
+import { fetchCensus, type Census } from '../chain/census';
 
 const usd = (n: number, d = 2) => `$${n.toFixed(d)}`;
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
@@ -18,6 +19,23 @@ export default function Overview() {
   const { publicKey, connected } = useWallet();
   const { connection } = useConnection();
   const cd = useCountdown(FRIDAY.endTs);
+  const [census, setCensus] = useState<Census | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchCensus().then((c) => { if (live) setCensus(c); }).catch(() => setCensus({ tickets: [], ladders: [], rounds: [], source: 'unavailable' }));
+    return () => { live = false; };
+  }, []);
+  const counts = useMemo(() => {
+    const rounds = census?.rounds ?? [];
+    const now = Date.now() / 1000;
+    return {
+      tickets: census?.tickets.length ?? 0,
+      rungs: rounds.length,
+      prints: rounds.filter((r) => r.hasPrint).length,
+      settled: rounds.filter((r) => r.state === 1).length,
+      late: rounds.filter((r) => r.state === 0 && r.endTs < now).length,
+    };
+  }, [census]);
 
   const [ticketOnChain, setTicketOnChain] = useState<boolean | null>(null);
   useEffect(() => {
@@ -225,6 +243,19 @@ export default function Overview() {
               <span className="jb-kpi__label">It settles by itself</span>
               <span className="jb-kpi__value">Pyth</span>
               <span className="jb-kpi__note">a keyless program PDA reads the print on chain.</span>
+            </div>
+            <div className="jb-kpi" style={{ gridColumn: '1 / -1' }}>
+              <span className="jb-kpi__label">What the program has actually done</span>
+              <span className="jb-kpi__value" style={{ fontSize: 15, fontFamily: "'JetBrains Mono', monospace" }}>
+                {census === null
+                  ? '—'
+                  : `${counts.tickets} tickets sold · ${counts.rungs} rungs created · ${counts.prints} prints recorded · ${counts.settled} settled · ${counts.late} open past their end`}
+              </span>
+              <span className="jb-kpi__note">
+                read from the program at page load; every rung is an account you can open in the{' '}
+                <a className="jb-link" href="https://explorer.solana.com/address/9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa?cluster=devnet" target="_blank" rel="noreferrer">devnet explorer</a>.
+                The rungs past their end are the settlement defect, stated rather than hidden.
+              </span>
             </div>
           </div>
         </section>

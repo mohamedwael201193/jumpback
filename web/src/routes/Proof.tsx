@@ -9,7 +9,7 @@ export default function Proof() {
   const [census, setCensus] = useState<Census | null>(null);
   useEffect(() => {
     let live = true;
-    fetchCensus().then((c) => { if (live) setCensus(c); }).catch(() => setCensus({ tickets: [], ladders: [], source: 'unavailable' }));
+    fetchCensus().then((c) => { if (live) setCensus(c); }).catch(() => setCensus({ tickets: [], ladders: [], rounds: [], source: 'unavailable' }));
     return () => { live = false; };
   }, []);
   const now = Date.now() / 1000;
