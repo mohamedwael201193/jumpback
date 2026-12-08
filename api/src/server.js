@@ -46,11 +46,11 @@ process.on('unhandledRejection', (e) => {
 });
 
 const nowIso = () => new Date().toISOString();
-// pm-AMM fee, computed from RECORDED buy volume at the verified protocol rate
+// pm-AMM fee, computed from ticket-reported spend at the verified protocol rate
 // (@pm-amm/sdk SWAP_FEE_BPS=200: 2% on the USDC leg only,
 // YES<->NO free; split 50% protocol DAO / 50% market creator = 1% each).
 // This is arithmetic from a verified protocol constant applied to recorded
-// volume — labelled as computed, with the method stated. It is NOT measured
+// ticket-reported spend — labelled as computed, with the method stated. It is NOT measured
 // per trade on-chain (the API does not parse fee transfers from each swap tx).
 function feesFor(buyVolumeRaw) {
   const v = BigInt(buyVolumeRaw || 0);
@@ -59,7 +59,7 @@ function feesFor(buyVolumeRaw) {
   const dao = total - creator;
   return { totalMusdcRaw: total.toString(), creatorMusdcRaw: creator.toString(), daoMusdcRaw: dao.toString() };
 }
-const FEES_METHOD = 'computed from recorded buy volume at the protocol rate: 2% on the USDC leg (SWAP_FEE_BPS=200), split 50% creator / 50% DAO (1% each). Not measured per trade on-chain.';
+const FEES_METHOD = 'computed from ticket-reported spend (Ticket.quote_paid) at the protocol rate: 2% on the USDC leg (SWAP_FEE_BPS=200), split 50% creator / 50% DAO (1% each). Not measured per trade on-chain: quote_paid is the caller-supplied pre-balance minus the post-balance the program read at create_ticket.';
 
 // The resolver is upgraded in place under the BPF loader, so the binary on
 // chain is whatever the last upgrade installed. The published build is not a
