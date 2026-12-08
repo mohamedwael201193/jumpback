@@ -125,6 +125,7 @@ The deployed resolver binary is 111,472 bytes of ELF, SBPF v3, sha256 `651f5a23f
 ### The 4-rung demo lifecycle — 2026-12-07
 
 A full lifecycle ran on devnet: **38 transactions** in the evidence table, plus the program-upgrade transaction — every success has `err: null`, and every failure is an intended negative test.
+
 **That run settled under the settlement rule the deployed build no longer implements.** Its receipts carry `ruleUsed: legacy-write-once-earliest` with no stored `prev_publish_time`, and this repo's own capture says so in as many words: *no full lifecycle under the strict rule has completed* (`api/snapshot.json`, ladder note). Everything in the table below is on chain and re-checked by `verify-chain.mjs`; what it does not prove is the current rule, end to end. The checklist entry near the bottom of this README is unticked for that reason, and `docs/TICKET-EVIDENCE.md` §9 lists which parts are proven on the current build.
 
 Demo ladder PDA: `EhbFo44R7sNneFNsZRXPL2eot38WpWsV9pnJ4m4V1QYJ`. Base price S0: 61.27072737 (Pyth raw 6127072737, expo −8). Settling print: 61.27398997. The demo strikes were **−20 / −10 / +10 / +300 bps around spot, labelled DEMO** — chosen so the run could show both landed and non-landed rungs within minutes. They are not a real +3% ticket.
