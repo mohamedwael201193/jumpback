@@ -284,9 +284,15 @@ export function noteSeen(p: SeenPrint): SeenPrint | null {
 export function resolveRefusal(round: SettleRound, seen: SeenPrint | null): string | null {
   if (round.state !== 0) return 'This round is already resolved, so there is nothing left to press.';
   if (round.marketResolved) return 'The pm-AMM market is already resolved, so this round cannot be resolved again.';
-  if (!round.hasPrint) return 'No print is stored on this round yet, and resolve refuses a round without one (NoPrint, 23).';
   const now = Math.floor(Date.now() / 1000);
-  if (now < round.endTs) return 'The round has not ended yet, and resolve refuses a round before its end (TooEarly, 21).';
+  // The program refuses a settle until the recording window has closed, so that a late in-window
+  // print cannot be settled on before an earlier one reaches the chain. Mirror it here rather
+  // than offering a press the program will revert.
+  const settleableAt = round.endTs + MAX_SETTLE_LAG;
+  if (now < settleableAt) {
+    return `This round becomes settleable at ${utcTime(settleableAt)}, ${humanGap(settleableAt - now)} from now, once its ${MAX_SETTLE_LAG / 60}-minute print window has closed (TooEarly, 21 until then).`;
+  }
+  if (!round.hasPrint) return 'No print is stored on this round yet, and resolve refuses a round without one (NoPrint, 23).';
   if (seen && seen.pub < round.printPub) {
     return `A print at ${utcTime(seen.pub)} inside this window is earlier than the one stored (${utcTime(round.printPub)}). The program would still resolve on the stored print; this app will not.`;
   }

@@ -10,7 +10,7 @@ import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { FRIDAY, roundPda } from '../chain/friday';
 import { explorerTx } from '../chain/receipt';
 import {
-  buildClaimWinningsIx, buildRecordPrintIx, buildResolveIx, fetchSettleRead, humanGap,
+  buildClaimWinningsIx, buildRecordPrintIx, buildResolveIx, fetchSettleRead, humanGap, MAX_SETTLE_LAG,
   noteSeen, noMintPda, positionMap, resolveRefusal, seenPrints, usd, utcTime, windowState,
   yesMintPda, type SettleRead, type SettleRound,
 } from '../chain/settle';
@@ -285,7 +285,9 @@ export default function Settle() {
   const rounds = read?.rounds ?? [];
   const live = rounds.filter((r) => r.ladderId === FRIDAY.ladderId).slice().sort((a, b) => a.offsetBps - b.offsetBps);
   const others = rounds.filter((r) => r.ladderId !== FRIDAY.ladderId).slice(0, 8);
-  const needsAction = rounds.filter((r) => r.state === 0 && r.hasPrint).length;
+  // A round counts as actionable only once the program would actually settle it: the print
+  // window has to have closed, or the count promises a press that reverts TooEarly.
+  const needsAction = rounds.filter((r) => r.state === 0 && r.hasPrint && Math.floor(Date.now() / 1000) >= r.endTs + MAX_SETTLE_LAG).length;
 
   return (
     <div className="jb-stack" style={{ gap: 14 }}>
