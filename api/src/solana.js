@@ -62,6 +62,29 @@ function decodeLadder(buf) {
   return r;
 }
 
+// Ticket PDA (TICKET_LEN 242): tag, bump, ticket_id, owner, ladder_id,
+// planned_amount, tokens_per_rung[4], markets[4], quote_paid, max_cost, created_at.
+function decodeTicket(buf) {
+  const d = Buffer.from(buf);
+  if (d.length < 242 || d[0] !== 10) return null;
+  let o = 0;
+  const g = (n) => { const b = d.subarray(o, o + n); o += n; return b; };
+  const r = {};
+  r.tag = g(1)[0]; r.bump = g(1)[0];
+  r.ticketId = g(8).readBigUInt64LE().toString();
+  r.owner = new PublicKey(g(32)).toBase58();
+  r.ladderId = g(8).readBigUInt64LE().toString();
+  r.plannedAmount = g(8).readBigUInt64LE().toString();
+  r.tokensPerRung = [];
+  for (let i = 0; i < 4; i += 1) r.tokensPerRung.push(g(8).readBigUInt64LE().toString());
+  r.markets = [];
+  for (let i = 0; i < 4; i += 1) r.markets.push(new PublicKey(g(32)).toBase58());
+  r.quotePaid = g(8).readBigUInt64LE().toString();
+  r.maxCost = g(8).readBigUInt64LE().toString();
+  r.createdAt = Number(g(8).readBigInt64LE());
+  return r;
+}
+
 // PriceUpdateV2 (Full verification): verification_level @40, price_message @41,
 // publish_time @93, prev_publish_time @101. Returns null on wrong owner/disc/feed.
 function decodePythFeed(buf) {
@@ -99,4 +122,4 @@ async function programHash() {
 function solscanTx(sig) { return `https://solscan.io/tx/${sig}?cluster=devnet`; }
 function solscanAccount(addr) { return `https://solscan.io/account/${addr}?cluster=devnet`; }
 
-module.exports = { getConn, ladderPda, roundPda, authPda, marketPda, decodeRound, decodeLadder, decodePythFeed, programHash, solscanTx, solscanAccount };
+module.exports = { getConn, ladderPda, roundPda, authPda, marketPda, decodeRound, decodeLadder, decodeTicket, decodePythFeed, programHash, solscanTx, solscanAccount };

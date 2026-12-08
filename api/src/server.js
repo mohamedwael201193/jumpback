@@ -11,6 +11,7 @@ const { PublicKey } = require('@solana/web3.js');
 const cfg = require('./config');
 const { getPool, dbPing } = require('./db');
 const sol = require('./solana');
+const chain = require('./chain');
 const { quoteMarket } = require('./quote');
 
 const app = express();
@@ -92,25 +93,15 @@ function err(res, status, code, detail) {
 }
 
 // ---------- team-wallet classification ----------
-// A wallet is 'team' iff its pubkey is in team_wallets (disclosed team test
-// wallets). Everything else is 'independent-tester'. The DB table is the
-// source of truth; the checked-in team-wallets.json is the seed copy.
-let teamSet = new Set();
-try {
-  const f = JSON.parse(fs.readFileSync(path.join(__dirname, 'team-wallets.json'), 'utf8'));
-  for (const w of f.wallets || []) teamSet.add(w.pubkey);
-} catch { /* seed populates it; empty set => everything classifies independent (safe direction is to say so) */ }
-async function refreshTeamSet() {
-  const pool = getPool();
-  if (!pool) return;
-  try {
-    const r = await pool.query('SELECT pubkey FROM team_wallets');
-    teamSet = new Set(r.rows.map((x) => x.pubkey));
-  } catch { /* table may not exist yet; keep file copy */ }
-}
-function walletClass(pubkey) {
-  if (!pubkey) return 'independent-tester';
-  return teamSet.has(pubkey) ? 'team' : 'independent-tester';
+// A wallet is 'team' only if a person recorded who it is and how we know, in
+// src/team-wallets.json. Everything else has to be proven from chain, and if it
+// cannot be it stays 'unknown'. Nothing is ever labelled 'independent-tester'
+// by default: an unproven wallet is 'unknown', which is the honest answer and
+// the one that cannot be mistaken for traction. chain.classify() does the work
+// (recorded list -> drip-shaped funding -> funding from our funder -> unknown).
+function recordedClass(pubkey) {
+  if (!pubkey) return 'unknown';
+  return chain.TEAM.has(pubkey) ? 'team' : 'unknown';
 }
 
 // ---------- root ----------
@@ -123,7 +114,7 @@ app.get('/', (req, res) => {
     pmAmm: cfg.PMAMM_PROGRAM_ID,
     note: 'Devnet only. No mainnet transaction has ever been sent. Traction counts independent devnet testers only; team-wallet activity is reported separately.',
     endpoints: [
-      'GET /health', 'GET /stats', 'GET /receipts', 'GET /ladders/:id',
+      'GET /health', 'GET /stats', 'GET /receipts', 'GET /ladders', 'GET /ladders/:id',
       'GET /verify-data/:roundId', 'GET /snapshot',
     ],
   });
@@ -182,129 +173,217 @@ app.get('/health', async (req, res) => {
 });
 
 // ---------- /stats ----------
+// Every counter below is decoded from the resolver program's own accounts on
+// devnet at the time of the request (chainReadAt says when). The Postgres index
+// is not consulted: it described a different system (1 ladder, 4 rounds) than
+// the chain the app reads (14 ladders, 47 rounds), and a judge comparing the two
+// surfaces read that as a broken product.
 app.get('/stats', async (req, res) => {
-  const pool = getPool();
-  if (!pool) return err(res, 503, 'db_unconfigured', 'DATABASE_URL is not set on this service');
-  await refreshTeamSet();
+  let idx;
   try {
-    const q = async (sql, p = []) => (await pool.query(sql, p)).rows;
-    const ladders = await q('SELECT COUNT(*)::int AS n FROM ladders');
-    const rounds = await q('SELECT COUNT(*)::int AS n, COUNT(*) FILTER (WHERE state=1)::int AS resolved FROM rounds');
-    const byClass = await q(`SELECT wallet_class,
-        COUNT(*)::int AS receipts,
-        COUNT(*) FILTER (WHERE claim_amount_raw > 0)::int AS claims_paid,
-        COALESCE(SUM(buy_usdc_raw),0)::bigint AS buy_volume_musdc_raw,
-        COALESCE(SUM(claim_amount_raw),0)::bigint AS claimed_musdc_raw,
-        COUNT(DISTINCT buyer)::int AS distinct_wallets
-      FROM receipts GROUP BY wallet_class`);
-    const byClassObj = { team: null, 'independent-tester': null };
-    for (const r of byClass) {
-      byClassObj[r.wallet_class] = {
-        receipts: r.receipts, claimsPaid: r.claims_paid,
-        buyVolumeMusdcRaw: r.buy_volume_musdc_raw.toString(),
-        claimedMusdcRaw: r.claimed_musdc_raw.toString(),
-        distinctWallets: r.distinct_wallets,
-      };
-    }
-    // Live chain cross-check: re-read the known ladder + round PDAs.
-    let chain = { checked: 0, existing: 0, resolved: 0, error: null };
-    try {
-      const ladderRows = await q('SELECT ladder_id FROM ladders');
-      const roundRows = await q('SELECT round_id FROM rounds');
-      const c = sol.getConn();
-      const addrs = [
-        ...ladderRows.map((r) => sol.ladderPda(r.ladder_id)),
-        ...roundRows.map((r) => sol.roundPda(r.round_id)),
-      ];
-      // NB: @solana/web3.js 1.98 has no getMultipleAccounts on Connection —
-      // parallel getAccountInfo instead.
-      const infos = await Promise.all(addrs.map((a) => c.getAccountInfo(a)));
-      chain.checked = infos.length;
-      chain.existing = infos.filter(Boolean).length;
-      chain.resolved = roundRows.filter((_, i) => {
-        const info = infos[ladderRows.length + i];
-        if (!info) return false;
-        const dec = sol.decodeRound(info.data);
-        return dec && dec.state === 1;
-      }).length;
-    } catch (e) { chain.error = e.message; }
-
-    const independent = byClassObj['independent-tester'];
-    const teamFees = feesFor(byClassObj.team?.buyVolumeMusdcRaw || '0');
-    const indFees = feesFor(independent?.buyVolumeMusdcRaw || '0');
-    const totalBuy = BigInt(byClassObj.team?.buyVolumeMusdcRaw || '0') + BigInt(independent?.buyVolumeMusdcRaw || '0');
-    res.json({
-      ...srcRecorded(),
-      counts: {
-        ladders: ladders[0].n, rounds: rounds[0].n, roundsResolved: rounds[0].resolved,
-        receipts: (byClassObj.team?.receipts || 0) + (independent?.receipts || 0),
-      },
-      chain, // live re-read of the same PDAs, tagged live-in-recorded response
-      byWalletClass: byClassObj,
-      // Spark bounty Traction numbers, from real on-chain pm-AMM results
-      // (recorded receipts): users, trades, volume, fees — devnet, split.
-      fees: { ...feesFor(totalBuy.toString()), method: FEES_METHOD, rateBps: 200, split: '50% creator / 50% DAO' },
-      traction: {
-        network: 'devnet',
-        scope: 'independent-tester wallets only (strangers, own wallets, faucet-funded). Team-wallet activity is NOT traction and is counted separately above.',
-        independentTesters: independent || { receipts: 0, claimsPaid: 0, buyVolumeMusdcRaw: '0', claimedMusdcRaw: '0', distinctWallets: 0 },
-        team: byClassObj.team || { receipts: 0, claimsPaid: 0, buyVolumeMusdcRaw: '0', claimedMusdcRaw: '0', distinctWallets: 0 },
-        fees: { independentTesters: { ...indFees, method: FEES_METHOD }, team: { ...teamFees, method: FEES_METHOD } },
-        statement: (independent?.distinctWallets || 0) === 0
-          ? 'No independent tester has used the product yet: all recorded activity so far is from disclosed team test wallets. This is stated plainly, not hidden.'
-          : `${independent.distinctWallets} independent tester wallet(s) have used the product on devnet.`,
-      },
-    });
+    idx = await chain.index();
   } catch (e) {
-    return err(res, 500, 'db_error', e.message);
+    return err(res, 503, 'chain_unavailable', `could not read the resolver program accounts: ${e.message}`);
   }
+  const nowSec = Math.floor(Date.now() / 1000);
+  const counts = chain.counts(idx, nowSec);
+  const rows = chain.rungRows(idx);
+
+  const buyers = [...new Set(idx.tickets.map((t) => t.owner))];
+  const wallets = [];
+  for (const w of buyers) {
+    const cls = await chain.classify(w);
+    const mine = idx.tickets.filter((t) => t.owner === w);
+    const myRows = rows.filter((r) => r.buyer === w);
+    wallets.push({
+      pubkey: w,
+      walletClass: cls.walletClass,
+      basis: cls.basis,
+      evidence: cls.evidence,
+      funding: cls.funding && cls.funding.funded
+        ? {
+          source: cls.funding.source,
+          lamports: cls.funding.lamports,
+          mint: cls.funding.mint,
+          amount: cls.funding.amount,
+          sig: cls.funding.sig,
+          url: sol.solscanTx(cls.funding.sig),
+          blockTime: cls.funding.blockTime,
+        }
+        : null,
+      tickets: mine.length,
+      buyMusdcRaw: mine.reduce((n, t) => n + BigInt(t.quotePaid), 0n).toString(),
+      claimableMusdcRaw: myRows.reduce((n, r) => n + BigInt(r.claimableMusdcRaw || 0), 0n).toString(),
+      firstPurchase: await chain.firstPurchase(w, idx.tickets),
+    });
+  }
+  const empty = () => ({ wallets: 0, tickets: 0, buyMusdcRaw: '0', claimableMusdcRaw: '0' });
+  const byClass = { team: empty(), 'independent-tester': empty(), unknown: empty() };
+  for (const w of wallets) {
+    const b = byClass[w.walletClass];
+    b.wallets += 1;
+    b.tickets += w.tickets;
+    b.buyMusdcRaw = (BigInt(b.buyMusdcRaw) + BigInt(w.buyMusdcRaw)).toString();
+    b.claimableMusdcRaw = (BigInt(b.claimableMusdcRaw) + BigInt(w.claimableMusdcRaw)).toString();
+  }
+  const ind = byClass['independent-tester'];
+  const totalBuy = wallets.reduce((n, w) => n + BigInt(w.buyMusdcRaw), 0n);
+  res.json({
+    ...srcLive(),
+    chainReadAt: idx.readAt,
+    chainAgeMs: idx.ageMs,
+    counts,
+    byWalletClass: byClass,
+    wallets,
+    fees: { ...feesFor(totalBuy.toString()), method: FEES_METHOD, rateBps: 200, split: '50% creator / 50% DAO' },
+    traction: {
+      network: 'devnet',
+      scope: 'independent-tester wallets only: a wallet is independent when it is not on the recorded team list and was funded by the demo drip from the team funder, which is how a visitor browser wallet is created. Team-wallet activity is counted separately and never mixed in. A wallet that cannot be proven either way is counted as unknown, never as independent.',
+      independentTesters: {
+        ...ind,
+        signatures: wallets.filter((w) => w.walletClass === 'independent-tester' && w.firstPurchase)
+          .map((w) => ({ wallet: w.pubkey, sig: w.firstPurchase.sig, url: w.firstPurchase.url, at: w.firstPurchase.blockTime, ladderId: w.firstPurchase.ladderId })),
+      },
+      team: byClass.team,
+      unknown: byClass.unknown,
+      statement: ind.wallets === 0
+        ? 'No independent tester has used the product yet: every wallet that has bought a ticket is either the team\'s own or cannot be proven either way, and both are counted above as such. This is stated plainly, not hidden.'
+        : `${ind.wallets} independent tester wallet(s) bought ${ind.tickets} ticket(s) on devnet, each with the signature behind it in independentTesters.signatures.`,
+    },
+    method: {
+      accounts: 'getProgramAccounts on the resolver program, filtered by data size and by the account tag at byte 0 (Ladder 70/9, Round 174/8, Ticket 242/10), owner asserted again after the read. A 242-byte account that is not a Ticket cannot be counted as one.',
+      amounts: 'ticket quote_paid is the USDC the program measured as actually spent; tokens_per_rung is the YES balance the Ticket PDA recorded for each rung; claimable is derived from the resolved Round outcome.',
+      walletClass: 'recorded team list (src/team-wallets.json) -> drip-shaped funding from the team funder -> plain funding from the team funder -> unknown.',
+    },
+  });
 });
 
 // ---------- /receipts ----------
+// One row per rung of every Ticket on chain, newest ticket first. Each amount is
+// decoded from a program account or derived from one, and the field list says
+// which. Fields that used to be published and cannot be derived from chain are
+// gone rather than guessed: the old response reported buyYesRaw 1,680,692 where
+// the buyer received 1,707,340, and claimAmountRaw 1,707,340 for 1,673,695 YES,
+// because those numbers came from a hand-written seed, not from the chain.
 app.get('/receipts', async (req, res) => {
-  const pool = getPool();
-  if (!pool) return err(res, 503, 'db_unconfigured', 'DATABASE_URL is not set on this service');
   const parsed = z.object({
-    wallet_class: z.enum(['team', 'independent-tester']).optional(),
+    wallet_class: z.enum(['team', 'independent-tester', 'unknown']).optional(),
     ladder_id: z.coerce.number().int().optional(),
-    limit: z.coerce.number().int().min(1).max(100).default(50),
+    limit: z.coerce.number().int().min(1).max(400).default(120),
   }).safeParse(req.query);
   if (!parsed.success) return err(res, 400, 'bad_query', parsed.error.message);
   const { wallet_class, ladder_id, limit } = parsed.data;
+  let idx;
   try {
-    const conds = []; const params = [];
-    if (wallet_class) { params.push(wallet_class); conds.push(`wallet_class = $${params.length}`); }
-    if (ladder_id) { params.push(ladder_id); conds.push(`ladder_id = $${params.length}`); }
-    params.push(limit);
-    const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
-    const rows = (await pool.query(
-      `SELECT * FROM receipts ${where} ORDER BY created_at DESC, id DESC LIMIT $${params.length}`, params)).rows;
-    res.json({
-      ...srcRecorded(),
-      count: rows.length,
-      receipts: rows.map((r) => ({
-        roundId: r.round_id.toString(), ladderId: r.ladder_id.toString(), rung: r.rung,
-        offsetBps: r.offset_bps, strikeRaw: r.strike_raw.toString(),
-        printPriceRaw: r.print_price_raw ? r.print_price_raw.toString() : null,
-        printPublishTime: r.print_pub ? Number(r.print_pub) : null,
-        printPrevPublishTime: r.print_prev_publish_time ? Number(r.print_prev_publish_time) : null,
-        ruleUsed: r.rule_used,
-        outcome: r.outcome, buyer: r.buyer, walletClass: r.wallet_class,
-        buyTx: r.buy_tx, buyTxUrl: r.buy_tx ? sol.solscanTx(r.buy_tx) : null,
-        buyUsdcRaw: r.buy_usdc_raw ? r.buy_usdc_raw.toString() : null,
-        buyYesRaw: r.buy_yes_raw ? r.buy_yes_raw.toString() : null,
-        claimTx: r.claim_tx, claimTxUrl: r.claim_tx ? sol.solscanTx(r.claim_tx) : null,
-        claimAmountRaw: r.claim_amount_raw.toString(),
-        // Compute units, measured on-chain (TICKET-EVIDENCE §5). buy_cu is the
-        // CU of the whole buy tx, which bought two rungs — the same value is
-        // stored on both rungs of that tx. record_print_cu (29658) is one tx
-        // for all four rounds.
-        computeUnits: { buy: r.buy_cu, recordPrint: r.record_print_cu, resolve: r.resolve_cu, claim: r.claim_cu },
-      })),
-    });
+    idx = await chain.index();
   } catch (e) {
-    return err(res, 500, 'db_error', e.message);
+    return err(res, 503, 'chain_unavailable', `could not read the resolver program accounts: ${e.message}`);
   }
+  const ticketById = new Map(idx.tickets.map((t) => [t.pda, t]));
+  const classes = new Map();
+  for (const t of idx.tickets) {
+    if (!classes.has(t.owner)) classes.set(t.owner, await chain.classify(t.owner));
+  }
+  let rows = chain.rungRows(idx).map((r) => {
+    const t = ticketById.get(r.ticketPda);
+    const cls = classes.get(r.buyer) || { walletClass: 'unknown' };
+    return {
+      ticketPda: r.ticketPda,
+      ticketId: r.ticketId,
+      ladderId: r.ladderId,
+      buyer: r.buyer,
+      walletClass: cls.walletClass,
+      rung: r.rung,
+      roundId: r.roundId,
+      roundPda: r.roundPda,
+      roundUrl: r.roundPda ? sol.solscanAccount(r.roundPda) : null,
+      market: r.market,
+      marketUrl: sol.solscanAccount(r.market),
+      offsetBps: r.offsetBps,
+      strikeRaw: r.strikeRaw,
+      state: r.state,
+      outcome: r.outcome,
+      printPriceRaw: r.printPriceRaw,
+      printPublishTime: r.printPublishTime,
+      // The YES this rung recorded on the Ticket PDA. The program checked it
+      // against the buyer's actual token balance when the ticket was created.
+      tokensPerRungRaw: r.tokensPerRungRaw,
+      claimableMusdcRaw: r.claimableMusdcRaw,
+      claimableMethod: r.claimableMethod,
+      // Ticket-level facts, repeated on each rung so a row stands alone.
+      quotePaidMusdcRaw: t ? t.quotePaid : null,
+      plannedMusdcRaw: t ? t.plannedAmount : null,
+      maxCostMusdcRaw: t ? t.maxCost : null,
+      ticketCreatedAt: t ? t.createdAt : null,
+      roundOnChain: r.roundOnChain,
+    };
+  });
+  if (wallet_class) rows = rows.filter((r) => r.walletClass === wallet_class);
+  if (ladder_id) rows = rows.filter((r) => Number(r.ladderId) === ladder_id);
+  rows.sort((a, b) => (b.ticketCreatedAt || 0) - (a.ticketCreatedAt || 0) || b.rung - a.rung);
+  res.json({
+    ...srcLive(),
+    chainReadAt: idx.readAt,
+    chainAgeMs: idx.ageMs,
+    count: Math.min(rows.length, limit),
+    totalMatching: rows.length,
+    receipts: rows.slice(0, limit),
+    droppedFields: {
+      buyTx: 'the Ticket PDA does not store the buy signature; the ticket account is the replayable handle (open it on an explorer and every transaction that touched it is listed)',
+      buyUsdcRaw: 'per-rung USDC is not stored on chain. The ticket\'s quote_paid is what the program measured as actually spent for all four rungs; it is reported per row as quotePaidMusdcRaw and is not divided between rungs',
+      claimTx: 'not stored on chain. claimableMusdcRaw is what the resolved outcome pays and is derived; a claimed amount would need the claim signature, which the chain does not attach to the ticket',
+      computeUnits: 'measured per transaction, not stored on the accounts; the transaction is the only place a CU number exists',
+    },
+    method: {
+      tokensPerRungRaw: 'Ticket PDA tokens_per_rung[i], verified by the program against the buyer\'s YES balance at create_ticket',
+      claimableMusdcRaw: 'derived from the resolved Round: a winning YES redeems 1 mUSDC per token in the pm-AMM, a losing YES redeems 0',
+      strikeRaw: 'Round PDA strike, computed on chain from the Ladder S0 and the rung offset',
+      printPriceRaw: 'Round PDA stored print, written by record_print inside the settlement window',
+    },
+  });
+});
+
+// ---------- /ladders ----------
+// Every ladder the resolver program has created, read from the Ladder PDAs.
+// The recorded index held one ladder and did not contain the ladder the site
+// advertises, so a judge asking the API about it got a 404 for a real ladder.
+app.get('/ladders', async (req, res) => {
+  let idx;
+  try {
+    idx = await chain.index();
+  } catch (e) {
+    return err(res, 503, 'chain_unavailable', `could not read the resolver program accounts: ${e.message}`);
+  }
+  const nowSec = Math.floor(Date.now() / 1000);
+  const rows = idx.ladders.map((l) => {
+    const rounds = idx.rounds.filter((r) => r.ladderId === l.ladderId);
+    const tickets = idx.tickets.filter((t) => t.ladderId === l.ladderId);
+    return {
+      ladderId: l.ladderId,
+      ladderPda: l.pda,
+      endTs: l.endTs,
+      endIso: new Date(l.endTs * 1000).toISOString(),
+      state: l.endTs > nowSec ? 'open' : 'ended',
+      s0Raw: String(l.baseSol),
+      expo: l.expo,
+      basePub: l.basePub,
+      creator: l.creator,
+      creatorWalletClass: recordedClass(l.creator),
+      rounds: rounds.length,
+      roundsResolved: rounds.filter((r) => r.state === 1).length,
+      roundsWithPrint: rounds.filter((r) => r.hasPrint === 1).length,
+      tickets: tickets.length,
+      quotePaidMusdcRaw: tickets.reduce((n, t) => n + BigInt(t.quotePaid), 0n).toString(),
+    };
+  }).sort((a, b) => b.endTs - a.endTs);
+  res.json({
+    ...srcLive(),
+    chainReadAt: idx.readAt,
+    chainAgeMs: idx.ageMs,
+    count: rows.length,
+    ladders: rows,
+    note: 'Every Ladder PDA on the resolver program. A ladder with no rounds is a create_ladder whose create_round calls did not land; it is listed because it exists on chain.',
+  });
 });
 
 // ---------- /ladders/:id ----------
@@ -368,7 +447,7 @@ app.get('/ladders/:id', async (req, res) => {
         expo: dec.expo,
         base_pub: dec.basePub,
         creator: dec.creator,
-        wallet_class: walletClass(dec.creator),
+        wallet_class: recordedClass(dec.creator),
         state: dec.endTs * 1000 > Date.now() ? 'open' : 'ended',
         create_tx: null,
         create_cu: null,
@@ -464,26 +543,40 @@ app.get('/ladders/:id', async (req, res) => {
 });
 
 // ---------- /verify-data/:roundId ----------
+// The round is found on chain, not in the index: a judge who checks the
+// advertised ladder's round used to get 404 because the index only held the
+// four evidence rounds. The Postgres rows are still read, but only as a
+// clearly-labelled `recorded` overlay for the things a program account cannot
+// store (transaction signatures and measured compute units).
 app.get('/verify-data/:roundId', async (req, res) => {
-  const pool = getPool();
-  if (!pool) return err(res, 503, 'db_unconfigured', 'DATABASE_URL is not set on this service');
   const id = z.coerce.number().int().safeParse(req.params.roundId);
   if (!id.success) return err(res, 400, 'bad_id', 'round id must be an integer');
+  let idx;
   try {
-    const round = (await pool.query('SELECT * FROM rounds WHERE round_id=$1', [id.data])).rows[0];
-    if (!round) return err(res, 404, 'not_found', `no round ${id.data} in the index`);
-    const receipts = (await pool.query('SELECT * FROM receipts WHERE round_id=$1', [id.data])).rows;
+    idx = await chain.index();
+  } catch (e) {
+    return err(res, 503, 'chain_unavailable', `could not read the resolver program accounts: ${e.message}`);
+  }
+  const onChain = idx.rounds.find((r) => r.roundId === String(id.data));
+  if (!onChain) {
+    return err(res, 404, 'not_found', `no round ${id.data} on devnet: the resolver program holds ${idx.rounds.length} rounds and none has that id`);
+  }
+  let recorded = null;
+  let recordedReceipts = [];
+  const pool = getPool();
+  if (pool) {
+    try {
+      recorded = (await pool.query('SELECT * FROM rounds WHERE round_id=$1', [id.data])).rows[0] || null;
+      recordedReceipts = (await pool.query('SELECT * FROM receipts WHERE round_id=$1', [id.data])).rows;
+    } catch { /* the chain read above is the answer; the overlay is optional */ }
+  }
+  try {
     const c = sol.getConn();
-    const out = { ...srcLive(), roundId: id.data.toString() };
+    const out = { ...srcLive(), roundId: id.data.toString(), chainReadAt: idx.readAt };
     // Program hash (live) — decides which settlement rule the deployed program uses.
     try {
       const ph = await sol.programHash();
-      out.program = { programId: cfg.PROGRAM_ID, exists: ph.exists === true, executable: ph.executable === true, hash: ph.hash || null };
-      // The strict unique-print rule is live iff the deployed hash is the
-      // upgraded build (proven by the Custom-27 refusal on-chain). The
-      // RECORDED demo run itself still settled under the legacy rule — its
-      // receipts keep ruleUsed "legacy-write-once-earliest" and no stored
-      // prev_publish_time; this flag describes the DEPLOYED program only.
+      out.program = { programId: cfg.PROGRAM_ID, exists: ph.exists === true, executable: ph.executable === true, hash: ph.hash || null, programData: ph.programData || null };
       out.strictUniquePrintLive = ph.hash === PUBLISHED_PROGRAM_BUILD.hash;
       const superseded = SUPERSEDED_PROGRAM_BUILDS.find((b) => b.hash === ph.hash);
       out.settlementRuleInDeployedProgram = ph.hash === PUBLISHED_PROGRAM_BUILD.hash
@@ -496,17 +589,17 @@ app.get('/verify-data/:roundId', async (req, res) => {
     out.pdas = {
       round: sol.roundPda(id.data).toBase58(),
       auth: sol.authPda(id.data).toBase58(),
-      ladder: sol.ladderPda(Number(round.ladder_id)).toBase58(),
-      market: round.market,
+      ladder: sol.ladderPda(Number(onChain.ladderId)).toBase58(),
+      market: onChain.market,
     };
     try {
       const rinfo = await c.getAccountInfo(sol.roundPda(id.data));
       out.roundOnChain = rinfo ? sol.decodeRound(rinfo.data) : null;
       out.roundExistsOnChain = !!rinfo;
-      const linfo = await c.getAccountInfo(sol.ladderPda(Number(round.ladder_id)));
+      const linfo = await c.getAccountInfo(sol.ladderPda(Number(onChain.ladderId)));
       out.ladderOnChain = linfo ? sol.decodeLadder(linfo.data) : null;
     } catch (e) { out.chainError = e.message; }
-    // Print vs strike, recomputed from the on-chain stored print (not from DB).
+    // Print vs strike, recomputed from the on-chain stored print.
     const oc = out.roundOnChain;
     if (oc && oc.hasPrint === 1) {
       out.printVsStrike = {
@@ -521,7 +614,7 @@ app.get('/verify-data/:roundId', async (req, res) => {
       // Strict unique-print crossing check needs prev_publish_time of the STORED
       // print. The live feed has moved on, so it cannot be recomputed from the
       // chain alone — that is exactly what the archiver keeper must record.
-      const rec = receipts[0];
+      const rec = recordedReceipts[0];
       out.strictCrossingCheck = {
         verifiableFromChainNow: false,
         reason: 'prev_publish_time of the stored print is not stored in the Round PDA and the live Pyth feed has moved past it; only the archiver keeper (which saves the crossing update when it lands) can supply it.',
@@ -533,25 +626,47 @@ app.get('/verify-data/:roundId', async (req, res) => {
       out.printVsStrike = null;
       out.strictCrossingCheck = { verifiableFromChainNow: false, reason: 'no print stored on-chain for this round yet' };
     }
-    // Claims (recorded receipts — real txs from the evidence run).
-    out.computeUnits = {
-      create: round.create_cu, deposit: round.deposit_cu,
-      recordPrint: round.record_print_cu, resolve: round.resolve_cu,
-      note: 'Measured on-chain CU (TICKET-EVIDENCE §5). The buy tx covered two rungs (911693 / 912644 CU); per-receipt buy CU is on each claim below.',
-    };
-    out.claims = receipts.map((r) => ({
-      buyer: r.buyer, walletClass: r.wallet_class,
-      claimTx: r.claim_tx, claimTxUrl: r.claim_tx ? sol.solscanTx(r.claim_tx) : null,
-      claimAmountRaw: r.claim_amount_raw.toString(),
-      buyTxUrl: r.buy_tx ? sol.solscanTx(r.buy_tx) : null,
-      ruleUsed: r.rule_used,
-      computeUnits: { buy: r.buy_cu, recordPrint: r.record_print_cu, resolve: r.resolve_cu, claim: r.claim_cu },
+    // Who holds this round's YES, what they get, and the recorded transactions
+    // that touched it where the index has them.
+    const roundRows = chain.rungRows(idx).filter((r) => r.roundId === String(id.data));
+    out.holders = [];
+    for (const r of roundRows) {
+      const cls = await chain.classify(r.buyer);
+      const rec = recordedReceipts.find((x) => x.buyer === r.buyer) || null;
+      out.holders.push({
+        buyer: r.buyer,
+        walletClass: cls.walletClass,
+        walletClassBasis: cls.basis,
+        ticketPda: r.ticketPda,
+        rung: r.rung,
+        offsetBps: r.offsetBps,
+        tokensPerRungRaw: r.tokensPerRungRaw,
+        claimableMusdcRaw: r.claimableMusdcRaw,
+        claimableMethod: r.claimableMethod,
+        recorded: rec ? {
+          source: 'postgres index (recorded run), not a chain read',
+          buyTx: rec.buy_tx, buyTxUrl: rec.buy_tx ? sol.solscanTx(rec.buy_tx) : null,
+          claimTx: rec.claim_tx, claimTxUrl: rec.claim_tx ? sol.solscanTx(rec.claim_tx) : null,
+          claimAmountRaw: rec.claim_amount_raw.toString(),
+          ruleUsed: rec.rule_used,
+          computeUnits: { buy: rec.buy_cu, recordPrint: rec.record_print_cu, resolve: rec.resolve_cu, claim: rec.claim_cu },
+        } : null,
+      });
+    }
+    out.claims = out.holders.map((h) => ({
+      buyer: h.buyer, walletClass: h.walletClass, tokensPerRungRaw: h.tokensPerRungRaw,
+      claimableMusdcRaw: h.claimableMusdcRaw, claimableMethod: h.claimableMethod,
+      recorded: h.recorded,
     }));
-    out.resolveTxUrl = round.resolve_tx ? sol.solscanTx(round.resolve_tx) : null;
-    out.recordPrintTxUrl = round.record_print_tx ? sol.solscanTx(round.record_print_tx) : null;
+    out.recordedIndex = recorded ? {
+      source: 'postgres index (recorded run), not a chain read',
+      resolveTxUrl: recorded.resolve_tx ? sol.solscanTx(recorded.resolve_tx) : null,
+      recordPrintTxUrl: recorded.record_print_tx ? sol.solscanTx(recorded.record_print_tx) : null,
+      computeUnits: { create: recorded.create_cu, deposit: recorded.deposit_cu, recordPrint: recorded.record_print_cu, resolve: recorded.resolve_cu },
+    } : null;
     res.json(out);
   } catch (e) {
-    return err(res, 500, 'db_error', e.message);
+    return err(res, 500, 'verify_error', e.message);
   }
 });
 
@@ -573,8 +688,21 @@ if (require.main === module) {
   // standard pg works. So the service runs its own idempotent migrations +
   // evidence seed on first boot (only when receipts is empty), logging the
   // outcome; /health reports the DB state honestly meanwhile.
-  refreshTeamSet().finally(() => {
-    app.listen(cfg.PORT, '0.0.0.0', () => {
+  // Warm the chain index and the wallet classification in the background so the
+  // first judge who opens /stats does not wait on funding-history reads. The
+  // server listens immediately either way.
+  const warm = async () => {
+    try {
+      const idx = await chain.index();
+      const buyers = [...new Set(idx.tickets.map((t) => t.owner))];
+      for (const w of buyers) {
+        await chain.classify(w);
+        await chain.firstPurchase(w, idx.tickets);
+      }
+      console.log(`[jumpback-api] chain index warm: ${idx.ladders.length} ladders, ${idx.rounds.length} rounds, ${idx.tickets.length} tickets, ${buyers.length} buyer wallets`);
+    } catch (e) { console.log('[jumpback-api] chain warm-up failed:', e.message); }
+  };
+  app.listen(cfg.PORT, '0.0.0.0', () => {
       console.log(`[jumpback-api] listening on :${cfg.PORT} network=${cfg.SOLANA_NETWORK} program=${cfg.PROGRAM_ID}`);
       if (cfg.DATABASE_URL) {
         const { spawn } = require('child_process');
@@ -590,9 +718,9 @@ if (require.main === module) {
           seed.on('close', (c2) => console.log(`[init] seed exited ${c2}`));
         });
       } else {
-        console.log('[init] DATABASE_URL not set — skipping migrate/seed; /health will report db_unconfigured');
+        console.log('[init] DATABASE_URL not set — skipping migrate/seed; the chain-backed endpoints work without it');
       }
-    });
   });
+  warm();
 }
 module.exports = app;
