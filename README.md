@@ -191,40 +191,48 @@ The proof page prints a counter over the program account's whole signature histo
 
 ## Traction, derived from chain rather than claimed
 
-Every number here comes from one command, `cd api && npm install && npm run chain:index`, which enumerates the program's own accounts and then traces how each wallet that bought a ticket was funded. Run it and you get this list back. Read at 2026-12-08 07:27 EET.
+Every number here comes from one command, `cd api && npm install && npm run chain:index`, which enumerates the program's own accounts and then traces how each wallet that bought a ticket was funded. Read at finalized slot **530742975** on 2026-12-08 07:11 EET, so the block will age.
 
 | What | Count | How it is derived |
 |---|---|---|
-| Tickets bought | 19 | Ticket PDAs: `getProgramAccounts` on `9Gcq1Fxx…`, data size 242, tag byte 10 |
-| Buyer wallets | 5 | distinct `owner` fields across those 19 tickets |
-| Rungs bought | 76 | 19 tickets × 4 rungs |
+| Tickets bought | 21 | Ticket PDAs: `getProgramAccounts` on `9Gcq1Fxx…`, data size 242, tag byte 10 |
+| Buyer wallets | 7 | distinct `owner` fields across those 21 tickets |
+| Rungs in tickets | 84 | 21 tickets × 4. A rung is a position inside a ticket, pointing at one round; several tickets can point at the same round |
+| Round PDAs on chain | 47 | Round PDAs, data size 174, tag byte 8, spread across 14 ladders |
 | Ladders created | 14 | Ladder PDAs, data size 70, tag byte 9 |
-| Rounds created | 47 | Round PDAs, data size 174, tag byte 8 |
 | Prints recorded | 9 | rounds whose stored print is non-zero |
 | Rounds settled | 9 | rounds with an outcome and a resolver |
 | Rounds past their end and unresolved | 34 | end time below the chain clock, no print stored |
+| mUSDC spent, as the tickets report it | 84.000000 | sum of `Ticket.quote_paid` over the 21 tickets, 21 × 4.000000. Ticket-reported, not a measured swap delta |
+| pm-AMM fee derived on that spend | 1.680000 | reported spend × `SWAP_FEE_BPS` 200, which is 2% on the USDC leg split 1% creator / 1% protocol DAO. Derived, not measured per trade |
+
+That block is a recorded read at slot 530742975 and it will age. The live count, decoded from the program's accounts at request time, is at [jumpback-rho.vercel.app/api/stats](https://jumpback-rho.vercel.app/api/stats).
 
 The 34 rounds past their end are not settled, and nothing on chain expires them. The window bounds the print's `publish_time`, not when `record_print` is called: the instruction never reads the clock, so a round stays open and settles on the first in-window print anyone records, however late. What a missed window costs is the easy path: the live push account no longer holds an update from inside it, so someone has to supply a guardian-signed update stamped inside the window for that rung. If none ever is, `resolve` reverts with `NoPrint` (23) and nothing refunds the money.
 
-The precise position on those 35, because two true statements sat side by side and read as a contradiction. The program sets no deadline on `record_print`: it bounds the print's `publish_time`, not when the call is made. Reaching a round after its window needs a guardian-signed Pyth update stamped inside that window, posted through the Pyth receiver, and the receiver takes the VAA rather than raw account bytes. Our archiver stores the raw push-account bytes, so what it holds cannot be posted back. The signed-update endpoint of Hermes and of the benchmarks API both answer 401 without a Pyth API key, and nothing in this repo references Hermes. So with the tooling in this repo a missed window is not recoverable in practice, and we do not claim a recovery path we cannot demonstrate.
+The precise position on those 34, because two true statements sat side by side and read as a contradiction. The program sets no deadline on `record_print`: it bounds the print's `publish_time`, not when the call is made. Reaching a round after its window needs a guardian-signed Pyth update stamped inside that window, posted through the Pyth receiver, and the receiver takes the VAA rather than raw account bytes. Our archiver stores the raw push-account bytes, so what it holds cannot be posted back. The signed-update endpoint of Hermes and of the benchmarks API both answer 401 without a Pyth API key, and nothing in this repo references Hermes. So with the tooling in this repo a missed window is not recoverable in practice, and we do not claim a recovery path we cannot demonstrate.
 
 None of those 34 holds a print: `has_print` is 0 on all of them, so none can settle, and nothing refunds the money. The one round that had a print recorded inside its window is the one below, and it has settled.
 
 Settlement does not need us, and it does not expire with the window. Round 17967047161 on ladder 1796704716 recorded a print stamped 1796705052, 21 s after `end`, so its window closed at 1796705631. A freshly generated devnet signer holding 0.009995 SOL, with no data account and no authority of any kind, resolved it 56 minutes later in one transaction at slot 530720467: outcome YES, print 5952072438 against strike 5896963956, signature `d23pRA8zi3aG4bAxquPZaFE8Yy3za7KiuGARCA5HAt99FtaPWKvzWVvLzFH7P8dVhcaSNGTs5fdvd8iURSeawg5` ([explorer](https://solscan.io/tx/d23pRA8zi3aG4bAxquPZaFE8Yy3za7KiuGARCA5HAt99FtaPWKvzWVvLzFH7P8dVhcaSNGTs5fdvd8iURSeawg5?cluster=devnet)). The resolver recorded on the round is that wallet.
 
-The five buyers, and why each is ours:
+The seven buyer wallets, and why each is ours:
 
 | Buyer wallet | Tickets | Class | Evidence |
 |---|---|---|---|
-| `2rmj1bz…` | 10 | team | key held; this is the demo drip funder |
-| `7KXHKS…` | 3 | team-funded | funded from `2rmj1bz` with 0.15 SOL before its first purchase |
-| `9nb5V8…` | 3 | team-funded | funded from `2rmj1bz` with 0.02 SOL before its first purchase |
-| `9WoQkZ…` | 2 | team-funded | funded from `2rmj1bz` with 0.05 SOL before its first purchase |
-| `9tYGruzk…` | 1 | team, key not held | created ladder 1796704174 and recorded its print |
+| `2rmj1bz…` | 10 | team | key held: the demo drip funder and the primary test buyer |
+| `7KXHKS…` | 3 | team-funded | funded from `2rmj1bz` with 0.15 SOL before its first purchase, 2026-12-07 21:14 UTC |
+| `9nb5V8…` | 3 | team-funded | funded from `2rmj1bz` with 0.02 SOL before its first purchase, 2026-12-08 02:27 UTC |
+| `9WoQkZ…` | 2 | team-funded | funded from `2rmj1bz` with 0.05 SOL before its first purchase, 2026-12-07 21:18 UTC |
+| `9tYGruzk…` | 1 | team, key not held | created ladder 1796704174 and recorded its print; we do not hold the key |
+| `C6qSx7By…` | 1 | team, funnel test | created and funded by us at 2026-12-08 04:40 UTC, one ticket on ladder 1797019200 |
+| `HjGpEkRX…` | 1 | team, funnel test | created and funded by us at 2026-12-08 04:42 UTC, one ticket on ladder 1797019200 |
 
-One of the five is ours but we cannot sign for it: `9tYGruzk…` created ladder 1796704174 and recorded its print, and we do not hold that key. It is listed because we operated it, not because we can prove who holds it today, and that row should be read with that caveat.
+All 7 owner addresses are ours and every one is on the recorded list in [`api/src/team-wallets.json`](api/src/team-wallets.json) with the transaction that shows how it was funded. Five were funded by our own team funders before their first purchase. The last two were created by us in our clean-browser funnel test on 2026-12-08, each funded 0.02 SOL by the team funder; that is the same amount the demo drip pays a visitor wallet, so what makes those two ours is the recorded list and our own run, not the funding shape on its own. No visitor has bought a ticket.
 
-**Independent users: 0.** That is not an assertion about the world, it is the output of a rule that is written down in [`api/src/team-wallets.json`](api/src/team-wallets.json): a wallet counts as ours only if it is on that list with the funding evidence that put it there; a wallet funded by the demo drip at exactly 0.01 SOL and 5 mUSDC is a visitor wallet created in a browser; anything else is classed `unknown` and never `independent`. Every wallet that has bought a ticket, created a ladder or supplied liquidity appears on that list, and each entry names the transaction that proves how it was funded. The proof page prints the same counts at page load from the same accounts.
+One of the seven is ours but we cannot sign for it: `9tYGruzk…` created ladder 1796704174 and recorded its print, and we do not hold that key. It is listed because we operated it, not because we can prove who holds it today, and that row should be read with that caveat.
+
+**Independent users: 0.** That is not an assertion about the world, it is the output of a rule that is written down in [`api/src/team-wallets.json`](api/src/team-wallets.json): a wallet counts as ours only if it is on that list with the funding evidence that put it there; a wallet funded by the demo drip at the drip amount is a visitor wallet created in a browser; anything else is classed `unknown` and never `independent`. Every wallet that has bought a ticket, created a ladder or supplied liquidity appears on that list, and each entry names the transaction that proves how it was funded. The proof page prints the same counts at page load from the same accounts.
 
 ---
 
