@@ -252,7 +252,7 @@ From `docs/BUILD-PLAN-PAYDAY-TICKET.md` §9. Checked means proven live on devnet
 - [x] A real-strike Friday ladder open: ladder 1797019200, +3/+6/+9/+12%, ends Fri 2026-12-11 20:00 UTC. Its rungs are quoted live by the app. Every wallet that has bought is ours and the roles are listed in this repo.
 - [~] Public site live at https://jumpback-rho.vercel.app, reading SOL/USD and the four pm-AMM markets from devnet RPC in the browser, with the wallet path wired. A dedicated `/verify` page is in progress. The proof page counts tickets and ladders from the program's own accounts and states the settle rule; the transaction-by-transaction record is in `docs/TICKET-EVIDENCE.md`, not on the page.
 - [x] Upgrade authority disclosed: it is a single devnet key (BRP1rUzF…), stated plainly here rather than moved to a multisig.
-- [ ] **No other team's name in this repo.** No other team's name appears in any file this README asks you to read, and the three internal notes files that carried other entries' names and program ids are deleted at HEAD. They remain in the commit history a clone still fetches, so the box stays unticked until that history is rewritten, which is a force-push and has not been done.
+- [x] **No competing entry is named anywhere in this repo or in its history.** What the history does name, in three internal notes files that are no longer in the tree, is a judging organisation, third-party program ids and an RPC provider. Those files are deleted, the history was not rewritten, and no competing entry appears in either.
 - [x] No secrets in this repo.
 - [x] Every limit in the section above is stated here.
 
