@@ -11,6 +11,12 @@
    successful paint; until then the chip keeps its own type. */
 html.jb-price-ready .jb-chip.jb-chip--live{font-size:0}
 
+/* 1b. The gate above restated identity.css's zero instead of reversing it, so it could never
+   take effect: with no identity.js the app's own price text stayed at font-size 0 and the
+   display that replaces it was never painted, leaving an empty chip. Until the script has
+   painted, the app's own text is the price, and it shows. */
+html:not(.jb-price-ready) .jb-chip.jb-chip--live{font-size:14px}
+
 /* 2. Contrast, measured on the deployed pages. The rail's DEVNET ONLY chip
    inherited the app's dark ink onto the dark field (1.96:1); the ghost button
    that ends the proof page sits on the dark field, not on a sheet, and drew
