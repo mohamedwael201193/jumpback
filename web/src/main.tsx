@@ -20,6 +20,10 @@ import NotFound from './routes/NotFound';
 // Devnet only. The app has no mainnet endpoint anywhere.
 // Every chain read goes through our own proxy: the public devnet endpoint rate limits a
 // single page load, and a throttled read is what left the buy button disabled.
+// One config object for the life of the app: a fresh object here makes the provider
+// hand out a new Connection on every render, which re-ran every balance read.
+const RPC_CONFIG = { commitment: 'confirmed' as const };
+
 const ENDPOINT =
   typeof window !== 'undefined' ? `${window.location.origin}/api/rpc` : clusterApiUrl('devnet');
 
@@ -45,7 +49,7 @@ function plainWalletError(e: Error): string {
 function WalletProviders({ children }: { children: ReactNode }) {
   const wallets = useMemo(() => [new PhantomWalletAdapter()], []);
   return (
-    <ConnectionProvider endpoint={ENDPOINT}>
+    <ConnectionProvider endpoint={ENDPOINT} config={RPC_CONFIG}>
       <WalletProvider
         wallets={wallets}
         autoConnect={false}

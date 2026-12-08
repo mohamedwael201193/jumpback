@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { useDemoWallet } from "../ui/demoWallet";
@@ -52,15 +52,6 @@ function humanize(e: unknown): Shown {
   return { s: first ? (first.length > 200 ? `${first.slice(0, 197)}…` : first) : 'That step did not go through.', d: blob ? raw : undefined };
 }
 
-// No chain read may hold a control down: a hung balance read used to leave the buy
-// button disabled for the whole session because its finally never ran.
-function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
-  return Promise.race([
-    p,
-    new Promise<T>((_, reject) => setTimeout(() => reject(new Error('the balance read timed out')), ms)),
-  ]);
-}
-
 export default function TicketRoute() {
   const { connection } = useConnection();
   const { publicKey: walletPk, connected, sendTransaction } = useWallet();
@@ -88,16 +79,22 @@ export default function TicketRoute() {
 
   const q = quote?.tag === 'LIVE' ? quote.quote : null;
 
+  // The connection object can be recreated by the provider on any render; keying this
+  // effect on it turned one balance read into a loop. Hold it in a ref instead.
+  const connRef = useRef(connection);
+  connRef.current = connection;
+
   useEffect(() => {
     let alive = true;
     setRebalancing(true);
     if (!publicKey) { setBalances({ usdc: null, sol: null }); setRebalancing(false); return; }
     (async () => {
       try {
+        const conn = connRef.current;
         const [sol, tok] = await withTimeout(Promise.all([
-          connection.getBalance(publicKey),
-          connection.getTokenAccountBalance(ata(USDC_MINT, publicKey)).catch(() => null),
-        ]), 8000);
+          conn.getBalance(publicKey),
+          conn.getTokenAccountBalance(ata(USDC_MINT, publicKey)).catch(() => null),
+        ]), 8000, 'the balance read timed out');
         if (alive) setBalances({ sol: sol / 1e9, usdc: tok ? Number(tok.value.amount) : 0 });
       } catch {
         if (alive) setBalances({ usdc: null, sol: null });
@@ -106,7 +103,7 @@ export default function TicketRoute() {
       }
     })();
     return () => { alive = false; };
-  }, [publicKey, connection, balTick]);
+  }, [publicKey?.toBase58(), balTick]);
 
   // A purchase outlives the tab. On load, read the record and then read the chain: the
   // chain decides what already happened, not the record.
