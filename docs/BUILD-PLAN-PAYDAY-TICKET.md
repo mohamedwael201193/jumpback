@@ -78,7 +78,7 @@ Every claim here is one a chain read backs, and the numbers live in §4 and in `
 
 ### Keyless resolver program
 - Program `9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa`, upgraded in place. Source is [`program/src/lib.rs`](../program/src/lib.rs).
-- The live `.so` sha256 is `f63b538122f2e12cd21e7904d3c0e3cae219247492ba3005be0628e45de49426` (111,576 B of ELF; the ProgramData account is 111,621 B), upgrade tx `3WHdq3…`, slot 530,849,832 (2026-12-08 13:57:26 UTC), read from devnet at RPC slot 530,852,372. `651f5a23…` (111,472 B, the build before the resolve gate), `3d543a8a…` (110,904 B) and `8283d69d…` (96,416 B) are superseded.
+- The live `.so` sha256 is `9077f825c67bcc30f2fc773afefbdc1a925cecb6159ee73a65b4ad2571c01859` (113,168 B of ELF; the ProgramData account is 113,213 B), upgrade tx `BaqaQq…`, slot 530,862,078 (2026-12-08 15:07 UTC), read from devnet at RPC slot 530,852,372. `651f5a23…` (111,472 B, the build before the resolve gate), `3d543a8a…` (110,904 B) and `8283d69d…` (96,416 B) are superseded.
 - The upgrade authority is a burner. This must change; see §6 step 7.
 
 **Instructions live today:**

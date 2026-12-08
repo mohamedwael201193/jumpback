@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { Connection, PublicKey } from '@solana/web3.js';
+const conn = new Connection('https://api.devnet.solana.com', 'confirmed');
+const pd = new PublicKey('72D71Mj58V5AuDtwswX2K6GWWjUvXbWu5A4q9YCQ8jRm');
+const info = await conn.getAccountInfo(pd, 'confirmed');
+const elf = info.data.subarray(45);
+const hash = crypto.createHash('sha256').update(elf).digest('hex');
+const out = '../backups/onchain-f63b5381.so';
+fs.writeFileSync(out, elf);
+console.log('programdata bytes', info.data.length, 'elf bytes', elf.length);
+console.log('sha256', hash);
+console.log('stored', out, fs.statSync(out).size);

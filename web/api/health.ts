@@ -23,14 +23,14 @@ const LOADER = "BPFLoaderUpgradeab1e11111111111111111111111";
 const HEADER_BYTES = 45;
 const PROGRAM_DATA_TAG = 3;
 
-// api/src/program-build.json, as of the resolve-gate upgrade of 2026-12-08 (elfBytes 111576,
-// deploy slot 530849832). If the program is ever upgraded, that file and this constant move
+// api/src/program-build.json, as of the resolve-gate upgrade of 2026-12-08 (elfBytes 113168,
+// deploy slot 530862078). If the program is ever upgraded, that file and this constant move
 // together; a mismatch here is what this endpoint exists to report, not something to paper over.
 const EXPECTED = {
-  hash: "f63b538122f2e12cd21e7904d3c0e3cae219247492ba3005be0628e45de49426",
-  elfBytes: 111576,
-  accountBytes: 111621,
-  lastDeploySlot: 530849832,
+  hash: "9077f825c67bcc30f2fc773afefbdc1a925cecb6159ee73a65b4ad2571c01859",
+  elfBytes: 113168,
+  accountBytes: 113213,
+  lastDeploySlot: 530862078,
   source: "api/src/program-build.json",
 };
 
