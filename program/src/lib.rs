@@ -847,6 +847,6 @@ mod tests {
         assert!(crossing_ok(px.publish_time, end));
         let d_late = v2_buf(6_150_000_000, 1_700_000, -8, 1_796_615_920, 1_796_615_905, 1, &SOL_FEED_ID);
         let px_late = parse_price_update_v2(&d_late, &SOL_FEED_ID).unwrap();
-        assert!(!crossing_ok(px_late.prev_publish_time, px_late.publish_time, end));
+        assert!(!crossing_ok(px_late.publish_time, end));
     }
 }
