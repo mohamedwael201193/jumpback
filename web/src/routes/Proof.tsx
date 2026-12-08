@@ -299,9 +299,7 @@ export default function Proof() {
                   {split.mine} {split.mine === 1 ? 'audit purchase' : 'audit purchases'} of ours · {split.unclassified} unclassified
                 </div>
                 <div className="jb-mono" style={{ fontSize: 13, marginTop: 4 }}>
-                  {split.unclassified === 0
-                    ? 'Independent users: 0'
-                    : `Independent users: unknown · ${split.unclassified} unclassified`}
+                  Independent users: unknown · {split.unclassified} unclassified
                 </div>
                 <p className="jb-tiny" style={{ marginTop: 6 }}>
                   A wallet counts as ours only if{' '}
@@ -323,8 +321,9 @@ export default function Proof() {
                 <p className="jb-tiny" style={{ marginTop: 6 }}>
                   They are recorded, with the slot that created each ticket, in{' '}
                   <a className="jb-tiny jb-link" href={AUDIT_LIST_HREF} target="_blank" rel="noreferrer">api/src/audit-purchases.json</a>.
-                  A wallet in neither file prints as unclassified above, never as a user: while that count is not zero this
-                  line says unknown rather than zero, because a wallet we have not recorded is not yet anything.
+                  A wallet in neither file prints as unclassified above, never as a user, and the independent-user count
+                  stays unknown rather than zero: the classifier is an address list, so a wallet we funded but do not operate
+                  could have been driven by anyone, and zero unclassified proves only that every wallet is accounted for.
                 </p>
               </>
             ) : (
