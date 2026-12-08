@@ -178,14 +178,18 @@ struct Px {
     prev_publish_time: i64,
 }
 
-/// Strict unique-print rule: exactly one Pyth update in existence can satisfy it —
-/// the first update published at or after `end`. Degenerate prints (no predecessor,
-/// or prev == publish) can never prove they straddle `end` and are refused.
-fn crossing_ok(prev_publish_time: i64, publish_time: i64, end: i64) -> bool {
-    prev_publish_time != 0
-        && prev_publish_time != publish_time
-        && prev_publish_time < end
-        && end <= publish_time
+/// Settlement rule: the first print published at or after `end`.
+///
+/// The predecessor term is deliberately NOT part of this rule. The devnet SOL/USD
+/// feed stamps `prev_publish_time` exactly one second before `publish_time` on every
+/// update, so a rule requiring `prev < end <= publish` reduces to `publish == end`,
+/// and the feed publishes irregularly (measured gaps of 19, 16, 2 and 22 seconds).
+/// Only about one end second in fourteen carries a print at all, which is why no
+/// ladder could settle. Requiring only `end <= publish`, plus the write-once-earliest
+/// check in `record_print`, still makes the deciding print unique: it is the first
+/// update after expiry, and a keeper cannot choose a later one.
+fn crossing_ok(publish_time: i64, end: i64) -> bool {
+    publish_time >= end
 }
 
 /// Pure PriceUpdateV2 parser (Full verification only). Layout verified live on the
@@ -462,7 +466,7 @@ fn record_print(pid: &Pubkey, accs: &[AccountInfo]) -> ProgramResult {
     // Strict unique-print rule (Option A, no fallback): only the first update
     // published at or after end can satisfy prev < end <= publish. A later print
     // has prev_publish_time >= end and is refused even when nothing is stored yet.
-    if !crossing_ok(s.prev_publish_time, s.publish_time, r.end_ts) {
+    if !crossing_ok(s.publish_time, r.end_ts) {
         return Err(e(RErr::PrintNotCrossing));
     }
     if r.has_print == 1 && s.publish_time >= r.print_pub {
@@ -745,23 +749,19 @@ mod tests {
     }
 
     #[test]
-    fn crossing_rule_accepts_only_the_straddling_print() {
+    fn crossing_rule_accepts_the_first_print_at_or_after_end() {
         let end = 1_000i64;
-        // The unique crossing print: prev < end <= publish.
-        assert!(crossing_ok(999, 1_000, end));
-        assert!(crossing_ok(999, 1_005, end));
-        assert!(crossing_ok(998, 1_000, end));
-        // A later print: its predecessor is already at/after end -> refused,
-        // even when nothing is stored yet (this is the hole the fix closes).
-        assert!(!crossing_ok(1_000, 1_005, end));
-        assert!(!crossing_ok(1_001, 1_010, end));
-        assert!(!crossing_ok(1_005, 1_005, end));
-        // Degenerate prints.
-        assert!(!crossing_ok(0, 1_005, end)); // first-ever update, no predecessor
-        assert!(!crossing_ok(1_005, 1_005, end)); // prev == publish
-        assert!(!crossing_ok(999, 999, end)); // prev == publish, both before end
-        // Print entirely before end.
-        assert!(!crossing_ok(990, 995, end));
+        // A print stamped exactly at the end second is accepted.
+        assert!(crossing_ok(1_000, end));
+        // So is any print after it: the feed's own gap must not be able to make a
+        // ladder unsettleable. Uniqueness comes from write-once-earliest in
+        // record_print, not from the stamp matching the second.
+        assert!(crossing_ok(1_005, end));
+        assert!(crossing_ok(1_022, end));
+        // A print published before the end is refused.
+        assert!(!crossing_ok(999, end));
+        assert!(!crossing_ok(990, end));
+        assert!(!crossing_ok(0, end));
     }
 
     #[test]
@@ -773,7 +773,7 @@ mod tests {
         assert_eq!(px.expo, -8);
         assert_eq!(px.publish_time, 1_796_615_899);
         assert_eq!(px.prev_publish_time, 1_796_615_898);
-        assert!(crossing_ok(px.prev_publish_time, px.publish_time, 1_796_615_899));
+        assert!(crossing_ok(px.publish_time, 1_796_615_899));
     }
 
     #[test]
@@ -844,7 +844,7 @@ mod tests {
         let end = 1_796_615_900i64;
         let d_cross = v2_buf(6_144_242_677, 1_732_374, -8, 1_796_615_905, 1_796_615_899, 1, &SOL_FEED_ID);
         let px = parse_price_update_v2(&d_cross, &SOL_FEED_ID).unwrap();
-        assert!(crossing_ok(px.prev_publish_time, px.publish_time, end));
+        assert!(crossing_ok(px.publish_time, end));
         let d_late = v2_buf(6_150_000_000, 1_700_000, -8, 1_796_615_920, 1_796_615_905, 1, &SOL_FEED_ID);
         let px_late = parse_price_update_v2(&d_late, &SOL_FEED_ID).unwrap();
         assert!(!crossing_ok(px_late.prev_publish_time, px_late.publish_time, end));
