@@ -167,6 +167,17 @@ app.get('/health', async (req, res) => {
     out.programHashMatchesUpgradedBuild = out.programHashMatchesPublishedBuild;
     if (!ph.exists) out.programError = 'program account not found on devnet RPC';
     if (ph.reason) out.programNote = ph.reason;
+    // The slot this answer was read at, and one boolean that cannot be misread.
+    // The old shape had two *_matches_* booleans whose names described builds
+    // this file no longer carries, so a current build could read as "matches
+    // nothing" while the hash printed beside it was the published one.
+    try { out.readSlot = await traction.finalizedSlot(); } catch (e) { out.readSlot = null; out.readSlotError = e.message; }
+    out.matchesDeployedBuild = out.programHashMatchesPublishedBuild === true;
+    out.statement = out.programHashStatus === 'current'
+      ? `The program at ${cfg.PROGRAM_ID} is the build published in api/src/program-build.json: sha256 ${out.programHash}, deploy slot ${PUBLISHED_PROGRAM_BUILD.lastDeploySlot}, read at finalized slot ${out.readSlot}.`
+      : out.programHashStatus === 'unavailable'
+        ? 'The program hash could not be read from devnet on this request, so this endpoint cannot say whether the deployed program is the published build. It does not report a match it did not read.'
+        : `The program on chain is not the build this repo publishes: on-chain sha256 ${out.programHash || 'unreadable'}, published ${PUBLISHED_PROGRAM_BUILD.hash}, read at finalized slot ${out.readSlot}.`;
   } catch (e) {
     out.programExists = false; out.programError = `RPC error: ${e.message}`;
   }
@@ -254,6 +265,10 @@ app.get('/stats', async (req, res) => {
     chainReadAt: idx.readAt,
     chainAgeMs: idx.ageMs,
     counts,
+    readSlot: await traction.finalizedSlot(),
+    // Never null: the disclosure is computed from the same read as the counts,
+    // and the zero case is a statement, not a missing field.
+    statement: traction.statementFor({ externalWallets: { wallets: ind.wallets, tickets: ind.tickets } }),
     byWalletClass: byClass,
     wallets,
     fees: { ...feesFor(totalBuy.toString()), method: FEES_METHOD, rateBps: 200, split: '50% creator / 50% DAO' },

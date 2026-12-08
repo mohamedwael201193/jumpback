@@ -35,11 +35,30 @@ function withThousands(s) {
 
 const TEAM_CLASSES = new Set(['team', 'team-not-held']);
 
+// The slot every figure in a response was read at. A number without it is a
+// number a reader has to trust; with it, the reader can open the same accounts.
+async function finalizedSlot() {
+  return rpc('getSlot', [{ commitment: 'finalized' }]);
+}
+
+// The disclosure that goes next to the numbers. It is a function with two
+// branches rather than a nullable field, because a null here reads as "no
+// statement to make", which is the opposite of what it means: nobody outside
+// the team has used the product yet.
+function statementFor(totals) {
+  const ext = (totals && totals.externalWallets) || { wallets: 0, tickets: 0 };
+  if (!ext.wallets) {
+    return 'No independent tester has used the product yet. Every wallet that has bought a ticket is on the recorded list (a key we hold, a wallet we used without holding its key, or a wallet funded from ours), or it is unknown; all of those are counted above and none of them is traction. This is stated plainly, not hidden.';
+  }
+  return `${ext.wallets} independent tester wallet(s) bought ${ext.tickets} ticket(s) on devnet, each with the signature behind it in independentTesters.signatures.`;
+}
+
+
 // One row per ticket, then totals. A ticket is the unit the program recorded:
 // quote_paid is what it measured as actually spent for that ticket's four rungs.
 async function tractionTable(idxIn) {
   const idx = idxIn || await chain.index();
-  const slot = await rpc('getSlot', [{ commitment: 'finalized' }]);
+  const slot = await finalizedSlot();
 
   const classes = new Map();
   for (const t of idx.tickets) {
@@ -114,6 +133,7 @@ async function tractionTable(idxIn) {
       },
     },
     byWalletClass: byClass,
+    statement: statementFor({ externalWallets: { wallets: new Set(externalTickets.map((t) => t.buyer)).size, tickets: externalTickets.length } }),
     method: {
       swapped: 'Ticket.quote_paid, the USDC the resolver program measured as actually spent (pre-buy minus post-buy balance) when it created the ticket. Read from the Ticket PDA, not computed from rung counts or a price sheet.',
       fee: `Not stored on chain: the pm-AMM Market account holds reserves and cumulative distributions and no fee accumulator, and the fee is paid inside each swap to the protocol DAO and creator USDC accounts, so their balances cannot separate fee income from other transfers. Reported as the on-chain swapped amount times SWAP_FEE_BPS=${FEE_BPS} from @pm-amm/sdk (2% on the USDC leg, split ${FEE_SPLIT}).`,
@@ -164,4 +184,4 @@ function markdown(table) {
   return lines.join('\n');
 }
 
-module.exports = { tractionTable, markdown, FEE_BPS, units };
+module.exports = { tractionTable, markdown, finalizedSlot, statementFor, FEE_BPS, units };
