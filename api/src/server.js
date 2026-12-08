@@ -26,7 +26,7 @@ app.use((req, res, next) => {
 });
 const nowIso = () => new Date().toISOString();
 // pm-AMM fee, computed from RECORDED buy volume at the verified protocol rate
-// (Guide §4 + FACTS §4 + @pm-amm/sdk SWAP_FEE_BPS=200: 2% on the USDC leg only,
+// (@pm-amm/sdk SWAP_FEE_BPS=200: 2% on the USDC leg only,
 // YES<->NO free; split 50% protocol DAO / 50% market creator = 1% each).
 // This is arithmetic from a verified protocol constant applied to recorded
 // volume — labelled as computed, with the method stated. It is NOT measured

@@ -1,51 +1,81 @@
 # Jumpback API
 
-Devnet only. Receipts index, ladder state and `/verify` data for the Jumpback
-(Solana Perps & Prediction Markets) ticket. No mainnet, no mock data: every
-number comes from devnet RPC or the Postgres index, tagged with its source.
+Devnet only. Ladder state, tickets and `/verify` data for the Jumpback (Solana
+Perps & Prediction Markets) ticket. No mainnet, no mock data, no hand-typed
+numbers: every count and every amount is decoded from the resolver program's own
+accounts on devnet at request time, and every response says when it read.
 
 ## Stack
 
-Plain Node 20 + Express + `pg` + `zod` + `@solana/web3.js`. No TypeScript
-build step on purpose: `npm install` + `npm start` must just work on Render
-with zero build risk before the deadline.
+Plain Node 20 + Express + `pg` + `zod` + `@solana/web3.js`. No TypeScript build
+step on purpose: `npm install` + `npm start` must just work on Render with zero
+build risk before the deadline.
 
 ## Run
 
 ```sh
 npm install
-DATABASE_URL=... SOLANA_RPC_URL=https://api.devnet.solana.com npm start  # :3000
+npm start                      # :3000 — the chain-backed endpoints need no database
+DATABASE_URL=... npm start     # optional: adds the recorded-run overlay to /verify-data
 ```
 
-Migrations + seed (seed re-verifies every evidence value live against devnet
-RPC before writing anything — program hash, Round/Ladder PDA decodes, and
-derives the team-wallet list from the evidence transactions' signers):
+The Postgres index is optional. `/health`, `/stats`, `/receipts`, `/ladders` and
+`/verify-data` all answer without it, because they read the chain.
+
+```sh
+npm run chain:build   # writes src/program-build.json from the ProgramData account
+npm run chain:index   # prints the chain index: ladders, rounds, tickets, buyer wallets
+npm run verify:chain  # PASS/FAIL on the deployed build and every settled round
+npm run snapshot      # rewrites snapshot.json from the endpoints above (no DB needed)
+```
+
+Migrations + seed still exist for the recorded-run overlay and are not on the
+read path:
 
 ```sh
 npm run migrate   # api/migrations/*.sql
-npm run seed      # ladders/rounds/receipts/team_wallets from TICKET-EVIDENCE
-npm run snapshot  # writes snapshot.json from a running server (needs DATABASE_URL)
+npm run seed      # ladders/rounds/receipts from TICKET-EVIDENCE (recorded overlay only)
 ```
+
+## One source of truth for the build
+
+`src/program-build.json` is written by `npm run chain:build` from a live read of
+the ProgramData account: the ELF size, its sha256, the loader's last-deploy slot,
+the upgrade authority, and the upgrade transaction found in that slot. `/health`
+compares the live hash against it and answers one question with one field,
+`programHashMatchesPublishedBuild`. `npm run verify:chain` prints the hash and
+slot it read and fails when either differs. Nothing else in the repo holds a
+build hash that can go stale.
 
 ## Endpoints (all carry `source` + timestamp)
 
 | Endpoint | What it returns |
 |---|---|
-| `GET /health` | Program existence/executable/hash via RPC, Pyth feed decode, DB ping |
-| `GET /stats` | Live counts from chain + DB, split by `wallet_class`; Traction block counts **independent-tester** activity only |
-| `GET /receipts` | Newest first, Solscan devnet links; `?wallet_class=team\|independent-tester`, `?ladder_id=`, `?limit=` |
-| `GET /ladders/:id` | Ladder + rounds + live PDA re-read + live Pyth price; quote honestly unavailable (pm-AMM quote decoding not implemented — no price invented) |
-| `GET /verify-data/:roundId` | Program hash, PDAs, print-vs-strike recomputed from the on-chain stored print, claim amounts, settlement rule of the deployed program, strict-crossing status |
-| `GET /snapshot` | Committed snapshot (frontend fallback when the API is cold) |
+| `GET /health` | Program existence, executable, live hash vs the published build, ProgramData, upgrade authority, Pyth feed decode, DB state |
+| `GET /stats` | Counts decoded from the program's accounts, buyer wallets classified by proof, Traction block counting **independent-tester** activity only |
+| `GET /receipts` | One row per rung of every Ticket on chain, newest first; `?wallet_class=team\|independent-tester\|unknown`, `?ladder_id=`, `?limit=` |
+| `GET /ladders` | Every Ladder PDA on the program, with its round and ticket counts |
+| `GET /ladders/:id` | Ladder + rounds + live PDA re-read + live Pyth price + pm-AMM quotes |
+| `GET /verify-data/:roundId` | Round found on chain, print vs strike recomputed, holders and what each rung is worth, settlement rule of the deployed program |
+| `GET /snapshot` | Committed snapshot of the endpoints above (frontend fallback when the API is cold) |
 
-## Traction framing (user correction, 2026-12-07)
+`/receipts` states which fields it dropped and why: the Ticket PDA does not
+store the buy signature, per-rung USDC, the claim signature or compute units, so
+those are absent rather than estimated. `claimableMusdcRaw` is derived from the
+resolved Round outcome and says so.
 
-No entrant has mainnet users; everything is devnet. Traction = independent
-people (strangers, own wallets, faucet-funded) using the devnet product.
-`wallet_class` is `team` iff the pubkey is in `team_wallets` (disclosed team
-test wallets, see `src/team-wallets.json`); anything else is
-`independent-tester`. Team activity is reported separately and never mixed
-into Traction. If only team wallets have used it, `/stats` says so plainly.
+## Wallet classification: proof, not default
+
+A wallet is `team` only if `src/team-wallets.json` records it with the evidence
+(which transaction funded it, or that the chain names it as a ladder creator).
+It is `independent-tester` only when the demo drip funded it at the drip amount,
+which is the shape of a wallet created in a visitor's browser. Everything else is
+`unknown`. There is no default of `independent`, so a number that cannot be
+replayed from chain is never published as traction.
+
+Read at 2026-12-08T05:12Z: 19 tickets across 5 buyer wallets, every one of them
+on the recorded team list or funded by the team funder, so independent testers
+are 0 and `/stats` says exactly that.
 
 ## Keeper seam
 
@@ -64,7 +94,7 @@ check as not verifiable from chain — honestly, not faked.
 
 - **Fees (`GET /stats` → `fees` + `traction.fees`)**: computed from recorded
   buy volume at the verified protocol rate — 2% on the USDC leg only
-  (`SWAP_FEE_BPS=200`, Guide §4 / FACTS §4 / `@pm-amm/sdk`), split 50%
+  (`SWAP_FEE_BPS=200` in `@pm-amm/sdk`), split 50%
   creator / 50% DAO (1% each). Labelled `computed`, method stated in the
   response. NOT measured per trade on-chain. Demo totals: 4,000,000 mUSDC
   raw buy volume → 80,000 total fees (40,000 creator / 40,000 DAO).

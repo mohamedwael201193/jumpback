@@ -6,7 +6,7 @@
 -- receipts.buy_cu is the CU of the whole buy tx that bought that rung (shared
 -- across the two rungs in the tx — see the note on the column). record_print
 -- (29658 CU) is likewise one tx for all four rounds.
--- FACTS.md §2 / Round-12 harvest: receipts must carry CU per tx.
+-- Source of the column list: TICKET-EVIDENCE.md §5, the same table as above.
 
 ALTER TABLE receipts
   ADD COLUMN IF NOT EXISTS buy_cu INTEGER,
