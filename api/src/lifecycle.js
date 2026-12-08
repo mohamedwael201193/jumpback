@@ -164,15 +164,25 @@ async function claimFor(round, buyer, afterTime) {
   return null;
 }
 
-// A whole ladder: every round with its print, resolve, refusals and claim, and
-// the ticket whose tokens_per_rung the payouts must equal.
+// A whole ladder: every round with its print, resolve, refusals and claim, and one ticket as an
+// example. Not as a yardstick: tickets on one ladder bought at different prices hold different YES
+// per rung, so no ticket's tokens_per_rung is something the payouts must equal. A round pays from
+// its own pools; the ticket is here so a reader can see what one buyer recorded.
 async function ladderLifecycle(ladderId, idx) {
   const index = idx || await chain.index();
   const rounds = index.rounds
     .filter((r) => String(r.ladderId) === String(ladderId))
     .sort((a, b) => Number(a.roundId) - Number(b.roundId));
-  const tickets = index.tickets.filter((t) => String(t.ladderId) === String(ladderId));
+  // The earliest ticket on the ladder, so the example is stable between reads rather than
+  // whichever one the index happened to list first.
+  const tickets = index.tickets
+    .filter((t) => String(t.ladderId) === String(ladderId))
+    .sort((a, b) => Number(a.createdSlot || 0) - Number(b.createdSlot || 0));
   const ticket = tickets[0] || null;
+  const TICKET_STATEMENT = 'The ticket below is an example, not a yardstick: it is the earliest ticket on this '
+    + 'ladder and the YES per rung is what that buyer recorded. A round pays from its own pm-AMM pools, and '
+    + 'tickets bought at different prices hold different YES for the same rung, so no ticket\'s tokens_per_rung '
+    + 'is something the payouts must equal.';
   if (!ticket) return { ladderId: String(ladderId), readAt: index.readAt, rounds: [], ticket: null, claims: [], note: 'no ticket on this ladder' };
 
   const perMarket = new Map(ticket.markets.map((m, i) => [m, ticket.tokensPerRung[i]]));
@@ -189,6 +199,8 @@ async function ladderLifecycle(ladderId, idx) {
   return {
     ladderId: String(ladderId),
     readAt: index.readAt,
+    ticketStatement: TICKET_STATEMENT,
+    ticketPick: 'earliest on this ladder',
     ticket: {
       pda: ticket.pda,
       owner: ticket.owner,
@@ -206,6 +218,8 @@ async function ladderLifecycle(ladderId, idx) {
       printPriceRaw: String(f.round.printPrice),
       printPublishTime: f.round.printPub,
       tokensPerRungRaw: f.tokensPerRungRaw,
+      tokensPerRungSource: 'the example ticket above, not a payout figure',
+      claimSource: 'a claim by the example ticket\'s owner, if any; other holders claim their own',
       print: f.print,
       resolve: f.resolve,
       claim: f.claim,
@@ -220,7 +234,10 @@ async function roundLifecycle(roundId, idx) {
   const index = idx || await chain.index();
   const round = index.rounds.find((r) => String(r.roundId) === String(roundId));
   if (!round) return null;
-  const ticket = index.tickets.find((t) => t.markets.includes(round.market)) || null;
+  // The earliest ticket that holds this round's market, so the example is stable and named.
+  const ticket = index.tickets
+    .filter((t) => t.markets.includes(round.market))
+    .sort((a, b) => Number(a.createdSlot || 0) - Number(b.createdSlot || 0))[0] || null;
   const f = await roundFacts(round);
   const i = ticket ? ticket.markets.indexOf(round.market) : -1;
   f.tokensPerRungRaw = i >= 0 ? ticket.tokensPerRung[i] : null;
@@ -232,7 +249,12 @@ async function roundLifecycle(roundId, idx) {
     roundPda: round.pda,
     ticketPda: ticket ? ticket.pda : null,
     buyer: ticket ? ticket.owner : null,
+    ticketExample: ticket
+      ? 'example only: the earliest ticket holding this market, and the YES per rung it recorded. The payout comes from the round\'s own pools, not from this ticket'
+      : 'no ticket on this ladder holds this market',
     tokensPerRungRaw: f.tokensPerRungRaw,
+    tokensPerRungSource: 'the example ticket above, not a payout figure',
+    claimSource: 'a claim by the example ticket\'s owner, if any; other holders claim their own',
     print: f.print,
     resolve: f.resolve,
     claim: f.claim,
