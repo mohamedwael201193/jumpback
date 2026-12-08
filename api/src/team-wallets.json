@@ -96,6 +96,20 @@
       "source": "chain: funded 20,000,000 lamports by team funder 7D6eq5DupJVyYxPiEBHGzhyLDnEqcccLmkYpZSGp3dp8 in tx 2in4hj9eVVJDZsWhcYMDy5oeVfGwZCpnvwdgh65E4Pv4v5PozVh8tuuCW6psDKDWNDtR9ENUH9pTN1L1WQLcMcMk at slot 530726130 (2026-12-08T04:42:54Z)",
       "added": "2026-12-08",
       "class": "team-funded"
+    },
+    {
+      "pubkey": "362L3Vhd9ckcHhiu4C7BuCxpybtsbzqQwVFuK4EMCoQu",
+      "role": "settle-page proof holder: bought ticket 28 on the live Friday ladder (ladder 1797019200, $4.00) so the settle page could be shown with a real ticket behind it",
+      "source": "chain: ticket 7HB3ypoWFmZokXTDXTBJwJQ2DaFrdQnTdTt4dBUhjEMX created 2026-12-08T14:53:30Z, slot 530858851, signature 5w2jtZoAo5i6ADsviJCyZQppRtzUF9pNABMtv9HDWP1nnKqpYV1d9kwPh9WGCyMcjCBtQsbofa8HS3uUaAeKrk6p; the wallet was funded from the team faucet for this. Recorded as team-not-held because the key was used for the proof and is not on our keeper list.",
+      "added": "2026-12-08",
+      "class": "team-not-held"
+    },
+    {
+      "pubkey": "GrAz5FLZgET9Ui2DpeAUtBGKENQersaiHzZ8daVZjayS",
+      "role": "fresh-profile test purchase: the no-wallet route walked end to end in a clean browser profile, to prove a visitor with no wallet can buy",
+      "source": "chain: first transaction 2tGrDZnzJvC2cUbJFvEKVDP4FKMcaPTPJ2gqLDd2JiUR6Rpr2BYHFFHrCgrSpcGw49WQRJ5fib67MzkfQ1p48qPa at 2026-12-08T13:47:33Z, slot 530842340, took 0.020000 SOL from the drip funder 7D6eq5DupJVyYxPiEBHGzhyLDnEqcccLmkYpZSGp3dp8 at the drip amount; bought ticket 6fmLHq6LBkenfxTGAnLw37bL8hD6d3Un7N4cvvJu8ztL 33 seconds later at 13:48:06Z, slot 530842480, signature 431VCjPhUpvGDeUFvbqyQ5cqMQfY9pfcDynpDdLAJ4b5pQ68fdkeYB9h1yY78cxGnRTW7M441wTzTj9NkjBezYFF. No on-chain marker separates this from a visitor wallet created by someone else: it is recorded as ours on our own account of the test we ran, and the chain facts above are what anyone can check.",
+      "added": "2026-12-08",
+      "class": "team-not-held"
     }
   ],
   "rule": [

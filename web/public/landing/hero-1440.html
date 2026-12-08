@@ -765,7 +765,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   <div class="depth rv">
     <span class="n">01</span>
     <div class="depth-body">
-      <p>The ladder opens at the pm-AMM's default price, fifty cents on each strike, because our create instruction passes no seed price. Passing one is a change to our program, and we have not made one. So the opening price is not a model's probability. It is the default, and the market moves it from there.</p>
+      <p>The ladder that is live now opened at the pm-AMM's default price, fifty cents on each strike, because it was minted before our create instruction carried a seed price. It carries one now: create_round takes an optional opening price in basis points, and the next ladder will open at a price we derive from the strike and a measured volatility instead of a flat default. This ladder predates that change, so its opening prices are still the default, and the market has moved them from there.</p>
       <p>Our own test buying moved it. <span data-jb-record>Each of the four markets took <b data-slot="swap-count">ten</b> one-dollar swaps between <b data-slot="swap-window">14:39 and 20:12 UTC on 7 December</b>.</span> The four prices above are where those buys left them: what a shallow pool does under repeated buying, not a pricing error and not a market&#8217;s verdict. A ladder seeded deeper opens before the print.</p>
     </div>
   </div>

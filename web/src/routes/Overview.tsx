@@ -29,11 +29,23 @@ export default function Overview() {
   const { connection } = useConnection();
   const cd = useCountdown(FRIDAY.endTs);
   const [census, setCensus] = useState<Census | null>(null);
+  const [censusTry, setCensusTry] = useState(0);
   useEffect(() => {
     let live = true;
-    fetchCensus().then((c) => { if (live) setCensus(c); }).catch(() => setCensus({ tickets: [], ladders: [], rounds: [], source: 'unavailable' }));
-    return () => { live = false; };
-  }, []);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // A census that could not be read is not a census of zero. Retry it, and let the panel
+    // say the read failed rather than print counts nothing measured.
+    const again = () => { timer = setTimeout(() => { if (live) setCensusTry((n) => n + 1); }, 15_000); };
+    fetchCensus()
+      .then((c) => { if (!live) return; setCensus(c); if (c.source === 'unavailable') again(); })
+      .catch(() => {
+        if (!live) return;
+        setCensus({ tickets: [], ladders: [], rounds: [], source: 'unavailable' });
+        again();
+      });
+    return () => { live = false; if (timer) clearTimeout(timer); };
+  }, [censusTry]);
+  const censusUnread = !census || census.source === 'unavailable';
   const counts = useMemo(() => {
     const rounds = census?.rounds ?? [];
     const now = Date.now() / 1000;
@@ -289,10 +301,14 @@ export default function Overview() {
               <span className="jb-kpi__value" style={{ fontSize: 15, fontFamily: "'JetBrains Mono', monospace" }}>
                 {census === null
                   ? '—'
-                  : `${counts.tickets} tickets bought · ${counts.rungs} rungs created · ${counts.prints} prints recorded · ${counts.settled} settled · ${counts.late} open past their end`}
+                  : censusUnread
+                    ? 'The chain read did not answer. These are not counts of anything.'
+                    : `${counts.tickets} tickets bought · ${counts.rungs} rungs created · ${counts.prints} prints recorded · ${counts.settled} settled · ${counts.late} open past their end`}
               </span>
               <span className="jb-kpi__note">
-                read from the program at page load: {census === null ? '—' : `${counts.tickets} tickets from ${counts.wallets} wallets`}. Which wallet is ours and which is a visitor's is classified on the proof page against the recorded list in api/src/team-wallets.json, and that page prints the split with the slot it was read at. Every rung is an account you can open in the{' '}
+                {censusUnread
+                  ? 'read from the program at page load, and that read failed, so nothing in this panel is a count; it retries every fifteen seconds.'
+                  : `read from the program at page load: ${counts.tickets} tickets from ${counts.wallets} wallets.`} Which wallet is ours and which is a visitor's is classified on the proof page against the recorded list in api/src/team-wallets.json, and that page prints the split with the slot it was read at. Every rung is an account you can open in the{' '}
                 <a className="jb-link" href="https://explorer.solana.com/address/9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa?cluster=devnet" target="_blank" rel="noreferrer">devnet explorer</a>.
                 The rungs past their end are the settlement defect, stated rather than hidden.
               </span>
