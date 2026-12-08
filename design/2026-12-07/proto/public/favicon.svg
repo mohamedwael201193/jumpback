@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Jumpback">
-  <rect x="6" y="12" width="36" height="24" fill="#fffdf8" stroke="#0e1219" stroke-width="3" />
-  <line x1="10" y1="19" x2="38" y2="19" stroke="#0e1219" stroke-width="2" />
-  <line x1="10" y1="25" x2="38" y2="25" stroke="#0e1219" stroke-width="2" />
-  <line x1="10" y1="31" x2="38" y2="31" stroke="#0e1219" stroke-width="2" />
-  <path d="M10 33 L20 33 L20 27 L30 27 L30 21 L40 21" fill="none" stroke="#c2410c" stroke-width="2.5" />
-  <circle cx="40" cy="21" r="2.6" fill="#c2410c" stroke="#0e1219" stroke-width="1.5" />
-</svg>

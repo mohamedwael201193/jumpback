@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" role="img" aria-label="NO token: the print holds below the rung">
-<title>NO — the print holds below the rung</title>
-<!-- rung: the strike line the print must cross -->
-<line x1="1.5" y1="5" x2="14.5" y2="5" stroke="#0e1219" stroke-width="1" stroke-linecap="round"/>
-<!-- print: flat below the rung — ink only, no money moves -->
-<line x1="2.5" y1="12" x2="12" y2="12" stroke="#0e1219" stroke-width="1" stroke-linecap="round"/>
-<circle cx="13.5" cy="12" r="1.6" fill="#0e1219"/>
-</svg>

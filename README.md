@@ -201,6 +201,7 @@ From `docs/BUILD-PLAN-PAYDAY-TICKET.md` §9. Checked means proven live on devnet
 ```
 jumpback/
 ├── README.md                 # this file: the product, the proof, the limits
+├── package.json              # root scripts only: `npm run verify:chain`
 ├── program/                  # the resolver program (Rust, SBPF v3, devnet only)
 │   ├── Cargo.toml
 │   ├── Cargo.lock
@@ -210,15 +211,18 @@ jumpback/
 │   ├── src/landing/          # the landing page's live writer
 │   └── scripts/              # build steps, including the landing hook checker
 ├── api/                      # the API (Express), deployed: receipts index, ladder state, /verify
-│   ├── src/                  # server, RPC reads, account decoders, seed
+│   ├── src/                  # server, RPC reads, account decoders, quote math, seed
+│   ├── snapshot.json         # the recorded devnet capture the verifier checks against
+│   ├── README.md             # what the service serves and how to run it
 │   └── scripts/verify-chain.mjs   # the keyless verifier below
-├── keeper/                   # settlement keeper: specification and runbook, not deployed
-├── design/                   # design documents and the prototype sandbox
+├── archiver/                 # saves the Pyth update bytes seen inside the settle window as evidence
+├── crank/                    # the settlement crank: records the print and resolves (service.mjs)
+├── keeper/                   # the settlement keeper: specification and runbook, not deployed
+├── .github/workflows/        # program-build.yml: builds the program, deploys nothing
 └── docs/
-    ├── BUILD-PLAN-PAYDAY-TICKET.md   # the full product spec and build order
+    ├── BUILD-PLAN-PAYDAY-TICKET.md   # the product spec, the pricing model and the build order
     ├── TICKET-EVIDENCE.md            # every devnet transaction, re-fetched
-    ├── AUDIT-WEEKBACK-PAYDAY.md      # strict audit of the earlier designs
-    └── FACTS.md                      # hackathon facts
+    └── WHAT-IS-NEW.md                # what was written here, and what was not
 ```
 
 ## Build and test
@@ -268,6 +272,5 @@ Exit code is 0 only when every claim holds, so it drops straight into CI. `SOLAN
 ## Docs
 
 - [`docs/BUILD-PLAN-PAYDAY-TICKET.md`](docs/BUILD-PLAN-PAYDAY-TICKET.md) — product spec, pricing model, demo script, acceptance checklist
-- [`docs/TICKET-EVIDENCE.md`](docs/TICKET-EVIDENCE.md) — the 38-transaction devnet run, re-fetched with `getTransaction`
-- [`docs/AUDIT-WEEKBACK-PAYDAY.md`](docs/AUDIT-WEEKBACK-PAYDAY.md) — strict audit: what the earlier designs got wrong, and what this build fixes
-- [`docs/FACTS.md`](docs/FACTS.md) — hackathon facts and constraints (private competitor analysis removed before publication)
+- [`docs/TICKET-EVIDENCE.md`](docs/TICKET-EVIDENCE.md) — every devnet transaction, re-fetched with `getTransaction`, and which of them prove the current build
+- [`docs/WHAT-IS-NEW.md`](docs/WHAT-IS-NEW.md) — what was written for this entry, and what was not
