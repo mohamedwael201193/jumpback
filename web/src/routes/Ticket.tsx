@@ -751,7 +751,7 @@ export default function TicketRoute() {
                 <li>Swap 1 mUSDC into the +12% rung, same guard.</li>
                 <li>Write the ticket: the program records what you actually spent and refuses to go past the cap.</li>
               </ol>
-              <p className="jb-tiny" style={{ marginTop: 6 }}>Eight prompts is the honest cost of this build's purchase path: one swap per transaction, with the ticket written last. Two swaps have shared a transaction before (911,693 compute units for two), so the limit is this build, not the compute budget. The first three prompts move no money. Each step is shown as it happens and a closed prompt never loses what already landed.</p>
+              <p className="jb-tiny" style={{ marginTop: 6 }}>Eight prompts is the honest cost of this build's purchase path: one swap per transaction, with the ticket written last. Two of this app's own swaps do not fit one transaction: each runs at 700k-750k compute units against the 1.4M limit, so pairing them ran out of budget and aborted the purchase. The 911,693-unit two-swap figure comes from a different, smaller demo shape, not from this app's swap. The first three prompts move no money. Each step is shown as it happens and a closed prompt never loses what already landed.</p>
             </details>
             <div className="flex gap-2" style={{ marginTop: 16 }}>
               <button className="jb-btn jb-btn--primary" disabled={busy || repayable === false} onClick={() => void run('prep')}>
