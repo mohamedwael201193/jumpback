@@ -47,3 +47,27 @@ jobs:
             program-hash.txt
             program-size.txt
           if-no-files-found: error
+
+  tests:
+    # The resolver program in LiteSVM, against the binaries deployed on devnet.
+    # No wallet, no key, no writes: every transaction runs inside the test
+    # process. The job does need the public devnet RPC, because the suite fetches
+    # the program bytes (~2.9 MB) and pins them by sha256 instead of committing
+    # a .so.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: program/tests/package-lock.json
+
+      - name: Install test harness
+        working-directory: program/tests
+        run: npm ci
+
+      - name: Tests (deployed binaries, pinned by sha256)
+        working-directory: program/tests
+        run: npm test
