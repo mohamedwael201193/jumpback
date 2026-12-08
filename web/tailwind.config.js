@@ -16,7 +16,7 @@ export default {
         stamp: 'var(--stamp)',
       },
       fontFamily: {
-        ui: ['Inter Variable', 'system-ui', 'sans-serif'],
+        ui: ['Instrument Sans', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono Variable', 'ui-monospace', 'monospace'],
       },
       borderRadius: {

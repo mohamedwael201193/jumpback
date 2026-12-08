@@ -8,6 +8,16 @@
    one signal colour for YES, the stamp purple only on the ticket
    object. Every surface reads from these tokens.
    ============================================================ */
+/* Instrument Sans: the landing's UI face, so the app and the page are set in one typeface.
+   Self-hosted from the same woff2 the landing carries inline, no CDN and no network at paint. */
+@font-face{
+  font-family:'Instrument Sans';
+  font-style:normal;
+  font-weight:400 700;
+  font-display:swap;
+  src:url('/fonts/instrument-sans-var.woff2') format('woff2');
+}
+
 :root {
   /* The landing's identity, translated: warm paper, one blue ink, hairlines. */
   --paper: #F2EAD8;
@@ -31,7 +41,7 @@
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
 
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --font-ui: 'Inter Variable', system-ui, -apple-system, sans-serif;
+  --font-ui: 'Instrument Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   --rail: 232px;
