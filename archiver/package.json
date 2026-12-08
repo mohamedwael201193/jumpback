@@ -1,0 +1,10 @@
+{
+  "name": "jumpback-archiver",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Archives every Pyth SOL/USD PriceUpdateV2 so the print stamped at a ladder's expiry second can be posted after the fact.",
+  "main": "service.mjs",
+  "scripts": { "start": "node service.mjs" },
+  "dependencies": { "@solana/web3.js": "^1.98.0" }
+}
