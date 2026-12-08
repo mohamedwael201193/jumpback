@@ -28,20 +28,22 @@ export default function Proof() {
 
       <section className="jb-card">
         <div className="jb-eyebrow">Read live from the program</div>
+{census !== null && (
         <div className="jb-kpi" style={{ marginTop: 10 }}>
           <div>
-            <div className="jb-kpi__value">{census === null ? '—' : (census.tickets.length)}</div>
+            <div className="jb-kpi__value">{census.tickets.length}</div>
             <div className="jb-kpi__label">Tickets bought</div>
           </div>
           <div>
-            <div className="jb-kpi__value">{census === null ? '—' : (census.ladders.length)}</div>
+            <div className="jb-kpi__value">{census.ladders.length}</div>
             <div className="jb-kpi__label">Ladders created</div>
           </div>
           <div>
-            <div className="jb-kpi__value">{census === null ? '—' : open}</div>
+            <div className="jb-kpi__value">{open}</div>
             <div className="jb-kpi__label">Open now</div>
           </div>
         </div>
+        )}
         <p className="jb-tiny" style={{ marginTop: 10 }}>
           {census?.source === 'live'
             ? 'Counted from the program\'s own accounts at page load, by account size: tickets are 242 bytes, ladders 70. No indexer, no database, no cached list.'
