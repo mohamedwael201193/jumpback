@@ -117,11 +117,11 @@ async function main() {
   // The published hash is the v3 build on chain today (110,904 B, upgrade
   // qJe561oR..., slot 530462592). The pre-fix build 8283d69d... (96,416 B)
   // is superseded: comparing against it warned on every healthy run.
-  const PUBLISHED_PROGRAM_HASH = '3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25';
+  const PUBLISHED_PROGRAM_HASH = '651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23';
   const ph = await sol.programHash();
   console.log('[seed] program exists:', ph.exists, 'hash:', ph.hash);
   if (ph.hash !== PUBLISHED_PROGRAM_HASH) {
-    console.log('[seed] WARNING: deployed program hash differs from the published build (3d543a8a...) — rule labels must be re-checked');
+    console.log('[seed] WARNING: deployed program hash differs from the published build (651f5a23...) — rule labels must be re-checked');
   }
 
   // 2. Derive team wallets live from evidence-tx signers.

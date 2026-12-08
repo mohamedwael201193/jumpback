@@ -26,8 +26,8 @@ async function main() {
     // max_cost guard + creator-fee sweep). The previous ea78c612 build is
     // SUPERSEDED; its Custom-27 proof (2imFFuoW…) attaches to that build only.
     upgrade: {
-      programHash: '3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25',
-      programSizeBytes: 110904,
+      programHash: '651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23',
+      programSizeBytes: 111472,
       previousProgramHash: 'ea78c612693a2384ac586c8f07364611ea2f7b1249da07e3f8f61473bb0f851b',
       previousProgramSizeBytes: 96080,
       upgradeTx: 'qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb',
@@ -41,7 +41,8 @@ async function main() {
       upgrades: [
         { build: '8283d69d…', bytes: 96416, upgradeTx: '2pM5jHUrzzogcB9pSfHBjJEKVdMNHFj8DXq6fJFaNXFg8E1tmpYgLayWqYEfAUMAF43k7VHUYcXJBcnuunVTncji', slot: 530327988, status: 'superseded — pre-fix build' },
         { build: 'ea78c612…', bytes: 96080, upgradeTx: '4GWMgFmygYhpLRdW3bUVCxBY1bDpQ1oFB71WuW6fdHspg7XcDKz31dVAbAjD3nHo1yyFwKdQYL3azWqftw9WDAvG', slot: 530367482, status: 'superseded — strict-rule build; its Custom-27 proof is 2imFFuoW2BUMPJwoQMop6yA63qm8rvj9PJfovH91NQabbMXBwcRf6JfDQw4GYaUx1arUypswmqyeR1jvUG7RBDb (slot 530372173)' },
-        { build: '3d543a8a…', bytes: 110904, upgradeTx: 'qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb', slot: 530462592, status: 'live' },
+        { build: '651f5a23…', bytes: 111472, upgradeTx: '38czjBrvim1BVqDzG9abysP1N3zwXcJhtRuKkqGwMekXQs1jx2tHK5oKp9hGn7HUxNgZEz82bLSkQCeW9QXXXbFA', slot: 530702670, status: 'live' },
+        { build: '3d543a8a…', bytes: 110904, upgradeTx: 'qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb', slot: 530462592, status: 'superseded' },
       ],
       v3Features: {
         ticketPdaTx: '5XBvdbDEnSr5z2gL5RLkvcDNAyYrtbJYQNcFZxrY2k9GSWCjruVKBPLnyEkR9y34csrmJBSMGK2xrc942M1CZtWL',

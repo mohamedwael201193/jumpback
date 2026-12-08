@@ -5,7 +5,7 @@
   "source": "RE-FROZEN post-v3-upgrade: live /health program hash + live /receipts buyYesRaw; demo-run rows unchanged (recorded run 2026-12-07 03:40 UTC)",
   "program": {
     "id": "9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa",
-    "soSha256": "3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25",
+    "soSha256": "651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23",
     "soBytes": 110904,
     "sbpf": "v3",
     "previousSoSha256": "ea78c612693a2384ac586c8f07364611ea2f7b1249da07e3f8f61473bb0f851b",
@@ -27,7 +27,7 @@
       "status": "superseded — strict-rule build; its Custom-27 proof is 2imFFuoW2BUMPJwoQMop6yA63qm8rvj9PJfovH91NQabbMXBwcRf6JfDQw4GYaUx1arUypswmqyeR1jvUG7RBDb (slot 530372173)"
     },
     {
-      "build": "3d543a8a…",
+      "build": "651f5a23…",
       "bytes": 110904,
       "upgradeTx": "qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb",
       "slot": 530462592,

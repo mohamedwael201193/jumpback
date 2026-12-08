@@ -54,15 +54,22 @@ const FEES_METHOD = 'computed from recorded buy volume at the protocol rate: 2% 
 // 5t6KDWPSyZNRD1WcdfxK6wLFoZWAs7ttPbHoQP6awoqdHLHgnCgynaBRUeu1rFfo6x3A5K1rA3AFRdfCCYdcfW5k
 // (slot 530468862, InstructionError Custom 27, empty v3 rung, round stayed empty).
 const PUBLISHED_PROGRAM_BUILD = {
-  hash: '3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25',
-  bytes: 110904,
+  hash: '651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23',
+  bytes: 111472,
   sbpf: 'v3',
-  upgradeTx: 'qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb',
-  upgradeTxSlot: 530462592,
+  upgradeTx: '38czjBrvim1BVqDzG9abysP1N3zwXcJhtRuKkqGwMekXQs1jx2tHK5oKp9hGn7HUxNgZEz82bLSkQCeW9QXXXbFA',
+  upgradeTxSlot: 530702670,
 };
 // Superseded builds, newest first. They stay listed because the evidence txs
 // recorded against them belong to those builds only and do not carry over.
 const SUPERSEDED_PROGRAM_BUILDS = [
+  {
+    hash: '3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25',
+    bytes: 110904,
+    upgradeTx: 'qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb',
+    slot: 530462592,
+    status: 'superseded 2026-12-08 04:29 UTC by 651f5a23',
+  },
   {
     hash: 'ea78c612693a2384ac586c8f07364611ea2f7b1249da07e3f8f61473bb0f851b',
     bytes: 96080,

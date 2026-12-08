@@ -29,10 +29,10 @@ const RPC = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
 // api/src/server.js PUBLISHED_PROGRAM_BUILD and README "deployed resolver
 // binary". Change it only with an upgrade, never to make this pass.
 const PUBLISHED_PROGRAM_BUILD = {
-  hash: '3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25',
-  bytes: 110904,
-  upgradeTx: 'qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb',
-  upgradeTxSlot: 530462592,
+  hash: '651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23',
+  bytes: 111472,
+  upgradeTx: '38czjBrvim1BVqDzG9abysP1N3zwXcJhtRuKkqGwMekXQs1jx2tHK5oKp9hGn7HUxNgZEz82bLSkQCeW9QXXXbFA',
+  upgradeTxSlot: 530702670,
 };
 const USDC_MINT = '3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ';
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';

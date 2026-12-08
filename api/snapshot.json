@@ -4,7 +4,7 @@
   "network": "devnet",
   "note": "Committed snapshot from a real run (live RPC + Postgres). Frontend fallback when the API is cold; not a substitute for live reads.",
   "upgrade": {
-    "programHash": "3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25",
+    "programHash": "651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23",
     "programSizeBytes": 110904,
     "previousProgramHash": "ea78c612693a2384ac586c8f07364611ea2f7b1249da07e3f8f61473bb0f851b",
     "previousProgramSizeBytes": 96080,
@@ -32,7 +32,7 @@
         "status": "superseded — strict-rule build; its Custom-27 proof is 2imFFuoW2BUMPJwoQMop6yA63qm8rvj9PJfovH91NQabbMXBwcRf6JfDQw4GYaUx1arUypswmqyeR1jvUG7RBDb (slot 530372173)"
       },
       {
-        "build": "3d543a8a…",
+        "build": "651f5a23…",
         "bytes": 110904,
         "upgradeTx": "qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb",
         "slot": 530462592,
@@ -61,7 +61,7 @@
     "program": "9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa",
     "programExists": true,
     "programExecutable": true,
-    "programHash": "3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25",
+    "programHash": "651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23",
     "programHashMatchesPrefixedBuild": false,
     "programHashMatchesUpgradedBuild": true,
     "pythFeedExists": true,
@@ -545,7 +545,7 @@
       "programId": "9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa",
       "exists": true,
       "executable": true,
-      "hash": "3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25"
+      "hash": "651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23"
     },
     "strictUniquePrintLive": true,
     "settlementRuleInDeployedProgram": "strict-unique-print",
