@@ -207,8 +207,8 @@ export default function Proof() {
           signed update at any time.
         </p>
         <p className="jb-sub" style={{ marginTop: 8 }}>
-          <b>Who did it in production: us.</b> The settlement crank we run recorded a print and resolved the round in the
-          same pass, the moment the window opened. The outcome was therefore whichever print it happened to see first,
+          <b>Who did it in production: us.</b> The settlement crank is a script we run by hand, not a live service, and it
+          recorded a print and resolved the round in the same pass, the moment the window opened. The outcome was therefore whichever print it happened to see first,
           and an earlier in-window print arriving a second later could not replace it. That is not a hypothetical
           attacker racing the product; it was our own operation, on the rounds it settled. The fix is one clock check in
           <code> resolve</code>: refuse to settle until the recording window has closed, so the earliest in-window print

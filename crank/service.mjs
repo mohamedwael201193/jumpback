@@ -6,7 +6,10 @@
 // so a round that nobody records inside that window can never settle. This
 // service is the "somebody": every POLL_MS it finds open rounds past their end
 // with the window still open and records them, all rungs of a ladder in ONE
-// transaction so the four rungs share one print.
+// transaction so the four rungs share one print. It does not settle in that same
+// pass: resolve is called only once end_ts + MAX_SETTLE_LAG has passed, because the
+// program refuses a settle while the recording window is still open, and because an
+// earlier in-window print can still replace the stored one until then.
 //
 // It refuses to run against anything but devnet.
 import fs from "node:fs";
@@ -58,6 +61,32 @@ function saveState(s) { try { fs.writeFileSync(STATE_PATH, JSON.stringify(s, nul
 let st = state();
 let running = false;
 
+async function resolveRound(r, ladderId) {
+  const rid = Buffer.alloc(8); rid.writeBigUInt64LE(BigInt(r.roundId));
+  const [auth] = PublicKey.findProgramAddressSync([Buffer.from("auth"), rid], PROGRAM_ID);
+  const rix = new TransactionInstruction({
+    programId: PROGRAM_ID,
+    keys: [
+      { pubkey: crank.publicKey, isSigner: true, isWritable: false },
+      { pubkey: r.pubkey, isSigner: false, isWritable: true },
+      { pubkey: auth, isSigner: false, isWritable: false },
+      { pubkey: r.market, isSigner: false, isWritable: true },
+      { pubkey: PMAMM_PROGRAM, isSigner: false, isWritable: false },
+    ],
+    data: Buffer.from([1]),
+  });
+  try {
+    const rtx = new Transaction().add(ComputeBudgetProgram.setComputeUnitLimit({ units: 200000 })).add(rix);
+    const rsig = await conn.sendTransaction(rtx, [crank], { commitment: "confirmed" });
+    await conn.confirmTransaction(rsig, "confirmed");
+    st.resolved = (st.resolved || 0) + 1;
+    st.lastResolve = { sig: rsig, ladderId, roundId: r.roundId, at: new Date().toISOString() };
+    console.log("resolved", { ladderId, roundId: r.roundId, sig: rsig });
+  } catch (e) {
+    console.error("resolve failed", ladderId, r.roundId, e.message);
+  }
+}
+
 async function tick() {
   if (running) return;
   running = true;
@@ -70,17 +99,25 @@ async function tick() {
       filters: [{ memcmp: { offset: 0, bytes: bs58.encode(Buffer.from([ROUND_TAG])) } }],
       dataSlice: { offset: 0, length: 174 },
     });
-    const due = [];
+    const due = [];      // window open, no print yet: record now
+    const ready = [];    // print stored, window closed: settle now
     for (const { pubkey, account } of accs) {
       const r = parseRound(account.data);
-      if (!r || r.state !== 0 || r.hasPrint !== 0) continue;
+      if (!r || r.state !== 0) continue;
+      if (r.hasPrint !== 0) {
+        // The program refuses to settle a round until end_ts + MAX_SETTLE_LAG, so a stored print
+        // is resolved only once the recording window has closed. Before that an earlier in-window
+        // print can still replace the stored one, which is what the window is for.
+        if (now >= r.endTs + MAX_SETTLE_LAG) ready.push({ pubkey, ...r });
+        continue;
+      }
       if (r.endTs > now) continue;                      // window has not opened
       if (now > r.endTs + MAX_SETTLE_LAG) continue;      // window closed; program would refuse
       due.push({ pubkey, ...r });
     }
     st.lastAttemptAt = new Date().toISOString();
     st.attempts += 1;
-    if (!due.length) { saveState(st); return; }
+    if (!due.length && !ready.length) { saveState(st); return; }
 
     const byLadder = new Map();
     for (const r of due) {
@@ -111,35 +148,12 @@ async function tick() {
       } catch (e) {
         console.error("record_print failed", ladderId, e.message);
       }
-      // Recording the print is half the job: resolve() turns the stored print into
-      // an outcome and pushes it into the pm-AMM, which is what makes a winning
-      // rung claimable. Resolve is permissionless too.
-      for (const r of batch) {
-        const rid = Buffer.alloc(8); rid.writeBigUInt64LE(BigInt(r.roundId));
-        const [auth] = PublicKey.findProgramAddressSync([Buffer.from("auth"), rid], PROGRAM_ID);
-        const rix = new TransactionInstruction({
-          programId: PROGRAM_ID,
-          keys: [
-            { pubkey: crank.publicKey, isSigner: true, isWritable: false },
-            { pubkey: r.pubkey, isSigner: false, isWritable: true },
-            { pubkey: auth, isSigner: false, isWritable: false },
-            { pubkey: r.market, isSigner: false, isWritable: true },
-            { pubkey: PMAMM_PROGRAM, isSigner: false, isWritable: false },
-          ],
-          data: Buffer.from([1]),
-        });
-        try {
-          const rtx = new Transaction().add(ComputeBudgetProgram.setComputeUnitLimit({ units: 200000 })).add(rix);
-          const rsig = await conn.sendTransaction(rtx, [crank], { commitment: "confirmed" });
-          await conn.confirmTransaction(rsig, "confirmed");
-          st.resolved = (st.resolved || 0) + 1;
-          st.lastResolve = { sig: rsig, ladderId, roundId: r.roundId, at: new Date().toISOString() };
-          console.log("resolved", { ladderId, roundId: r.roundId, sig: rsig });
-        } catch (e) {
-          console.error("resolve failed", ladderId, r.roundId, e.message);
-        }
-      }
+      // Recording the print is not settling. Every round that holds a print is resolved in the
+      // second pass below, and only once its recording window has closed.
     }
+    // Second pass: rounds that hold a print and whose window has closed. Resolve is
+    // permissionless, and the program accepts it only from end_ts + MAX_SETTLE_LAG onwards.
+    for (const r of ready) await resolveRound(r, r.ladderId);
     saveState(st);
   } catch (e) {
     console.error("tick failed", e.message);
