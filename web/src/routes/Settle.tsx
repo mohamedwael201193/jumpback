@@ -187,7 +187,7 @@ function Action({ label, note, reason, busy, disabled, onClick }: {
   return (
     <div>
       <div className="flex items-center gap-2" style={{ flexWrap: 'wrap' }}>
-        <button className="jb-btn jb-btn--sm" onClick={onClick} disabled={off} aria-describedby={reason ? 'r' : undefined}>
+        <button className="jb-btn jb-btn--sm" onClick={onClick} disabled={off}>
           {busy ? 'Signing…' : label}
         </button>
         <span className="jb-tiny">{note}</span>
@@ -199,7 +199,7 @@ function Action({ label, note, reason, busy, disabled, onClick }: {
 
 export default function Settle() {
   const { connection } = useConnection();
-  const { connected, publicKey, signTransaction } = useWallet();
+  const { connected, publicKey, sendTransaction } = useWallet();
   const demo = useDemoWallet();
   const [read, setRead] = useState<SettleRead | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -260,26 +260,26 @@ export default function Settle() {
     return () => { live = false; };
   }, [connection, checkAddress, tick]);
 
+  // The same two signers the buy path uses, in the same order: the visitor's own wallet if one
+  // is connected, otherwise the burner this page makes. sendTx fills the blockhash and the fee
+  // payer, which is what the ticket route already relies on.
   const send: Send | null = useMemo(() => {
     if (!signerPk) return null;
     return async (ixs) => {
       const tx = new Transaction();
       for (const ix of ixs) tx.add(ix);
-      if (connected && publicKey && signTransaction) {
-        tx.feePayer = publicKey;
-        tx.recentBlockhash = (await connection.getLatestBlockhash('confirmed')).blockhash;
-        const signed = await withTimeout(signTransaction(tx), 90_000, 'The wallet did not answer');
-        const sig = await connection.sendRawTransaction(signed.serialize(), { skipPreflight: false });
-        await confirmSig(connection, sig);
+      if (connected && publicKey && sendTransaction) {
+        const sig = await withTimeout(sendTransaction(tx, connection), 90_000, 'The wallet did not answer');
+        await withTimeout(confirmSig(connection, sig), 90_000, 'The network did not confirm');
         return sig;
       }
       // The in-page demo wallet signs the permissionless calls. It is the same burner the buy
       // page makes, so a visitor who bought with no wallet can also settle and collect with none.
       const ok = await demo.dripSol(connection);
-      if (!ok) throw new Error('This browser\'s demo wallet has no devnet SOL for the fee, and the drip did not land.');
+      if (!ok) throw new Error("This browser's demo wallet has no devnet SOL for the fee, and the drip did not land.");
       return demo.signAndSend(tx, connection);
     };
-  }, [connected, publicKey, signTransaction, connection, signerPk, demo]);
+  }, [connected, publicKey, sendTransaction, connection, signerPk, demo]);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
   const rounds = read?.rounds ?? [];
@@ -339,7 +339,7 @@ export default function Settle() {
             </span>
           </div>
         </div>
-        {err && <p className="jb-tiny jb-bad" role="alert" style={{ marginTop: 8 }}>The chain read failed: {err}. Nothing on this page is shown from a cache.</p>}
+        {err && <p className="jb-tiny jb-bad" role="alert" style={{ marginTop: 8 }}>The chain read failed ({err}), so no round is shown: this page prints what it read or nothing at all.</p>}
         <p className="jb-tiny" style={{ marginTop: 10 }}>
           {needsAction > 0 ? `${needsAction} round${needsAction === 1 ? '' : 's'} hold a print and can be resolved now.` : 'No round holds a print waiting to be resolved right now.'}
         </p>
