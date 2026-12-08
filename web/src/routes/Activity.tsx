@@ -93,6 +93,22 @@ export default function Activity() {
   const ladders = census?.ladders ?? [];
   const endOf = (id: number) => ladders.find((l) => l.ladderId === id)?.endTs ?? 0;
 
+  // The app keeps the previous route's scroll position, so this page used to land
+  // already scrolled: the newest row sat above the fold and the receipt it opens
+  // never appeared on screen. Land at the top of the page, then, when a link named
+  // a ticket, bring that row and its open receipt to the top of the viewport.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const id = typeof window === 'undefined' ? '' : window.location.hash.replace('#', '');
+    if (!id) return;
+    const t = window.setTimeout(() => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 12, behavior: 'auto' });
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [tickets.length]);
+
   return (
     <div className="jb-stack" style={{ gap: 14 }}>
       <section className="jb-card">

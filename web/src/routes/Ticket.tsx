@@ -5,6 +5,7 @@ import { useDemoWallet } from "../ui/demoWallet";
 import { PublicKey, Transaction } from '@solana/web3.js';
 
 import Connect from '../ui/Connect';
+import DemoBudget from '../ui/DemoBudget';
 import {
   STEP_ORDER, chainNow, clearPurchase, isResumable, newPurchase, readPurchase, reconcile, withTimeout,
   writePurchase,
@@ -525,8 +526,20 @@ export default function TicketRoute() {
           )}
 
           <div style={{ marginTop: 14 }}>
-            {!publicKey ? (
-              <Connect primary label="Connect to buy" />
+            {!walletPk ? (
+              <div className="jb-stack" style={{ gap: 8 }}>
+                {/* Two ways in, both visible: a judge should never have to infer that a
+                    burner wallet is waiting behind the wallet prompt. */}
+                <button
+                  className="jb-btn jb-btn--primary jb-btn--block"
+                  disabled={!q || busy || rebalancing || enough === false || repayable === false}
+                  onClick={() => setOpen(true)}
+                >
+                  {busy ? 'Sending…' : 'Try it now, no wallet'}
+                </button>
+                <Connect label="Use my own wallet instead" />
+                <DemoBudget />
+              </div>
             ) : (
               <button
                 className="jb-btn jb-btn--primary jb-btn--block"

@@ -49,18 +49,20 @@ Monday                          Friday 20:00 UTC
   <text x="24" y="215" fill="#9aa4b2" font-family="sans-serif" font-size="11">No jump, or a fall → $0, and you buy cheaper on Friday. Worst case: the ticket price.</text>
 </svg>
 
-Measured on the open Friday ladder at 06:05 UTC on 8 December 2026, read from the four pm-AMM market accounts. The strikes are fixed from Monday's opening print of 60.16386 (7 December 09:59 UTC), at +3%, +6%, +9% and +12% above it; at the spot when the ladder was priced that was +4.57%, +7.62%, +10.66% and +13.71%, and both anchors describe the same four strikes.
+Measured on the open Friday ladder on 8 December 2026. The strikes are fixed from Monday's opening print of 60.16386 (7 December 09:59 UTC), at +3%, +6%, +9% and +12% above it; at the spot when the ladder was priced that was +4.57%, +7.62%, +10.66% and +13.71%, and both anchors describe the same four strikes.
 
-| Rung | Strike (USD) | YES price at 06:05 | $1.00 buys | Pays if the Friday print is above the strike |
-|---|---|---|---|---|
-| +3% | 61.96877818 | 33.13% | 2.9173 YES | $2.92 |
-| +6% | 63.77369405 | 22.72% | 4.2071 YES | $4.21 |
-| +9% | 65.57860992 | 14.75% | 6.3566 YES | $6.36 |
-| +12% | 67.38352579 | 9.06% | 9.9797 YES | $9.98 |
+| Rung | Strike (USD) | Offset from the spot at pricing |
+|---|---|---|
+| +3% | 61.96877818 | +4.57% |
+| +6% | 63.77369405 | +7.62% |
+| +9% | 65.57860992 | +10.66% |
+| +12% | 67.38352579 | +13.71% |
 
-A $4.00 ticket buys one dollar's worth on each rung: **23.4606 YES in total, a maximum payout of $23.46, 5.87×** the ticket price, if all four rungs clear. A print exactly on a strike pays nothing: the rule is print > strike for YES, so a tie settles NO. A rung pays whether or not the others do, and every winning rung is claimed on its own market.
+This file does not print the ladder's live prices, because a README cannot be a live read: the four prices, the YES a dollar buys and the payout move with every trade. The app quotes them from the pm-AMM pools at the moment you look, with the read slot beside the number, and the landing prints the same quote from the same read.
 
-The ticket price is a **live quote with its read slot**, not a fixed price. The earlier $2.40 worked example is retired: it was computed for three YES per rung at a different quote, and the app now prints the quote it will actually charge. The live price is quoted from the pm-AMM pools just before you sign — the model cost is quoted from the pools themselves, and the earlier 60% and 75% volatility columns are retired: the ladder is priced and traded at fair value computed from the 88% thirty-day realised volatility, plus the pm-AMM's 2% fee on the USDC leg (see `docs/BUILD-PLAN-PAYDAY-TICKET.md` §7). Never take a quote as a promise past its read slot: the quote is what you pay.
+The take at 04:24 UTC on 8 December, on this ladder: **21.344187 YES for $4.00**, four fills of 2.839561, 4.010979, 5.850995 and 8.642652 YES, ticket write `5AahRwTk6eHLd6mGaCAVvKbMCUQ8g6LQDwVbSfK391ZY2Lu55RfTFWQJP5QsiaRCJ3jRQuuRXUpKzrFPymrASVzU`. That is the record of one purchase, not a quote. A print exactly on a strike pays nothing: the rule is print > strike for YES, so a tie settles NO. A rung pays whether or not the others do, and every winning rung is claimed on its own market.
+
+The ticket price is a **live quote with its read slot**, not a fixed price. The four markets opened at the pm-AMM's default price rather than at a model's probability, so the prices they quote are where trading has left them; the landing's fair-value line states the model, the fitted volatility and the inputs, so anyone can redo that arithmetic. Never take a quote as a promise past its read slot: the quote is what you pay.
 
 ### The two faces of the same ladder
 

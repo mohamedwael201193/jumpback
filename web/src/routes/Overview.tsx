@@ -6,6 +6,8 @@ import { PublicKey } from '@solana/web3.js';
 
 import Chart from '../ui/Chart';
 import Connect from '../ui/Connect';
+import DemoBudget from '../ui/DemoBudget';
+import { impliedFair } from '../landing/card';
 import Journey, { type Step } from '../ui/Journey';
 import { useCountdown, useFridayQuote, useLivePrice } from '../ui/useLive';
 import { FRIDAY, ticketPda } from '../chain/friday';
@@ -78,6 +80,21 @@ export default function Overview() {
   }, [connected, q, ticketOnChain]);
 
   const nextStep = !connected ? 'connect' : !q ? 'price' : !ticketOnChain ? 'buy' : 'receipt';
+  // The fair value is computed from the same quote and the same Pyth print the page
+  // is showing, so the sentence cannot go stale the way a typed number does.
+  const fair = useMemo(
+    () => (q && price
+      ? impliedFair(
+          price.priceUsd,
+          q.rungs.map((r) => r.strikeUsd),
+          q.rungs.map((r) => r.priceYes),
+          q.rungs.map((r) => r.yesOut),
+          FRIDAY.endTs,
+          Math.floor(Date.now() / 1000),
+        )
+      : null),
+    [q, price],
+  );
 
   return (
     <div className="jb-stack" style={{ gap: 14 }}>
@@ -101,17 +118,25 @@ export default function Overview() {
           </span>
         </div>
         <Journey steps={steps} />
+        {nextStep === 'connect' && <DemoBudget />}
         <div className="flex flex-wrap items-center justify-between gap-3" style={{ borderTop: '1px solid var(--rule)', paddingTop: 12 }}>
           <p className="jb-sub" style={{ maxWidth: 560 }}>
-            {nextStep === 'connect' && 'Connect a devnet wallet to sign the purchase. The prices above need no wallet; signing does.'}
+            {nextStep === 'connect' && 'Two ways in, both real devnet transactions: a burner wallet this page makes for you, with nothing to install, or your own wallet. The prices above need neither.'}
             {nextStep === 'price' && (q
               ? `The four rungs are quotable now: ${usd(q.totalGrossUsd)} buys the ticket, and the fee is already inside that number. Connect a wallet when you are ready to sign.`
               : 'The four markets are being read. If one is not quotable, the reason is shown rather than a made-up price.')}
-            {nextStep === 'buy' && `The ticket is priced at ${usd(q?.totalGrossUsd ?? 0)}. At the volatility its own four prices imply, the same four rungs are worth about $3.84, so the difference is the pm-AMM fee and the spread.`}
+            {nextStep === 'buy' && (fair
+              ? `The ticket is priced at ${usd(q?.totalGrossUsd ?? 0)}. At the one volatility that best fits its four prices, ${(fair.sigma * 100).toFixed(0)}% a year, the same four rungs are worth about ${usd(fair.fairUsd)}, so the difference is what you are trading against.`
+              : `The ticket is priced at ${usd(q?.totalGrossUsd ?? 0)}.`)}
             {nextStep === 'receipt' && 'Your ticket is on chain. You can buy another: each ticket is its own set of four rungs on the same ladder, and the receipt prints below.'}
           </p>
           <div className="flex items-center gap-2">
-            {nextStep === 'connect' && <span className="jb-inline-connect"><Connect primary /></span>}
+            {nextStep === 'connect' && (
+              <>
+                <Link className="jb-btn jb-btn--primary" to="/app/ticket">Try it now, no wallet <span className="jb-btn__arrow">→</span></Link>
+                <Connect label="Connect wallet" />
+              </>
+            )}
             {nextStep === 'price' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Price your ticket <span className="jb-btn__arrow">→</span></Link>}
             {nextStep === 'buy' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Sign and buy <span className="jb-btn__arrow">→</span></Link>}
             {nextStep === 'receipt' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Buy another ticket <span className="jb-btn__arrow">→</span></Link>}
@@ -159,8 +184,8 @@ export default function Overview() {
           <p className="jb-tiny" style={{ marginTop: 8 }}>
             Every point is a real Pyth print pulled from the on-chain feed. The line starts when you arrive because the
             feed keeps no history; nothing here is backfilled or smoothed. The line joins consecutive prints. The dashed lines are the four strikes, fixed
-            when the ladder opened at {usd(FRIDAY.baseSolUsd, 4)}. They were repriced to fair value at the volatility their own prices imply before
-            this ladder opened, so they quote 33.1 / 22.7 / 14.7 / 9.1% YES rather than alike.
+            from {usd(FRIDAY.baseSolUsd, 4)} when the ladder opened. The four markets opened at the pm-AMM's default price, not at a model's
+            probability, and the price each one quotes now is where trading has left it.
           </p>
         </section>
 

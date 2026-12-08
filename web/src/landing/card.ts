@@ -56,6 +56,18 @@ export interface HookInput {
   strikesUsd: number[];
   offsetsBps: number[];
   payoutsUsd: number[];
+  /** live pm-AMM YES price per rung, 0..1, from the same read */
+  pricesYes?: number[];
+  /** YES bought for $1.00 on each rung, from the same read */
+  yesPerRung?: number[];
+  /** the ticket's own numbers, from the same read */
+  feeUsd?: number;
+  capUsd?: number;
+  maxPayoutUsd?: number;
+  slot?: number;
+  /** live Pyth spot, needed only for the implied-volatility line */
+  spotUsd?: number;
+  nowTs?: number;
 }
 
 const qsa = (sel: string) => Array.from(document.querySelectorAll(sel)) as HTMLElement[];
@@ -174,6 +186,57 @@ function printLine(input: HookInput) {
   path.setAttribute('d', `M${m[1]} ${y.toFixed(1)}H${m[3]}`);
 }
 
+/* ---------------------------------------------------------------- *
+ * The fair-value line, and why it is computed rather than quoted.
+ *
+ * The four rungs are priced by the pm-AMM, not by a model: the pools were
+ * seeded at parity and our own buys moved them. So "what these four are
+ * worth" is a model question, and the page answers it with the only model
+ * the ladder itself supports: one lognormal SOL distribution, one volatility,
+ * fitted to the four prices that are on screen. If the four prices agree with
+ * a single volatility the fit is tight and the value sits near the ticket
+ * price; if they disagree the value is where that disagreement leaves it.
+ * Every input is live (spot, strikes, prices, YES counts, time to the print),
+ * the fitted volatility is printed beside the value, and anyone can redo the
+ * arithmetic. A number nobody can redo does not belong on this page.
+ * ---------------------------------------------------------------- */
+const normCdf = (z: number) => {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const d = 0.3989423 * Math.exp((-z * z) / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - p : p;
+};
+
+/** N(d2) for a cash-or-nothing YES: pays $1 if the print lands above the strike. */
+const d2 = (spot: number, strike: number, sigma: number, T: number) =>
+  (Math.log(spot / strike) - 0.5 * sigma * sigma * T) / (sigma * Math.sqrt(T));
+
+export interface FairValue { sigma: number; fairUsd: number; }
+
+export function impliedFair(
+  spotUsd: number, strikesUsd: number[], pricesYes: number[], yesPerRung: number[],
+  endTs: number, nowTs: number,
+): FairValue | null {
+  const T = (endTs - nowTs) / (365 * 86400);
+  if (!(T > 0) || !(spotUsd > 0)) return null;
+  if (strikesUsd.length !== 4 || pricesYes.length !== 4 || yesPerRung.length !== 4) return null;
+  if (!strikesUsd.every((k) => k > 0) || !pricesYes.every((p) => p > 0 && p < 1)) return null;
+  let best: FairValue | null = null;
+  let bestErr = Infinity;
+  for (let i = 0; i <= 240; i++) {
+    const sigma = 0.05 + (i * 4.95) / 240;
+    let err = 0;
+    let fair = 0;
+    for (let k = 0; k < 4; k++) {
+      const p = normCdf(d2(spotUsd, strikesUsd[k], sigma, T));
+      err += (p - pricesYes[k]) ** 2;
+      fair += yesPerRung[k] * p;
+    }
+    if (err < bestErr) { bestErr = err; best = { sigma, fairUsd: fair }; }
+  }
+  return best && Number.isFinite(best.fairUsd) ? best : null;
+}
+
 export function apply(input: HookInput, at: string) {
   const strikes = input.strikesUsd;
   if (strikes.length !== 4 || input.payoutsUsd.length !== 4) return;
@@ -192,6 +255,34 @@ export function apply(input: HookInput, at: string) {
   input.payoutsUsd.forEach((p, i) => setPay(i, usdCell(p), offsetLabel(input.offsetsBps[i] ?? 0)));
   printLine(input);
 
+  // The ticket's own numbers, all from this one read. Each is written only when
+  // the read supplied it, so a partial read leaves the authored dash alone.
+  const yes = input.yesPerRung;
+  const prices = input.pricesYes;
+  if (yes && yes.length === 4 && yes.every((n) => Number.isFinite(n) && n > 0)) {
+    yes.forEach((n, i) => setText(`[data-jb-yes="${i}"]`, n.toFixed(4)));
+    const total = yes.reduce((a, b) => a + b, 0);
+    setText('[data-jb-yesall]', total.toFixed(4));
+    setText('[data-jb-payout]', usd(total));
+    setText('[data-jb-mult]', `${(total / TICKET_USD).toFixed(2)}\u00d7`);
+  }
+  if (prices && prices.length === 4 && prices.every((p) => p > 0 && p < 1)) {
+    prices.forEach((p, i) => setText(`[data-jb-prob="${i}"]`, `${(p * 100).toFixed(1)}%`));
+  }
+  if (typeof input.feeUsd === 'number' && Number.isFinite(input.feeUsd)) setText('[data-jb-fee]', usd(input.feeUsd));
+  if (typeof input.capUsd === 'number' && Number.isFinite(input.capUsd)) setText('[data-jb-cap]', usd(input.capUsd));
+  if (typeof input.slot === 'number' && input.slot > 0) setText('[data-jb-slot]', input.slot.toLocaleString('en-US'));
+  if (
+    typeof input.spotUsd === 'number' && typeof input.nowTs === 'number' &&
+    yes && prices && yes.length === 4 && prices.length === 4
+  ) {
+    const fv = impliedFair(input.spotUsd, strikes, prices, yes, input.endTs, input.nowTs);
+    if (fv) {
+      setText('[data-jb-fair]', usd(fv.fairUsd));
+      setText('[data-jb-vol]', `${(fv.sigma * 100).toFixed(0)}%`);
+    }
+  }
+
   const el = card();
   if (el) {
     const vals = Array.from(el.querySelectorAll('.prow .v')) as HTMLElement[];
@@ -199,6 +290,9 @@ export function apply(input: HookInput, at: string) {
     const stamp = el.querySelector('.pquote');
     const t = hhmm(at);
     if (stamp && t) stamp.textContent = `Quoted ${t}`;
+    // The read's own clock, for the one stamped quote block. It is the same
+    // read as every other live number, so it can never disagree with them.
+    if (t) setText('[data-jb-at]', t);
     el.removeAttribute('data-blank');
     const sum = input.payoutsUsd.reduce((a, b) => a + b, 0);
     guard(el, sum < TICKET_USD - 0.005);

@@ -124,12 +124,48 @@ const seen = new Set<string>();
 let spentSol = 0;
 let spentUsdc = 0;
 
+function funderFrom(raw: string): string {
+  const secret = Uint8Array.from(JSON.parse(raw));
+  const seed = secret.slice(0, 32);
+  return b58encode(crypto.createPublicKey({
+    key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(seed)]),
+    format: "der", type: "pkcs8",
+  }).export({ format: "der", type: "spki" }).subarray(12));
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("cache-control", "no-store");
-  if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   if (!/devnet/.test(RPC)) return res.status(500).json({ error: "not a devnet RPC" });
-  const raw = process.env.DEMO_FUNDER_KEYPAIR || "";
-  if (!raw) return res.status(503).json({ error: "demo funder not configured" });
+  const rawEnv = process.env.DEMO_FUNDER_KEYPAIR || "";
+  if (!rawEnv) return res.status(503).json({ error: "demo funder not configured" });
+
+  // GET: what the demo wallet has left, and roughly how many visits that covers.
+  // The page states the limit rather than letting a visitor discover it, so this
+  // is a live read of the funder's own balances, not a number we typed.
+  if (req.method === "GET") {
+    try {
+      const funder = funderFrom(rawEnv);
+      const [bal, owned] = await Promise.all([
+        rpc("getBalance", [funder]),
+        rpc("getTokenAccountsByOwner", [funder, { mint: USDC_MINT }, { encoding: "jsonParsed" }]),
+      ]);
+      const sol = (bal?.value ?? 0) / 1e9;
+      const usdc = owned?.value?.[0]?.account?.data?.parsed?.info?.tokenAmount?.uiAmount ?? 0;
+      // A visit needs one SOL drip (fees) and one mUSDC drip (the ticket), so the
+      // tighter of the two sets the count. The funder keeps 0.02 SOL for its own fees.
+      const bySol = Math.floor(Math.max(0, sol - 0.02) / DRIP_SOL);
+      const byUsdc = Math.floor(usdc / DRIP_USDC);
+      const capSol = Math.max(0, Math.floor(CAP_SOL / DRIP_SOL) - spentSol);
+      const capUsdc = Math.max(0, Math.floor(CAP_USDC / DRIP_USDC) - spentUsdc);
+      return res.status(200).json({
+        funder, sol, usdc, visits: Math.max(0, Math.min(bySol, byUsdc, capSol, capUsdc)),
+        perVisitSol: DRIP_SOL, perVisitUsdc: DRIP_USDC,
+      });
+    } catch (e: any) {
+      return res.status(502).json({ error: String(e?.message || e).slice(0, 200) });
+    }
+  }
+  if (req.method !== "POST") return res.status(405).json({ error: "GET or POST only" });
 
   const mode = String((req.body || {}).mode || "sol");
   let visitor: string;
@@ -146,12 +182,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (mode === "usdc" && spentUsdc + DRIP_USDC > CAP_USDC) return res.status(429).json({ error: "mUSDC budget spent" });
   if (mode !== "sol" && mode !== "usdc") return res.status(400).json({ error: "mode must be sol or usdc" });
 
+  const raw = rawEnv;
   const secret = Uint8Array.from(JSON.parse(raw));
   const seed = secret.slice(0, 32);
-  const funder = b58encode(crypto.createPublicKey({
-    key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(seed)]),
-    format: "der", type: "pkcs8",
-  }).export({ format: "der", type: "spki" }).subarray(12));
+  const funder = funderFrom(raw);
 
   try {
     const bal = await rpc("getBalance", [funder]);
