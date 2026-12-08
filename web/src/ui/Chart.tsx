@@ -170,7 +170,7 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
       const all = [base, ...strikes, ...values.filter((v) => Number.isFinite(v) && v > 0)];
       const lo = Math.min(...all);
       const hi = Math.max(...all);
-      const pad = Math.max((hi - lo) * 0.04, hi * 0.0015);
+      const pad = Math.max((hi - lo) * 0.12, hi * 0.004);
       return { minValue: lo - pad, maxValue: hi + pad };
     };
     domainRef.current = fit([]);
@@ -199,7 +199,7 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
     const all = [FRIDAY.baseSolUsd, ...strikes, ...series.map((p) => p.value).filter((v) => Number.isFinite(v) && v > 0)];
     const lo = Math.min(...all);
     const hi = Math.max(...all);
-    const pad = Math.max((hi - lo) * 0.04, hi * 0.0015);
+    const pad = Math.max((hi - lo) * 0.12, hi * 0.004);
     domainRef.current = { minValue: lo - pad, maxValue: hi + pad };
     const { data, step, prints } = timeEven(series);
     spanRef.current = { first: Number(data[0]?.time ?? 0), last: Number(data[data.length - 1]?.time ?? 0) };
