@@ -32,32 +32,35 @@ Monday                          Friday 20:00 UTC
 
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="220" viewBox="0 0 640 220" role="img" aria-label="Jumpback ladder: four rungs at plus 3, 6, 9 and 12 percent above the Monday price">
   <rect x="0" y="0" width="640" height="220" fill="#0e1116" rx="8"/>
-  <text x="24" y="30" fill="#e6e6e6" font-family="sans-serif" font-size="15" font-weight="bold">One ticket, four rungs — each landed rung pays $3 per $100 planned</text>
+  <text x="24" y="30" fill="#e6e6e6" font-family="sans-serif" font-size="15" font-weight="bold">One ticket, four rungs — each rung holds its own YES, and a YES pays $1.00</text>
   <line x1="40" y1="180" x2="600" y2="180" stroke="#3a4356" stroke-width="2"/>
   <line x1="40" y1="60" x2="40" y2="180" stroke="#3a4356" stroke-width="2"/>
   <text x="24" y="200" fill="#9aa4b2" font-family="sans-serif" font-size="12">Monday price S0 (one Pyth print, captured on-chain)</text>
   <g font-family="sans-serif" font-size="13" font-weight="bold">
     <line x1="120" y1="150" x2="280" y2="150" stroke="#4ade80" stroke-width="3"/>
-    <text x="120" y="140" fill="#4ade80">+3% → $3</text>
+    <text x="120" y="140" fill="#4ade80">+3%</text>
     <line x1="220" y1="120" x2="380" y2="120" stroke="#4ade80" stroke-width="3"/>
-    <text x="220" y="110" fill="#4ade80">+6% → $6</text>
+    <text x="220" y="110" fill="#4ade80">+6%</text>
     <line x1="320" y1="90" x2="480" y2="90" stroke="#4ade80" stroke-width="3"/>
-    <text x="320" y="80" fill="#4ade80">+9% → $9</text>
+    <text x="320" y="80" fill="#4ade80">+9%</text>
     <line x1="420" y1="60" x2="580" y2="60" stroke="#4ade80" stroke-width="3"/>
-    <text x="420" y="50" fill="#4ade80">+12% → $12</text>
+    <text x="420" y="50" fill="#4ade80">+12%</text>
   </g>
   <text x="24" y="215" fill="#9aa4b2" font-family="sans-serif" font-size="11">No jump, or a fall → $0, and you buy cheaper on Friday. Worst case: the ticket price.</text>
 </svg>
 
-| SOL at Friday 20:00 UTC | Ticket pays (per $100 planned) |
-|---|---|
-| Below +3% | $0 — you buy cheaper |
-| +3% or more | $3 |
-| +6% or more | $6 |
-| +9% or more | $9 |
-| +12% or more | $12 (capped) |
+Measured on the open Friday ladder at 06:05 UTC on 8 December 2026, read from the four pm-AMM market accounts. The strikes are fixed from Monday's opening print of 60.16386 (7 December 09:59 UTC), at +3%, +6%, +9% and +12% above it; at the spot when the ladder was priced that was +4.57%, +7.62%, +10.66% and +13.71%, and both anchors describe the same four strikes.
 
-The ticket price is a **live quote with its read slot**, not a fixed price. The earlier $2.40 worked example is retired: it was computed for three YES per rung at a different quote, and the app now prints the quote it will actually charge. The live price is quoted from the pm-AMM pools just before you sign — the model cost is about 2.4% of the planned buy at 60% volatility and about 2.9% at 75% volatility, plus the pm-AMM's 2% fee on the USDC leg (see `docs/BUILD-PLAN-PAYDAY-TICKET.md` §7). Never take a quote as a promise past its read slot: the quote is what you pay.
+| Rung | Strike (USD) | YES price at 06:05 | $1.00 buys | Pays if the Friday print is above the strike |
+|---|---|---|---|---|
+| +3% | 61.96877818 | 33.13% | 2.9173 YES | $2.92 |
+| +6% | 63.77369405 | 22.72% | 4.2071 YES | $4.21 |
+| +9% | 65.57860992 | 14.75% | 6.3566 YES | $6.36 |
+| +12% | 67.38352579 | 9.06% | 9.9797 YES | $9.98 |
+
+A $4.00 ticket buys one dollar's worth on each rung: **23.4606 YES in total, a maximum payout of $23.46, 5.87×** the ticket price, if all four rungs clear. A print exactly on a strike pays nothing: the rule is print > strike for YES, so a tie settles NO. A rung pays whether or not the others do, and every winning rung is claimed on its own market.
+
+The ticket price is a **live quote with its read slot**, not a fixed price. The earlier $2.40 worked example is retired: it was computed for three YES per rung at a different quote, and the app now prints the quote it will actually charge. The live price is quoted from the pm-AMM pools just before you sign — the model cost is quoted from the pools themselves, and the earlier 60% and 75% volatility columns are retired: the ladder is priced and traded at fair value computed from the 88% thirty-day realised volatility, plus the pm-AMM's 2% fee on the USDC leg (see `docs/BUILD-PLAN-PAYDAY-TICKET.md` §7). Never take a quote as a promise past its read slot: the quote is what you pay.
 
 ### The two faces of the same ladder
 
@@ -94,7 +97,7 @@ The ticket price is a **live quote with its read slot**, not a fixed price. The 
 </svg>
 
 1. **Monday — the ladder opens.** `create_ladder` stores one Pyth SOL/USD price (S0) and the shared end time in a Ladder PDA. `create_round` creates each rung: the strike is computed on-chain as `S0 × (10000 + offset_bps) / 10000`, and the official pm-AMM market is created by CPI with the resolver's PDA as authority.
-2. **Monday — you buy.** Your own wallet swaps mUSDC for YES tokens on the rungs you want, 2 rungs per transaction (the pm-AMM compute ceiling). The tokens stay in your own token accounts. No vault holds your money and no vault trades with itself.
+2. **Monday — you buy.** Your own wallet swaps mUSDC for YES tokens on the rungs you want, one rung per transaction (the pm-AMM compute ceiling: two swaps stopped fitting, so the buy path is six transactions, not four). The tokens stay in your own token accounts. No vault holds your money and no vault trades with itself.
 3. **Friday 20:00 UTC — the ladder ends.** Anyone can press Settle: `record_print` stores the first Pyth print at or after the end (write-once-earliest, confidence ≤ 1%), then `resolve` settles each rung through CPI, signed by the keyless PDA. `resolve` takes no outcome argument — the program reads the print and the strike and decides.
 4. **Collect.** You tap Collect on the landed rungs (2 per transaction). mUSDC lands in your wallet.
 
@@ -157,14 +160,14 @@ Key transactions (all devnet):
 ## Honest limits — read before trusting the ticket
 
 - **Devnet only.** mUSDC and SOL on devnet have no value. Nothing here is a real-money product, and no mainnet transaction has been sent.
-- **The unique-print hole is still open.** Today a cranker could wait and record a later post-end Pyth print instead of the first one. The current rule only rejects a *later* print once an earlier one is stored. The fix — accept only the print whose previous publish time is before the end (`prev_publish_time < end ≤ publish_time`, new error `PrintNotCrossing`, plus an archiver keeper) — is specified and **in progress, not done**. See the acceptance checklist below.
+- **The unique-print rule is implemented, and its negative test is not yet on chain.** `record_print` accepts a print only when `prev_publish_time != 0`, `prev_publish_time != publish_time`, `prev_publish_time < end` and `end <= publish_time` (`crossing_ok` in `program/src/lib.rs`), so the only storable print is the first Pyth update that crosses the round end, and a second print is refused once one is stored. What has not run on chain is the refusal of a later print on a fresh round: the unit tests cover it, the devnet record does not. See `docs/TICKET-EVIDENCE.md` §7.
 - **Liquidity is seeded by us.** pm-AMM LPs earn no fee and lose to arbitrage (LVR). Our creator PDA earns the 1% creator share, which offsets part of the seed's loss. Seed sizes are disclosed in the build plan; the fee sweep is built and proven on chain.
 - **The live ladder's four rungs are not priced apart, and that is a seeding choice, not a limit of the program.** Every rung market on this ladder was created at the pm-AMM's default parity price, and no arbitrage has moved any of them, so all four quote alike and a bigger jump is not yet priced as less likely. `initialize_market` takes an `initial_price_bps` argument, so a ladder can open at a chosen probability instead of at parity. The next ladder opens at four probabilities computed from a stated volatility, and the spot, the volatility and the timestamp they were computed from are printed on the proof page so anyone can redo the arithmetic. Those opening prices are our opening, not a market's discovery: whoever trades moves them from there. Until that ladder is live and has traded, we make no claim about a spread.
 - **There is no perp leg.** The ticket is the alternative to a perp: a 1× perp long also protects a planned buy, but it needs margin and can be liquidated on a dip. No perp is executed anywhere in this product.
 - **All wallets in the demo run are team test wallets.** The buyer, the liquidity provider, the deployer and the settler are our own devnet burners. There are no outside users yet, and none are claimed.
 - **Demo cycles are short and labelled DEMO.** Real tickets run Monday → Friday 20:00 UTC. The demo ladder ran for minutes with near-spot strikes so the full lifecycle could be shown end to end.
 - **The upgrade authority is still a single burner key** (`BRP1rUzFFc36Y3zDYZqX8niqModUtcTrgpZDmATSxynK`). It must move to a named multisig or be set final, and that move is not done yet. Until then, the program is upgradeable by one key — disclosed, not hidden.
-- **The step payout is approximate.** The ticket pays fixed steps ($3 / $6 / $9 / $12), not the exact size of the jump.
+- **The payout is four cliffs, not a ratchet.** A rung pays only when the Friday print is strictly above its strike; at +2.9% the ticket pays nothing, and at +3.0% the first rung pays. Each rung is an independent market, and each winning rung is claimed separately.
 - **Not tested yet:** fee sweep of creator fees; leftover lamports stranded in auth PDAs; concurrent tickets; missed-window behaviour if nobody records a print (resolve reverts with `NoPrint`, error 23 — no fallback exists today). See `docs/TICKET-EVIDENCE.md` §7.
 
 ---
@@ -174,7 +177,7 @@ Key transactions (all devnet):
 From `docs/BUILD-PLAN-PAYDAY-TICKET.md` §9. Checked means proven live on devnet with a transaction link; anything else is written as not done.
 
 - [x] Full lifecycle on devnet: create ladder → 2 buy txs → settle by a third wallet → collect. All signatures re-fetched, `err: null` except the intended negatives.
-- [x] **Unique-print rule live, with a refused-later-print test.** A print that does not straddle expiry is refused on chain (Custom 27) and the round stays empty. 2,433 of 2,698 keeper attempts have been refused this way rather than storing a print that is close.
+- [x] **Unique-print rule implemented, with a refused-later-print test on chain.** A second print on a round that already stored one is refused (Custom 24, `4EAcknh4mSWFUuopTZqgMVhtwkyXLASjALqhxaZJzy667Gqu4jg4trBm5YfxW1nM3bdVQFMSGBK1h76wUYuVJmS5`, slot 530330523) and the stored print did not move: 1796614826 before and after. The non-straddling refusal (Custom 27, `PrintNotCrossing`) is covered by unit tests; this repo holds no on-chain signature for it, and none is claimed.
 - [x] `max_cost` slippage guard, proven: a ticket whose cap is too low reverts with Custom 28, and one with too few tokens reverts with Custom 29.
 - [x] Creator-fee sweep proven on chain: 10,000 raw mUSDC swept to the creator by a PDA-signed instruction, rung 1.
 - [x] A real-strike Friday ladder open: ladder 1797019200, +3/+6/+9/+12%, ends Fri 2026-12-11 20:00 UTC. Its rungs are quoted live by the app. Every wallet that has bought is ours and the roles are listed in this repo.

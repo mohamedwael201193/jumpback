@@ -45,7 +45,7 @@ The idea is **the Payday Ticket**. It merges our Payday line with Weekback's tic
 ## 2. The product in one breath
 
 **Lead sentence** (use it verbatim on the landing page and in the submission):
-> Your pay lands Friday but SOL can jump before then: a $2.40 ticket pays you $3 for every 3% it jumps, up to $12 — no form, no claim, the price itself is the proof — and $2.40 is the most you can lose.
+> Your pay lands Friday but SOL can jump before then: four dollars buys four rungs of this week's ladder, 23.46 back if the Friday print clears all four, and nothing if it clears none. The app will not sign a purchase above its cap.
 
 **Second face** (the other side of the same markets, for holders):
 > Planning to sell some SOL into a pump anyway? Get paid now for the jump you'd sell into.
@@ -54,8 +54,8 @@ The idea is **the Payday Ticket**. It merges our Payday line with Weekback's tic
 - **Who uses it:** someone who buys SOL from each paycheck and fears the price runs up before the money arrives.
 - **What they buy on Monday:** a ticket for a planned buy (e.g. $100). The ticket is 4 rungs of YES tokens on a weekly ladder of official pm-AMM binaries:
   "SOL/USD ≥ S0 × 1.03 / 1.06 / 1.09 / 1.12 at Friday 20:00 UTC". S0 is one Pyth print captured on-chain when the ladder opens.
-- **What each rung pays:** $1 per token. The ticket holds 3 tokens per rung per $100 planned, so each landed rung pays $3 per $100.
-- **Payout shape:** a run-up of +3% pays $3, +6% pays $6, +12% or more pays $12 (a step that tracks the jump, capped).
+- **What each rung pays:** $1 per YES token. A $4.00 ticket buys one dollar's worth on each rung; measured on the open ladder at 06:05 UTC on 8 December 2026 that was 2.9173 / 4.2071 / 6.3566 / 9.9797 YES, 23.4606 in total.
+- **Payout shape:** four cliffs above Monday's opening print (+3%, +6%, +9%, +12%). A rung pays only if the Friday print is strictly above its strike, so +2.9% pays nothing and a print exactly on a strike settles NO.
 - **If SOL does not jump or falls:** the ticket pays $0, and the user buys cheaper on Friday. This is the honest hedge: the user's real exposure is a planned buy, and the ticket only pays when that exposure hurts.
 - **Price:** quoted live from the pm-AMM pools before signing.
   - Fair cost at 7 days is about **2.4% of the planned buy at 60% vol and about 2.9% at 75% vol**, plus the 2% pm-AMM fee on the USDC spent (≈ +0.05% of planned). Source: `scratchpad/shield.py`, reproduced in §7.
@@ -197,8 +197,8 @@ Pricing assumes zero rates and a driftless lognormal. Each rung pays `step` per 
 | Time | Step |
 |---|---|
 | 0:00 | Landing page, no wallet: the lead sentence, the live quote for a $100 planned buy, the worst-case box. |
-| 0:15 | Payout table: +3% → $3 … +12% → $12; no jump → $0, and you buy cheaper. |
-| 0:25 | Connect. Approve buy 1 (2 rungs) and buy 2 (2 rungs). The ticket receipt appears with tx links. |
+| 0:15 | Payout table: the four rungs, what a dollar buys on each, and the total if all four clear. |
+| 0:25 | Connect. Approve the buy: one swap per rung, six transactions, then the ticket receipt with tx links. |
 | 0:50 | Open the DEMO ladder that ended a minute ago. A different wallet presses Settle: the Pyth print and outcome per rung show up, with tx links. |
 | 1:10 | Collect: mUSDC lands. The receipt row shows strike vs print. |
 | 1:25 | Trust: a direct resolve by a team wallet reverts (6008, tx link). A newer print cannot overwrite the first (tx link). |
