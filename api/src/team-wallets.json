@@ -78,7 +78,7 @@
     },
     {
       "pubkey": "7D6eq5DupJVyYxPiEBHGzhyLDnEqcccLmkYpZSGp3dp8",
-      "role": "team funder wallet: sends 0.02 SOL to each demo test wallet that buys a ticket, so those wallets are ours by funding, not by a key we hold",
+      "role": "the wallet the drip service pays visitors from (GET /api/drip reports it as funder); the service holds its key. Being funded by it shows a wallet was created in a visitor browser; it never adds a wallet to this list",
       "source": "chain: first inbound 200,000,000 lamports at slot 530700643 in tx W1Z6KnXxuXvSLNCPxddah87e5dqHvv8LFzcNHuFRVUfHbKqPE96VoZJDdyt3nnbj26nYuP1isUm3XePM3fXHS4r; it then funded C6qSx7BycQ2yFskkLtwxqe1AGDQZYtc6zAAVEsW9bkez (20,000,000 lamports, tx 4fubiY9o7jdEhRSquxi9gpH5FhGjsNs7KvMLrPJY4x7gRYgigFwRCw6t4BFaP7Bj4QMxESbLjbPG5YrJSiKjhqid, slot 530725501) and HjGpEkRXpzBqHnNy89P7P8rZoix5jAkzDaHP6kLyaafS (20,000,000 lamports, tx 2in4hj9eVVJDZsWhcYMDy5oeVfGwZCpnvwdgh65E4Pv4v5PozVh8tuuCW6psDKDWNDtR9ENUH9pTN1L1WQLcMcMk, slot 530726130)",
       "added": "2026-12-08",
       "class": "team"
