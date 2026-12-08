@@ -15,7 +15,7 @@ It is not offered as a financial product, to anyone, in any jurisdiction. It is 
 ## 3. What you pay, and where the money goes
 
 - **To us: nothing.** We charge no fee and take no cut of a purchase. The pm-AMM's 1% creator share on the markets we create accrues to our creator PDA on devnet, in devnet mUSDC we cannot sell.
-- **To the market: the price.** A ticket is four buys of YES, one per rung, and each fill pays the pm-AMM's fee out of what you spend. At the four-rung ticket size the fee is about $0.08 inside the $4.00.
+- **To the market: the price.** A ticket is four buys of YES, one per rung, and each fill pays the pm-AMM's fee out of what you spend. At the four-rung ticket size the fee is about $0.08 inside the $4.00. The fee is 2% of each buy, and it splits: 1% of the buy goes to the protocol DAO, 1% to the market's creator account, and the remaining 98% into the pool. That split is pinned by a test against the deployed pm-AMM, not asserted here (test 20 in `program/tests`).
 - **The cap is the app's.** The app will not sign a purchase above $4.05. That cap is enforced by the client, not by the program: `create_ticket` compares what you spent against a balance your own client reports, so the program can be only as accurate as that number. This is risk 6 in [`docs/RISK.md`](RISK.md).
 - **Nothing of yours is held for you.** We run no vault holding your money and keep no account for you. Your mUSDC moves to the pm-AMM's vaults when you buy, and the YES tokens land in a token account you own.
 
