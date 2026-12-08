@@ -298,6 +298,14 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   #platen{transform:none}#voidstamp{opacity:1;transform:rotate(-7deg)}
 }
 
+/* ================= wide: above 1440 ================= */
+/* The desktop document is a 1440 print bed. Above that the stock is wider than the bed, so the
+   bed sits centred on it rather than pinned to the left edge, which left 480px of bare paper
+   down the right of a 1920 window and stopped the nav 480px short of the screen's edge. */
+@media (min-width:1441px){
+  body{margin-left:auto;margin-right:auto}
+}
+
 /* ================= phone: 390 ================= */
 @media (max-width:1199px){
   /* this document is served for every width below 1200, so the sheet is a column rather than a
@@ -411,7 +419,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
     <span class="brand">Jumpback</span>
   </span>
   <div class="navlinks"><a href="#ladder">The print</a><a href="/app/proof" target="_top">Print record</a></div>
-  <div class="navright"><span class="stamp">Devnet</span><a class="btn solid navbtn" href="#ticket" target="_top">Connect wallet</a></div>
+  <div class="navright"><span class="stamp">Devnet</span><a class="btn solid navbtn" href="/app" target="_top">Connect wallet</a></div>
 </nav>
 <hr class="hr">
 
