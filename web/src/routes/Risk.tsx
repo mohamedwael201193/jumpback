@@ -97,8 +97,10 @@ export default function RiskPage() {
         <Risk n={6} title="Prices come from thin pools we seeded.">
           The four markets are pm-AMM pools, and the liquidity in them is ours. LPs in the pm-AMM earn no fee and lose to
           arbitrage. A ticket's maximum payout is whatever the four $1 buys bought at the prices when they filled, so it
-          moves with every trade and is not a fixed return. The same $4 can be worth about $4.03 on a ladder that has not
-          traded or about $19.69 on one that has, and both are simply the arithmetic of the fills.
+          moves with every trade and is not a fixed return. The same $4 is worth about 6.69 on a ladder that has barely
+          traded (1,673,695 YES for 1,000,000 mUSDC on rung 1, the buy the quote model in api/src/quote.js is validated
+          against) and 21.344187 on the Friday ladder after the recorded 04:24:01 UTC buy. The app prints the live figure
+          for the ladder you are on, with its read slot: it read $15.35 for the four legs at 09:37 UTC on 8 December 2026.
         </Risk>
         <Risk n={7} title="No audit.">
           The program, the app and the verifier have not had a third-party security review. The code is public, the
