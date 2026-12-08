@@ -196,7 +196,9 @@ export default function Proof() {
                   A wallet counts as ours only if{' '}
                   <a className="jb-tiny jb-link" href={TEAM_LIST_HREF} target="_blank" rel="noreferrer">api/src/team-wallets.json</a>{' '}
                   lists it as a key we hold or a wallet we demonstrably operate. The {split.mine === 1 ? 'wallet' : `${split.mine} wallets`} in
-                  the audit bucket {split.mine === 1 ? 'is' : 'are'} off that list because we do not hold the key, and {split.mine === 1 ? 'it is' : 'they are'} ours all the same:
+                  the audit bucket {split.mine === 1 ? 'is' : 'are'} off that list because we do not hold the key: ours to
+                  account for, not ours to sign, each made by a reviewer through the app&apos;s own burner, and none an
+                  independent user of the product:
                 </p>
                 <div className="jb-mono" style={{ fontSize: 13, marginTop: 4, lineHeight: 1.9 }}>
                   {split.auditPurchases.map((a) => (
