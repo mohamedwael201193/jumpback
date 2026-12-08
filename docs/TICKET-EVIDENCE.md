@@ -104,6 +104,8 @@ Notes: failed attempts that were rejected before send (for example a 1264-byte t
 - Sweep txs are listed in section 5.
 
 ## 9. Verdict
+- Proven on the CURRENT build (upgrade tx `38czjBr…`, slot 530702670, ELF sha256 `651f5a23…`): the deployed binary and its hash, the ladder account and the on-chain strike math, the two buy transactions, the print refusals `PriceBeforeEnd` (22) and `PrintNotEarlier` (24), `MaxCostExceeded` (28), `TicketTokensMissing` (29), and the creator-fee sweep.
+- Proven under the EARLIER rule (the lifecycle in sections 2 to 8): create ladder, buy, record_print, resolve and claim. Those receipts carry `ruleUsed: legacy-write-once-earliest`, so the end-to-end run below is not evidence for the strict rule the deployed program implements. `api/snapshot.json` says the same: "no full lifecycle under the strict rule has completed".
 - Works on devnet: upgrade in place (sha256 match), ladder with shared S0, 4 on-chain strikes, 2 buy txs with 2 swaps each, record_print x4 in one tx, resolve x4 by a third wallet, claims on landed and non-landed rungs, and negative tests (TooEarly 21, PriceBeforeEnd 22, PrintNotEarlier 24, Unauthorized 6008 before and after end).
 - Caveat: the rule bounds lateness at 600 s and takes the earliest print inside that window. A cranker therefore has a ten-minute window in which it can pick which in-window update to record first, and it cannot reach outside the window. That window is the price of uniqueness on chain; it is stated here rather than glossed.
 - Demo strikes only. Not a real +3% ticket. Not a real risk test.
