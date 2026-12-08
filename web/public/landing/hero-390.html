@@ -447,6 +447,11 @@ html.shot #ledger{opacity:1!important;transform:none!important}
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
+<a class="buybar" href="/app/ticket" target="_top">
+  <span class="buybar-k">The ticket</span>
+  <span class="buybar-p">$4.00</span>
+  <span class="buybar-b">Buy<span class="buybar-a">&#8594;</span></span>
+</a>
 <div class="sheet">
 <nav>
   <span class="brandwrap">
@@ -905,6 +910,24 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   .js-stamp{box-shadow:5px 5px 0 var(--ink);padding:14px}
   .js-buy .btn{width:100%;justify-content:space-between}
   .js-fig{margin-top:22px}
+}
+
+/* ---------- the sticky buy bar: on a phone the ticket and its price are on the first screen,
+   not 286px below it. The narrow document is the only place it can be needed, so it lives here. */
+.buybar{display:none}
+@media (max-width:1023px){
+  .buybar{display:flex;align-items:center;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:70;
+    padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px));
+    background:var(--paper-hi);border-top:2px solid var(--ink);
+    box-shadow:0 -8px 20px rgba(22,17,11,.13);text-decoration:none;color:var(--ink)}
+  .buybar-k{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--ink-2)}
+  .buybar-p{font-family:'Fraunces',serif;font-weight:900;font-size:23px;letter-spacing:-.02em;line-height:1}
+  .buybar-b{margin-left:auto;display:inline-flex;align-items:center;gap:9px;
+    font-family:'Instrument Sans',sans-serif;font-size:14.5px;font-weight:600;
+    background:var(--ink);color:var(--paper-hi);border:2px solid var(--ink);padding:10px 14px}
+  .buybar-a{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700}
+  body{padding-bottom:74px}
 }
 </style>
 
