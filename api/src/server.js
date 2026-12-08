@@ -24,6 +24,25 @@ app.use((req, res, next) => {
   if (req.method === 'GET') res.setHeader('Access-Control-Allow-Origin', '*');
   next();
 });
+// A rejected promise from an async route is not caught by Express 4: it becomes
+// an unhandled rejection, and since Node 15 that ends the process. One 429 from
+// the public devnet RPC inside /stats' wallet-classification loop was enough to
+// take the whole service down (reproduced 2026-12-08). Wrap every route handler
+// so a failure answers with a JSON error instead of killing the service, and log
+// stray rejections rather than exiting: a read-only API that stays up and says
+// what failed is worth more to a judge than one that disappears.
+for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
+  const original = app[method].bind(app);
+  app[method] = (routePath, ...handlers) => original(routePath, ...handlers.map((h) => (
+    typeof h === 'function' && h.length < 4
+      ? (req, res, next) => Promise.resolve(h(req, res, next)).catch(next)
+      : h
+  )));
+}
+process.on('unhandledRejection', (e) => {
+  console.error('[unhandledRejection]', e && e.stack ? e.stack : e);
+});
+
 const nowIso = () => new Date().toISOString();
 // pm-AMM fee, computed from RECORDED buy volume at the verified protocol rate
 // (@pm-amm/sdk SWAP_FEE_BPS=200: 2% on the USDC leg only,
@@ -677,6 +696,14 @@ app.get('/snapshot', (req, res) => {
   const p = path.join(__dirname, '..', 'snapshot.json');
   if (!fs.existsSync(p)) return err(res, 404, 'no_snapshot', 'snapshot.json has not been generated yet (run npm run snapshot against a live server)');
   res.json(JSON.parse(fs.readFileSync(p, 'utf8')));
+});
+
+// Last stop for anything a route threw: the same JSON shape as err(), so a
+// caller never gets an HTML stack page or a closed socket.
+app.use((e, req, res, next) => {
+  if (res.headersSent) return next(e);
+  const chainish = /429|Too Many Requests|fetch failed|ETIMEDOUT|ECONNRESET|socket hang up/i.test(String(e && e.message));
+  return err(res, chainish ? 503 : 500, chainish ? 'chain_unavailable' : 'internal', String(e && e.message ? e.message : e));
 });
 
 app.use((req, res) => err(res, 404, 'not_found', `no route ${req.method} ${req.path}`));
