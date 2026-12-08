@@ -141,6 +141,12 @@ export default function Proof() {
           A wallet is never counted as external by default: each one is matched against the recorded team list first, then by
           funding shape, and anything left over is unclassified rather than counted as a stranger.
         </p>
+        <p className="jb-tiny" style={{ marginTop: 6 }}>
+          The block above is a recorded read and will age. The live count, read at the moment you open it:{' '}
+          <a className="jb-tiny jb-link" href="https://jumpback-rho.vercel.app/api/stats" target="_blank" rel="noreferrer">
+            https://jumpback-rho.vercel.app/api/stats
+          </a>
+        </p>
       </section>
 
       <section className="jb-card">
