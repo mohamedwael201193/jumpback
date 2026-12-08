@@ -164,7 +164,12 @@ html.shot #solstamp{opacity:1!important;transform:scale(1) rotate(-1.9deg)!impor
 @keyframes wave{0%,40%{transform:rotate(0)}46%,56%{transform:rotate(-18deg)}62%,100%{transform:rotate(0)}}
 
 /* ---------- the ticket: a paper object laid on the plate ---------- */
-.panel{position:absolute;right:26px;top:316px;width:326px;z-index:8;transform:rotate(-1.6deg)}
+/* The ticket is anchored by its foot, not by its top: pinned from above, a card that
+   renders even slightly taller than the one the designer measured pushed its own Buy
+   button down under the ticker rule, which is drawn over the card and cut the price of
+   the thing the page is asking someone to buy. From below it clears the ticker whatever
+   the card's height turns out to be. */
+.panel{position:absolute;right:26px;top:auto;bottom:78px;width:326px;z-index:8;transform:rotate(-1.6deg)}
 .panel .in{position:relative;isolation:isolate;overflow:hidden;background:var(--paper-hi);border:2.5px solid var(--ink);
   box-shadow:10px 10px 0 var(--ink);padding:18px 18px 64px;animation:cardin .95s cubic-bezier(.16,1,.3,1) .35s both}
 @keyframes cardin{from{opacity:0;transform:translateY(46px) rotate(2.4deg)}to{opacity:1;transform:none}}
@@ -883,10 +888,15 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   if(mq.addEventListener)mq.addEventListener('change',sync);
   var base=1440;
   // The phone document is a fluid column and needs no shrink-to-fit. The desktop document is a
-  // fixed 1440 sheet, so it is scaled down when the window is narrower than that.
+  // fixed 1440 sheet, so it is scaled down when the window is narrower than that - and when the
+  // window is shorter than the fold, which is the nav plus the hero, because a laptop at 733
+  // has to be able to see the whole ticket and its Buy button without scrolling.
+  var fold=900;
   function fit(){
     if(base<900){document.documentElement.style.zoom='1';return;}
-    document.documentElement.style.zoom=String(Math.min(1,(document.documentElement.clientWidth||innerWidth)/base));
+    var vw=document.documentElement.clientWidth||innerWidth;
+    var vh=document.documentElement.clientHeight||innerHeight;
+    document.documentElement.style.zoom=String(Math.min(1,vw/base,vh/fold));
   }
   fit();addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,400);
 })();
