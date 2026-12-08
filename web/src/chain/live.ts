@@ -16,7 +16,8 @@ export interface LivePrice {
   fetchedAt: string;
 }
 
-const RPC = 'https://api.devnet.solana.com';
+// Reads go through our own proxy; the public endpoint rate limits a page load.
+const RPC = typeof window !== 'undefined' ? `${window.location.origin}/api/rpc` : 'https://api.devnet.solana.com';
 const PYTH = '7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE';
 
 function b64ToBytes(b64: string): Uint8Array {

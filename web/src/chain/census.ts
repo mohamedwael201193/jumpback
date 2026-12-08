@@ -1,7 +1,7 @@
 // Live census of what this program has actually done on devnet.
 // Everything here is read from the chain at page load; nothing is a static list.
 const PROGRAM = '9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa';
-const PUBLIC_RPC = 'https://api.devnet.solana.com';
+const PUBLIC_RPC = typeof window !== 'undefined' ? `${window.location.origin}/api/rpc` : 'https://api.devnet.solana.com';
 
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 function b58(bytes: Uint8Array): string {

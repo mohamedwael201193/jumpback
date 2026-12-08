@@ -75,7 +75,7 @@ export const MIN_OUT_BPS = 9500;
 export const NEED_USDC_RAW = 4_000_000;
 export const NEED_SOL_LAMPORTS = 50_000_000;
 
-const RPC_PUBLIC = 'https://api.devnet.solana.com';
+const RPC_PUBLIC = typeof window !== 'undefined' ? `${window.location.origin}/api/rpc` : 'https://api.devnet.solana.com';
 const enc = new TextEncoder();
 
 /** u64 little-endian, no Buffer (browser-safe). */
