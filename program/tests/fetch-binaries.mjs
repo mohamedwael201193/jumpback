@@ -26,8 +26,8 @@ const TARGETS = [
   {
     name: 'resolver',
     programId: '9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa',
-    sha256: 'f63b538122f2e12cd21e7904d3c0e3cae219247492ba3005be0628e45de49426',
-    bytes: 111576,
+    sha256: '9077f825c67bcc30f2fc773afefbdc1a925cecb6159ee73a65b4ad2571c01859',
+    bytes: 113168,
     strict: true,
   },
   {

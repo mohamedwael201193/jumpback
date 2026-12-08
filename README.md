@@ -4,6 +4,12 @@
 
 **Live on devnet: [jumpback-rho.vercel.app](https://jumpback-rho.vercel.app)** · Verify it yourself: `cd api && npm install && npm run verify:chain`
 
+## Three things to try, in order
+
+1. **Buy a ticket without a wallet.** Open [jumpback-rho.vercel.app](https://jumpback-rho.vercel.app) and press **Try a ticket, no wallet**. The page makes a burner key in the browser, the demo drip funds it with 0.02 SOL and 5 mUSDC, and the ticket is bought on the live Friday ladder for $4.00 of devnet mUSDC. No install, no extension, no account.
+2. **Check a claim against the chain.** Open [the proof page](https://jumpback-rho.vercel.app/app/proof). The accounts and signatures it prints open in the Solana explorer, and every figure carries the slot it was read at.
+3. **Run the tests against the exact binary on devnet.** `cd program/tests && npm install && npm test` downloads the resolver the chain is running right now, checks it against the pinned sha256 `9077f825…` (113,168 bytes), and runs 17 tests. All 17 pass.
+
 Open the app, connect a devnet wallet (Phantom or any injected wallet, network set to Devnet), and buy the ticket: the buy control, then confirm in the wallet. Nothing to install, no account, no sign-up, and no API key to read the proofs. Every live figure on the page is read from devnet RPC at page load and stamped with the time it was read, and the two numbers the proof page prints as recorded measurements are labelled as records rather than reads. The app will not sign a purchase above its $4.05 cap. That cap is the app's guard, not one the chain enforces: `create_ticket` measures what was spent as a balance the buyer's own client supplies before the first buy, so the program cannot verify it.
 
 > Your pay lands Friday but SOL can jump before then. A four-rung ticket on the Friday ladder costs $4.00, with the pm-AMM's $0.08 fee inside that, and the app will not sign a purchase above $4.05. Each YES pays $1.00 if its strike clears at Friday 20:00 UTC, and a rung pays whether or not the others do. What each rung pays moves with the pools, so the app prints it live and stamps the slot it read it at.
