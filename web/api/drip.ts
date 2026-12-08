@@ -11,7 +11,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { Connection, Keypair, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import {
-  createTransferInstruction, getAssociatedTokenAddressSync, getOrCreateAssociatedTokenAccount,
+  createAssociatedTokenAccountIdempotentInstruction, createTransferInstruction, getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
 
 const RPC = process.env.SOLANA_RPC_URL || "https://api.devnet.solana.com";
@@ -49,16 +49,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const solTx = new Transaction().add(SystemProgram.transfer({
       fromPubkey: funder.publicKey, toPubkey: pubkey, lamports: Math.round(DRIP_SOL * 1e9),
     }));
-    const solSig = await conn.sendTransaction(solTx, [funder], { commitment: "confirmed" });
+    const solSig = await conn.sendTransaction(solTx, [funder]);
     await conn.confirmTransaction(solSig, "confirmed");
     spentSol += DRIP_SOL;
 
-    const from = await getOrCreateAssociatedTokenAccount(conn, funder, USDC_MINT, funder.publicKey);
+    // The funder's mUSDC may sit in a token account that is not the canonical ATA, so
+    // look it up rather than deriving it. The visitor's ATA is created idempotently in
+    // the same transaction: a transfer to an account that does not exist fails, and a
+    // second drip to the same visitor must not fail on an account that does.
+    const owned = await conn.getTokenAccountsByOwner(funder.publicKey, { mint: USDC_MINT });
+    if (!owned.value.length) return res.status(503).json({ error: "funder holds no mUSDC account" });
+    const from = owned.value[0].pubkey;
     const to = getAssociatedTokenAddressSync(USDC_MINT, pubkey);
-    const usdcTx = new Transaction().add(createTransferInstruction(
-      from.address, to, funder.publicKey, Math.round(DRIP_USDC * 1e6),
-    ));
-    const usdcSig = await conn.sendTransaction(usdcTx, [funder], { commitment: "confirmed" });
+    const usdcTx = new Transaction()
+      .add(createAssociatedTokenAccountIdempotentInstruction(funder.publicKey, to, pubkey, USDC_MINT))
+      .add(createTransferInstruction(from, to, funder.publicKey, Math.round(DRIP_USDC * 1e6)));
+    const usdcSig = await conn.sendTransaction(usdcTx, [funder]);
     await conn.confirmTransaction(usdcSig, "confirmed");
     spentUsdc += DRIP_USDC;
 
