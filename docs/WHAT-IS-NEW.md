@@ -6,7 +6,7 @@ The hackathon deadline was Tue 8 Dec 2026 21:00 UTC. This public repo was assemb
 
 ## Written for this entry
 
-- **`program/src/lib.rs`** the resolver program, Rust, SBPF v3. `create_ladder`, `create_round`, `record_print`, `resolve`, `create_ticket` (Ticket PDA with the `max_cost` guard and the tokens-must-be-there check), `sweep_creator_fee`. Its only dependencies are `solana-program` and `borsh`. The program is the pm-AMM market authority as a PDA, so settlement needs no key.
+- **`program/src/lib.rs`** the resolver program, Rust, SBPF v3. `create_ladder`, `create_round`, `record_print`, `resolve`, `create_ticket` (Ticket PDA with the `max_cost` guard and the tokens-must-be-there check), `sweep_creator_fee`. Its only dependencies are `solana-program` and `borsh`. Each round gets an `auth` PDA (seeds `["auth", round_id]` under this program) that `create_round` hands to the pm-AMM as the market's authority, and that PDA signs the `resolve_market` CPI, so settlement needs no key.
 - **`web/`** the app and the landing page: the pm-AMM quote math in the browser, the swap and ticket instruction builders, the live RPC reads that price the ladder, the wallet path, the guard that keeps the buy control disabled when the quote and the app's cap disagree, the landing page's live writer, and the build-time checker that fails the build if a live value appears outside a hook.
 - **`api/`** the Express service: receipts index, ladder state, `/verify` data, the account decoders, and `scripts/verify-chain.mjs`, the keyless verifier described in the README.
 - **`keeper/`** the settlement keeper: a specification and runbook, not an implementation.
