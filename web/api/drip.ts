@@ -124,13 +124,25 @@ const seen = new Set<string>();
 let spentSol = 0;
 let spentUsdc = 0;
 
+// PKCS8 DER prefix for an Ed25519 private key: the 16-byte header Node expects,
+// followed by the 32-byte seed.
+const PKCS8_ED25519_PREFIX = "302e020100300506032b657004220420";
+
+function privateKeyFromSeed(seed: Uint8Array) {
+  return crypto.createPrivateKey({
+    key: Buffer.concat([Buffer.from(PKCS8_ED25519_PREFIX, "hex"), Buffer.from(seed)]),
+    format: "der",
+    type: "pkcs8",
+  });
+}
+
 function funderFrom(raw: string): string {
   const secret = Uint8Array.from(JSON.parse(raw));
   const seed = secret.slice(0, 32);
-  return b58encode(crypto.createPublicKey({
-    key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(seed)]),
-    format: "der", type: "pkcs8",
-  }).export({ format: "der", type: "spki" }).subarray(12));
+  // Derive the public key from the private key (the documented path), then take
+  // the 32 raw bytes that follow the SPKI header.
+  const spki = crypto.createPublicKey(privateKeyFromSeed(seed)).export({ format: "der", type: "spki" }) as Buffer;
+  return b58encode(spki.subarray(12));
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -222,10 +234,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const blockhash = bh?.value?.blockhash;
     if (!blockhash) return res.status(502).json({ error: "no blockhash" });
     const msg = message(funder, [ix], blockhash);
-    const sig = crypto.sign(null, msg, crypto.createPrivateKey({
-      key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(seed)]),
-      format: "der", type: "pkcs8",
-    }));
+    const sig = crypto.sign(null, msg, privateKeyFromSeed(seed));
     const tx = Buffer.concat([shortvec(1), sig, msg]).toString("base64");
     const sent = await rpc("sendTransaction", [tx, { encoding: "base64", skipPreflight: false }]);
 
