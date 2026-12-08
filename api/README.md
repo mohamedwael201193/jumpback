@@ -52,7 +52,7 @@ build hash that can go stale.
 | Endpoint | What it returns |
 |---|---|
 | `GET /health` | Program existence, executable, live hash vs the published build, ProgramData, upgrade authority, Pyth feed decode, DB state |
-| `GET /stats` | Counts decoded from the program's accounts, buyer wallets classified by proof, Traction block counting **independent-tester** activity only |
+| `GET /stats` | Counts decoded from the program's accounts, buyer wallets classified by proof, Traction block counting **independent-tester** activity only. On the deployed service this route answers from a frozen recorded snapshot of one ladder, not a live read |
 | `GET /receipts` | One row per rung of every Ticket on chain, newest first; `?wallet_class=team\|independent-tester\|unknown`, `?ladder_id=`, `?limit=` |
 | `GET /ladders` | Every Ladder PDA on the program, with its round and ticket counts |
 | `GET /ladders/:id` | Ladder + rounds + live PDA re-read + live Pyth price + pm-AMM quotes |
@@ -85,8 +85,9 @@ matches the drip.
 
 Read at 2026-12-08T05:14Z: 19 tickets across 5 buyer wallets - 1 wallet on the
 record as team (10 tickets), 1 as team-not-held (1 ticket), 3 as team-funded
-(8 tickets), 0 independent, 0 unknown. The independent count is 0 and `/stats`
-says exactly that.
+(8 tickets), 0 independent, 0 unknown. The deployed service's `/stats` does not
+serve that read: it answers from a frozen recorded snapshot of one ladder, and
+its `independent-tester` field comes back null rather than 0.
 
 ## Keeper seam
 
