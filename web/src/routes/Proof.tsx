@@ -56,7 +56,7 @@ export default function Proof() {
       <section className="jb-card">
         <div className="jb-eyebrow">The programs</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
-          Jumpback is three on-chain programs and nothing else: this ticket program, the pm-AMM pricing program, and the Pyth receiver that holds the price. There is no backend that could be faking a price.
+          Jumpback is three on-chain programs and nothing else: this ticket program, the pm-AMM pricing program, and the Pyth receiver that holds the price. The numbers on this page are read from the chain by the verifier in this repo.
         </p>
         <div className="jb-mono" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.9 }}>
           <div>Ladders and tickets · <a href={explorer(PROGRAM_ID)} target="_blank" rel="noreferrer">{PROGRAM_ID}</a></div>
@@ -71,7 +71,7 @@ export default function Proof() {
           Each rung is a separate binary market with its own pools: it pays $1.00 per YES token if the settlement price
           printed after the ladder ends is above that rung&apos;s strike, and $0.00 if it is not. The four rungs do not
           share a pool and are not a spread, so one rung can pay while the others do not. A ticket holds YES on all four
-          and settles rung by rung; it never pays less than zero and never more than four dollars per set of tokens.
+          and settles rung by rung; it never pays less than zero, and the program will not write a receipt past the ticket's $4.05 maximum cost.
         </p>
         <p className="jb-tiny" style={{ marginTop: 8 }}>
           A binary market converges to 0 or 1 as the settlement print approaches, not to the strike. What the pm-AMM&apos;s
