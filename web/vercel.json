@@ -11,14 +11,17 @@
       ]
     }
   ],
-  "rewrites": [
+  "routes": [
     {
-      "source": "/rpc",
-      "destination": "https://api.devnet.solana.com"
+      "handle": "filesystem"
     },
     {
-      "source": "/(.*)",
-      "destination": "/app.html"
+      "src": "/rpc",
+      "dest": "https://api.devnet.solana.com"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/app.html"
     }
   ]
 }
