@@ -106,7 +106,7 @@ function RoundPanel({ round, read, send, signerAddress, checkAddress, positions,
           </div>
           <h3 className="jb-h3" style={{ margin: '2px 0 0' }}>Strike {usd(round.strikeUsd, 8)}</h3>
         </div>
-        <span className={`jb-chip${round.state === 1 ? ' jb-chip--live' : ''}`}>{chip}</span>
+        <span className="jb-chip">{chip}</span>
       </div>
 
       <div className="jb-rows">
@@ -159,7 +159,7 @@ function RoundPanel({ round, read, send, signerAddress, checkAddress, positions,
         />
         <Action
           label={`Collect${winningRaw > 0 ? ` ${yes6(winningRaw)}` : ''}`}
-          note={round.marketResolved && round.winningSide !== 0
+          note={winningRaw > 0
             ? `claim_winnings · ${usd(winningRaw / 1e6)} to the holder`
             : 'claim_winnings · signed by the holder'}
           reason={collectReason}
@@ -283,7 +283,7 @@ export default function Settle() {
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
   const rounds = read?.rounds ?? [];
-  const live = rounds.filter((r) => r.ladderId === FRIDAY.ladderId);
+  const live = rounds.filter((r) => r.ladderId === FRIDAY.ladderId).slice().sort((a, b) => a.offsetBps - b.offsetBps);
   const others = rounds.filter((r) => r.ladderId !== FRIDAY.ladderId).slice(0, 8);
   const needsAction = rounds.filter((r) => r.state === 0 && r.hasPrint).length;
 
@@ -295,7 +295,7 @@ export default function Settle() {
             <div className="jb-eyebrow">Settlement</div>
             <h1 className="jb-h2">Settle the round. Collect the payout.</h1>
           </div>
-          <span className="jb-chip jb-chip--live">
+          <span className="jb-chip">
             {read ? `read at slot ${read.slot}` : 'reading the chain'}
           </span>
         </div>
