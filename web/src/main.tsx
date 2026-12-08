@@ -18,7 +18,10 @@ import Proof from './routes/Proof';
 import NotFound from './routes/NotFound';
 
 // Devnet only. The app has no mainnet endpoint anywhere.
-const ENDPOINT = clusterApiUrl('devnet');
+// Every chain read goes through our own proxy: the public devnet endpoint rate limits a
+// single page load, and a throttled read is what left the buy button disabled.
+const ENDPOINT =
+  typeof window !== 'undefined' ? `${window.location.origin}/api/rpc` : clusterApiUrl('devnet');
 
 function plainWalletError(e: Error): string {
   const m = e?.message ?? '';
