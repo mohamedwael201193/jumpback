@@ -149,7 +149,8 @@ export default function Proof() {
           devnet pusher had already posted, and the pusher reclaims that account: every in-window update we went back for
           on another ladder had already been reclaimed. So a missed window is recoverable in practice only while the
           signed update is still on chain, which in our own runs meant hours, sometimes most of a day, but never
-          indefinitely. Closing this
+          indefinitely. Measured from each print&apos;s publish_time to the blockTime of the record_print transaction cited
+          above, the two updates we used were 19h34m (70,428 s) and 16h53m (60,816 s) old when we recorded them. Closing this
           properly needs a program upgrade: record the print while the window is live, or let the program accept a
           signed update at any time.
         </p>
