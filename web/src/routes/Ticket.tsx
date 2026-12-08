@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
+import { useDemoWallet } from "../ui/demoWallet";
 import { PublicKey, Transaction } from '@solana/web3.js';
 
 import Connect from '../ui/Connect';
@@ -52,7 +53,13 @@ function humanize(e: unknown): Shown {
 
 export default function TicketRoute() {
   const { connection } = useConnection();
-  const { publicKey, connected, sendTransaction } = useWallet();
+  const { publicKey: walletPk, connected, sendTransaction } = useWallet();
+  // Demo mode: with no extension connected, a keypair generated in the page is the payer
+  // and the signer, so the buy needs no wallet prompts at all. Phantom, when present,
+  // still wins: the visitor's own wallet is never bypassed.
+  const demo = useDemoWallet();
+  const publicKey = walletPk ?? demo.publicKey;
+  const sendTx = walletPk ? sendTransaction : demo.signAndSend;
   const { quote } = useFridayQuote();
 
   const [open, setOpen] = useState(false);
@@ -262,7 +269,7 @@ export default function TicketRoute() {
           let last = '';
           for (let b = 0; b < prepIxs.length; b += 6) {
             const prep = new Transaction().add(cuIx(CU_PREP), ...prepIxs.slice(b, b + 6));
-            const sig = await withTimeout(sendTransaction(prep, connection));
+            const sig = await withTimeout(sendTx(prep, connection));
             await withTimeout(connection.confirmTransaction(sig, 'confirmed'), 90_000, 'The network did not confirm');
             last = sig;
             r.prepSigs.push(sig);
@@ -278,7 +285,7 @@ export default function TicketRoute() {
           const rq = q.rungs[rung - 1];
           const tx = new Transaction().add(cuIx(CU_SWAP));
           tx.add(buildSwapIx(publicKey, rung, BUY_RAW_PER_RUNG, Math.floor(rq.yesOutRaw * (MIN_OUT_BPS / 10000))));
-          const sig = await withTimeout(sendTransaction(tx, connection));
+          const sig = await withTimeout(sendTx(tx, connection));
           await withTimeout(connection.confirmTransaction(sig, 'confirmed'), 90_000, 'The network did not confirm');
           r.swapSigs.push(sig);
           writePurchase(r);
@@ -297,7 +304,7 @@ export default function TicketRoute() {
           const id = r.ticketId ?? (await findFreeTicketId(connection, publicKey));
           if (id === null) throw new Error('This wallet already holds three tickets on this ladder.');
           const ttx = new Transaction().add(cuIx(CU_TICKET), buildTicketIx(publicKey, id, yesRaw, r.preUsdc));
-          const tSig = await withTimeout(sendTransaction(ttx, connection));
+          const tSig = await withTimeout(sendTx(ttx, connection));
           await withTimeout(connection.confirmTransaction(tSig, 'confirmed'), 90_000, 'The network did not confirm');
           r.ticketSig = tSig;
           r.ticketId = id;
@@ -508,7 +515,7 @@ export default function TicketRoute() {
             </div>
           </div>
 
-          {connected && balances.sol === 0 && (
+          {publicKey && balances.sol === 0 && (
             <p className="jb-tiny" style={{ marginTop: 10 }}>
               This wallet holds nothing on devnet. If your wallet app is set to Mainnet, switch it to Devnet and reload:
               this app only ever reads and writes devnet, so a mainnet wallet will look empty and cannot sign here.
@@ -516,7 +523,7 @@ export default function TicketRoute() {
           )}
 
           <div style={{ marginTop: 14 }}>
-            {!connected ? (
+            {!publicKey ? (
               <Connect primary label="Connect to buy" />
             ) : (
               <button

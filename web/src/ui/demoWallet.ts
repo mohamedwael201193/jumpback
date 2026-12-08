@@ -1,0 +1,77 @@
+// In-page demo wallet: a keypair generated in the browser, so a stranger can buy
+// without an extension. Devnet only. The key lives in localStorage on the visitor's
+// own machine and never reaches the server; the server only ever sees the public key.
+import { useEffect, useState } from "react";
+import { Keypair, PublicKey, Transaction, Connection } from "@solana/web3.js";
+import bs58 from "bs58";
+
+const STORE_KEY = "jb.demo.wallet.v1";
+
+export function loadDemoKeypair(): Keypair {
+  try {
+    const saved = localStorage.getItem(STORE_KEY);
+    if (saved) return Keypair.fromSecretKey(bs58.decode(saved));
+  } catch {
+    /* fall through and make a new one */
+  }
+  const kp = Keypair.generate();
+  try {
+    localStorage.setItem(STORE_KEY, bs58.encode(kp.secretKey));
+  } catch {
+    /* private mode: the key lasts for the page, which is enough to buy */
+  }
+  return kp;
+}
+
+export type DemoWallet = {
+  publicKey: PublicKey;
+  funded: boolean | null;
+  dripError: string | null;
+  signAndSend: (tx: Transaction, conn: Connection) => Promise<string>;
+};
+
+export function useDemoWallet(): DemoWallet {
+  const [keypair] = useState<Keypair>(() => loadDemoKeypair());
+  const [funded, setFunded] = useState<boolean | null>(null);
+  const [dripError, setDripError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const r = await fetch("/api/drip", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ pubkey: keypair.publicKey.toBase58() }),
+        });
+        const j = await r.json();
+        if (!live) return;
+        if (r.ok) setFunded(true);
+        else {
+          setFunded(false);
+          setDripError(String(j?.error || "the demo wallet did not fund"));
+        }
+      } catch (e: any) {
+        if (live) {
+          setFunded(false);
+          setDripError(String(e?.message || e).slice(0, 120));
+        }
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [keypair]);
+
+  const signAndSend = async (tx: Transaction, conn: Connection) => {
+    const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash("confirmed");
+    tx.recentBlockhash = blockhash;
+    tx.feePayer = keypair.publicKey;
+    tx.sign(keypair);
+    const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: false });
+    await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
+    return sig;
+  };
+
+  return { publicKey: keypair.publicKey, funded, dripError, signAndSend };
+}
