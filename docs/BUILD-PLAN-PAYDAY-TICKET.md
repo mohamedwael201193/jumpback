@@ -32,7 +32,7 @@ The idea is **the Payday Ticket**. It merges our Payday line with Weekback's tic
   - The commute leg has no trust-free oracle; only a trusted committee could settle it.
   - The weekly-shop payout (SOL holding its price) is not causally linked to shop prices.
   - Weekback's $6 full-path bonus is unfunded: $3.20 = 4 × $0.80, and the book loses about $0.14 per ticket at q = 0.7.
-- **Facts** (`r6/FACTS.md`):
+- **Facts** (checked against the venue's own pages; the internal notes file that carried other entries' names is not published):
   - The official judging question is "could this be a real product that people will actually use?"
   - The criteria are traction, why pm-AMM, narrative, depth of pm-AMM integration, product today and standalone potential.
   - Per-judge "loves" and "bans" in earlier files are our own guesses, not judge statements.
