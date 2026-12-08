@@ -396,7 +396,11 @@ export default function TicketRoute() {
     }
   }
 
-  const ticketAddr = publicKey ? ticketPda(publicKey, FRIDAY.ladderId, 1) : null;
+  // The ticket this wallet's purchase actually wrote. Ticket id 1 used to be hardcoded here, so the
+  // panel printed whichever ticket held that id: observed live on 2026-12-08 printing CrBHHj…bbvF,
+  // created 2h26m earlier by another buyer, while the eight transactions on the same panel created
+  // 6wULa3cu…XR7F. rec.ticketId is the id the ticket instruction returned.
+  const ticketAddr = publicKey && rec?.ticketId ? ticketPda(publicKey, FRIDAY.ladderId, rec.ticketId) : null;
 
   return (
     <div className="jb-stack" style={{ gap: 14 }}>
@@ -694,7 +698,8 @@ export default function TicketRoute() {
             <p className="jb-sub">
               At Friday 20:00 UTC the ladder ends. Settlement runs from the crank and the CLI, and anyone can record the
               print: the program reads the Pyth print on chain and resolves each rung. A rung that lands is then claimed on its own pm-AMM market, and each YES pays one
-              dollar. There is no claim form and no team key in the settle path.
+              dollar. A winning rung is claimed by calling the pm-AMM's claim_winnings for that market, and nothing in this build
+              presses it for you: it is the holder's own transaction. There is no team key in the settle path.
             </p>
             <div className="flex gap-2" style={{ marginTop: 14 }}>
               <Link className="jb-btn jb-btn--primary" to={`/app/activity#${ticketAddr?.toBase58() ?? ''}`}>See this receipt</Link>
