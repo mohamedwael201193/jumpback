@@ -55,7 +55,9 @@ pub const TOKEN_PROGRAM: Pubkey = pubkey!("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss62
 pub const USDC_MINT: Pubkey = pubkey!("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ");
 pub const INIT_MARKET_DISC: [u8; 8] = [35, 35, 189, 193, 155, 48, 170, 203];
 pub const RESOLVE_DISC: [u8; 8] = [155, 23, 80, 173, 46, 74, 23, 239];
-pub const MIN_DURATION: i64 = 301;
+/// The pm-AMM requires end_ts > now + 300, so a 301-second round is rejected at the
+/// margin: 301 was rejected live, 302 passed. 303 ships, one second of slack.
+pub const MIN_DURATION: i64 = 303;
 pub const MAX_PYTH_AGE: i64 = 60;
 pub const MAX_LADDER_AGE: i64 = 600; // S0 must have been published at most 10 min before a rung is created
 pub const MAX_CONF_BPS: u64 = 100; // 1%
