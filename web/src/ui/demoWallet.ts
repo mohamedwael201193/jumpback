@@ -40,17 +40,16 @@ export function useDemoWallet(): DemoWallet {
     let live = true;
     (async () => {
       try {
-        const r = await fetch("/api/drip", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ pubkey: keypair.publicKey.toBase58() }),
-        });
+        // Read only: a page load must not spend the funder's SOL. The drip itself
+        // happens at purchase time, in dripUsdc below.
+        const r = await fetch("/api/drip");
         const j = await r.json();
         if (!live) return;
-        if (r.ok) setFunded(true);
+        const visits = Number(j?.visits ?? 0);
+        if (r.ok && visits > 0) setFunded(true);
         else {
           setFunded(false);
-          setDripError(String(j?.error || "the demo wallet did not fund"));
+          setDripError(String(j?.error || "the demo wallet has no budget left"));
         }
       } catch (e: any) {
         if (live) {
@@ -77,16 +76,22 @@ export function useDemoWallet(): DemoWallet {
   // mUSDC can only be sent once the visitor's token account exists, which the app's own
   // prep transaction creates, so this is called after prep rather than on load.
   const dripUsdc = async () => {
-    try {
-      const r = await fetch("/api/drip", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ pubkey: keypair.publicKey.toBase58(), mode: "usdc" }),
-      });
-      return r.ok;
-    } catch {
-      return false;
-    }
+    const post = async (mode: "sol" | "usdc") => {
+      try {
+        const r = await fetch("/api/drip", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ pubkey: keypair.publicKey.toBase58(), mode }),
+        });
+        return r.ok;
+      } catch {
+        return false;
+      }
+    };
+    // Both halves land here, at purchase time: the SOL pays the fees for the steps
+    // that follow, and the mUSDC buys the ticket. Nothing is spent on page load.
+    await post("sol");
+    return post("usdc");
   };
 
   return { publicKey: keypair.publicKey, funded, dripError, signAndSend, dripUsdc };
