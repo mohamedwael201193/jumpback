@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { explorer, PROGRAM_ID } from '../chain/census';
+import { FRIDAY } from '../chain/friday';
+import { utcTime } from '../chain/settle';
 
 const PMAMM = 'GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y';
 const PYTH = '7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE';
@@ -163,11 +165,13 @@ export default function Proof() {
         <p className="jb-sub" style={{ marginTop: 8 }}>
           The program refuses to settle on a print it cannot verify, so a rung whose ten-minute settlement window passed
           with nobody recording a print stays open until someone posts a price update for it from outside the program.
-          That is a real failure and it happened here. <b>Every rung on this devnet deployment is now settled,
-          {c ? `${c.settled} of ${c.rungs}` : 'all of them'}</b>, including the 22 that had been stuck past their end. The
-          three ladders below were closed by hand with an update the pusher had already posted, and without upgrading the
-          program. The last 22 were closed with signed historical updates fetched from the price service, described under
-          the limit below.
+          That is a real failure and it happened here. <b>Every rung whose window has closed is settled:
+          {c ? `${c.settled} of ${c.rungs}` : 'all of them'}</b>. The {c ? c.rungs - c.settled : 'few'} that are not settled are
+          the live ladder&apos;s rungs, whose windows have not opened yet: they open on {utcTime(FRIDAY.endTs)}, and the count
+          of rungs past their end and still open in the block above is the number to check that against. The three ladders
+          below were closed by hand with an update the pusher had already posted, and without upgrading the program; the 22
+          that had been stuck past their end were closed with signed historical updates fetched from the price service,
+          described under the limit below.
         </p>
         {RECOVERED.map((r) => (
           <div key={r.ladder} className="jb-mono" style={{ fontSize: 13, marginTop: 14, lineHeight: 1.9 }}>
