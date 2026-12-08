@@ -242,7 +242,7 @@ export default function Overview() {
             <div className="jb-kpi">
               <span className="jb-kpi__label">It settles by itself</span>
               <span className="jb-kpi__value">Pyth</span>
-              <span className="jb-kpi__note">a keyless program PDA reads the print on chain.</span>
+              <span className="jb-kpi__note">the print must be stamped in the ten minutes after expiry and the first one recorded decides. Nobody can set the price; the window where a caller can pick one is ten minutes wide.</span>
             </div>
             <div className="jb-kpi" style={{ gridColumn: '1 / -1' }}>
               <span className="jb-kpi__label">What the program has actually done</span>

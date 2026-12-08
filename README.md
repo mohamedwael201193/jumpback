@@ -12,7 +12,7 @@ Open the app, connect a devnet wallet (Phantom or any injected wallet, network s
 
 Jumpback is a weekly ticket on Solana. You buy it on Monday for a planned SOL buy on Friday. If SOL jumps before payday, the ticket pays you the jump. If it doesn't jump — or falls — the ticket pays $0, and you buy your SOL cheaper on Friday. That is the whole hedge: the payout is the pain.
 
-Every rung of the ticket is a plain binary market on the **official pm-AMM**. The ticket is settled by a **keyless program PDA** reading a **Pyth** price on-chain. No committee, no team key, no claim form. The price itself is the proof.
+Every rung of the ticket is a plain binary market on the **official pm-AMM**. The ticket is settled by a **keyless program PDA** reading a **Pyth** price on-chain. Anyone can record the print; nobody can set it. The print must be stamped in the ten minutes after expiry and the first one recorded decides, so a caller can choose among real prints in that window and cannot invent one. No committee, no team key, no claim form.
 
 ---
 
@@ -91,14 +91,14 @@ The ticket price is a **live quote with its read slot**, not a fixed price. The 
     <text x="575" y="95" fill="#e6e6e6" text-anchor="middle" font-weight="bold">You</text>
     <text x="575" y="113" fill="#9aa4b2" text-anchor="middle" font-size="11">tap Collect</text>
   </g>
-  <text x="24" y="30" fill="#e6e6e6" font-family="sans-serif" font-size="15" font-weight="bold">Settlement: no key can pick an outcome</text>
+  <text x="24" y="30" fill="#e6e6e6" font-family="sans-serif" font-size="15" font-weight="bold">Settlement: the print decides, in a ten-minute window</text>
   <text x="24" y="165" fill="#9aa4b2" font-family="sans-serif" font-size="12">A direct resolve by any wallet reverts (Unauthorized, 6008) — proven live, twice.</text>
   <text x="24" y="183" fill="#9aa4b2" font-family="sans-serif" font-size="12">Resolve before the end reverts. A later print cannot overwrite the stored first print.</text>
 </svg>
 
 1. **Monday — the ladder opens.** `create_ladder` stores one Pyth SOL/USD price (S0) and the shared end time in a Ladder PDA. `create_round` creates each rung: the strike is computed on-chain as `S0 × (10000 + offset_bps) / 10000`, and the official pm-AMM market is created by CPI with the resolver's PDA as authority.
 2. **Monday — you buy.** Your own wallet swaps mUSDC for YES tokens on the rungs you want, one rung per transaction (the pm-AMM compute ceiling: two swaps stopped fitting, so the buy path is six transactions, not four). The tokens stay in your own token accounts. No vault holds your money and no vault trades with itself.
-3. **Friday 20:00 UTC — the ladder ends.** Anyone can press Settle: `record_print` stores the Pyth print stamped at the expiry second (the update whose predecessor is before the end and whose own stamp is at or after it, confidence ≤ 1%), then `resolve` settles each rung through CPI, signed by the keyless PDA. `resolve` takes no outcome argument — the program reads the print and the strike and decides.
+3. **Friday 20:00 UTC — the ladder ends.** Anyone can press Settle: `record_print` stores a real Pyth print stamped in [end, end + 600 s] (confidence ≤ 1%); the first one recorded wins and every later one is refused, then `resolve` settles each rung through CPI, signed by the keyless PDA. `resolve` takes no outcome argument — the program reads the print and the strike and decides.
 4. **Collect.** You tap Collect on the landed rungs (2 per transaction). mUSDC lands in your wallet.
 
 ---
