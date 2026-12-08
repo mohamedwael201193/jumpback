@@ -321,7 +321,7 @@ The program deploys on devnet only, SBPF v3 (SIMD-0500 rejects v0/v1/v2). What a
 5. Re-derive the whole thing yourself: `cd api && npm install && npm run verify:chain` prints PASS or FAIL for every check with no wallet and no API key, and replays the cited ladder's lifecycle transaction by transaction.
 6. To sign a purchase, connect a devnet wallet (Phantom, network set to Devnet). Devnet mUSDC comes from a faucet. The app never asks for a seed phrase or a private key, and nothing in it can move mainnet funds.
 
-**Walkthrough video: pending.** This line will carry the link to the 90-second demo as soon as it is filmed.
+**Walkthrough video: pending.** This line will carry the link to the two-minute demo as soon as it is filmed.
 
 ## Verify it yourself, no wallet and no API key
 
