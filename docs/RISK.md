@@ -16,23 +16,25 @@ There is no geofence, no KYC, no identity check, no eligibility screen and no sa
 
 **2. The print rule bounds the choice; it does not make the deciding print unique.** Inside the window a later print is refused (`PrintNotEarlier`, Custom 24) and an earlier one replaces it, so the stored price can only be a real print from inside the window and nobody can invent one. But whoever records first inside that window sets the price unless someone submits an earlier in-window print. The choice is bounded, not eliminated.
 
-**3. The program is upgradeable.** The settlement path has no team key: `resolve` takes no outcome argument and is signed by a program PDA. The upgrade path does: the ProgramData authority is a burner key we hold, and whoever holds it can replace the code. That is a real trust assumption for anything that depends on this program, and it is stated rather than glossed.
+**3. A resolver can freeze an unfavourable print, and the program does not stop them.** `record_print` refuses once a round is settled (`NotOpen`, Custom 20) and `resolve` marks the round settled on the stored print, so the print is replaceable only until the first resolution. After that it is final. Resolution is permissionless, which means any holder, including a holder of the losing side, can resolve the moment an in-window print suits them and close the choice for everyone else. Nothing in the program makes a resolver wait for a later print, a better print or a second opinion.
 
-**4. The purchase cap is enforced by the app, not by the chain.** The program's cost check compares the mUSDC spent against a pre-buy balance the client supplies, so it can only be as accurate as the number the client reports. The $4.05 cap a user sees is the app's guard. It protects a buyer whose client reports what it actually paid; it is not a protocol-level limit.
+**4. The program is upgradeable.** The settlement path has no team key: `resolve` takes no outcome argument and is signed by a program PDA. The upgrade path does: the ProgramData authority is a burner key we hold, and whoever holds it can replace the code. That is a real trust assumption for anything that depends on this program, and it is stated rather than glossed.
 
-**5. Prices come from thin pools we seeded.** The four markets are pm-AMM pools, and the liquidity in them is ours. LPs in the pm-AMM earn no fee and lose to arbitrage. A ticket's maximum payout is whatever the four $1 buys bought at the prices when they filled, so it moves with every trade and is not a fixed return. The same $4 can be worth about $4.03 on a ladder that has not traded or about $19.69 on one that has, and both are simply the arithmetic of the fills.
+**5. The purchase cap is enforced by the app, not by the chain.** The program's cost check compares the mUSDC spent against a pre-buy balance the client supplies, so it can only be as accurate as the number the client reports. The $4.05 cap a user sees is the app's guard. It protects a buyer whose client reports what it actually paid; it is not a protocol-level limit.
 
-**6. No audit.** The program, the app and the verifier have not had a third-party security review. The code is public, the deployed binary's hash is published and `npm run verify:chain` re-derives it, but none of that is an audit.
+**6. Prices come from thin pools we seeded.** The four markets are pm-AMM pools, and the liquidity in them is ours. LPs in the pm-AMM earn no fee and lose to arbitrage. A ticket's maximum payout is whatever the four $1 buys bought at the prices when they filled, so it moves with every trade and is not a fixed return. The same $4 can be worth about $4.03 on a ladder that has not traded or about $19.69 on one that has, and both are simply the arithmetic of the fills.
 
-**7. Some ladders are demos.** Ladders with near-spot strikes and short lives exist to show the full lifecycle end to end; their strikes are labelled DEMO on chain and they are not the +3/+6/+9/+12 product ladder.
+**7. No audit.** The program, the app and the verifier have not had a third-party security review. The code is public, the deployed binary's hash is published and `npm run verify:chain` re-derives it, but none of that is an audit.
 
-**8. Devnet is not a stable environment.** Devnet RPC can be slow, rate-limited or reset, and a reset would take the accounts with it. The app prints the slot or the time beside every live figure for that reason; a quote is only good at its read slot.
+**8. Some ladders are demos.** Ladders with near-spot strikes and short lives exist to show the full lifecycle end to end; their strikes are labelled DEMO on chain and they are not the +3/+6/+9/+12 product ladder.
+
+**9. Devnet is not a stable environment.** Devnet RPC can be slow, rate-limited or reset, and a reset would take the accounts with it. The app prints the slot or the time beside every live figure for that reason; a quote is only good at its read slot.
 
 ## What we do not claim
 
 - We do not claim users. Every purchase so far is a team test wallet, the classification rule and the funding evidence are in [`api/src/team-wallets.json`](../api/src/team-wallets.json), and the counts are in the README's traction section.
 - We do not claim a hedge against a real loss. The payout is devnet mUSDC.
-- We do not claim the deciding print is unique, that settlement cannot be missed, or that the program is immutable.
+- We do not claim the deciding print is unique, that a resolver will wait for the best print, that settlement cannot be missed, or that the program is immutable.
 - We do not claim any expected return, yield or profit.
 
 ## Terms sketch
