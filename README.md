@@ -191,7 +191,7 @@ The proof page prints a counter over the program account's whole signature histo
 
 ## Traction, derived from chain rather than claimed
 
-Every number here comes from one command, `cd api && npm install && npm run chain:index`, which enumerates the program's own accounts and then traces how each wallet that bought a ticket was funded. Read at finalized slot **530,852,372**, block time 2026-12-08 14:27:36 UTC, so the block will age.
+Every number here comes from one command, `cd api && npm install && npm run chain:index`, which enumerates the program's own accounts and then traces how each wallet that bought a ticket was funded. Read at finalized slot **530,854,883**, block time 2026-12-08 16:37 UTC, so the block will age.
 
 | What | Count | How it is derived |
 |---|---|---|
@@ -201,13 +201,13 @@ Every number here comes from one command, `cd api && npm install && npm run chai
 | Round PDAs on chain | 50 | Round PDAs, data size 174, tag byte 8, spread across 20 ladders |
 | Ladders created | 20 | Ladder PDAs, data size 70, tag byte 9 |
 | Prints recorded | 46 | rounds whose stored print is non-zero |
-| Rounds settled | 45 | rounds with an outcome and a resolver |
+| Rounds settled | 46 | rounds with an outcome and a resolver |
 | mUSDC spent, as the tickets report it | 108.000000 | sum of `Ticket.quote_paid` over the 27 tickets, 27 × 4.000000. Ticket-reported, not a measured swap delta |
 | pm-AMM fee derived on that spend | 2.160000 | reported spend × `SWAP_FEE_BPS` 200, which is 2% on the USDC leg split 1% creator / 1% protocol DAO. Derived, not measured per trade |
 
-That block is a recorded read at slot 530,852,372 and it will age. The live count, decoded from the program's accounts at request time, is at [jumpback-rho.vercel.app/api/stats](https://jumpback-rho.vercel.app/api/stats).
+That block is a recorded read at slot 530,854,883 and it will age. The live count, decoded from the program's accounts at request time, is at [jumpback-rho.vercel.app/api/stats](https://jumpback-rho.vercel.app/api/stats).
 
-At that read 45 of the 50 rounds were settled, 46 held a print, and 1 round was past its end and still open. Nothing on chain expires an open round: the window bounds the print's `publish_time`, not when `record_print` is called, so a round stays open and settles on the earliest in-window print recorded before the window closes, however late that recording happens. What a missed window costs is the easy path: the live push account no longer holds an update from inside it, so someone has to supply a signed update stamped inside the window for that rung. Every rung that was in that state on this deployment has since been closed that way; see the proof page. If none ever is, `resolve` reverts with `NoPrint` (23) and nothing refunds the money.
+At that read 46 of the 50 rounds were settled, 46 held a print, and no round was past its end and still open. Nothing on chain expires an open round: the window bounds the print's `publish_time`, not when `record_print` is called, so a round stays open and settles on the earliest in-window print recorded before the window closes, however late that recording happens. What a missed window costs is the easy path: the live push account no longer holds an update from inside it, so someone has to supply a signed update stamped inside the window for that rung. Every rung that was in that state on this deployment has since been closed that way; see the proof page. If none ever is, `resolve` reverts with `NoPrint` (23) and nothing refunds the money.
 
 The precise position, because two true statements sat side by side and read as a contradiction. The program sets no deadline on `record_print`: it bounds the print's `publish_time`, not when the call is made. Reaching a round after its window needs a signed Pyth update stamped inside that window, posted through the Pyth receiver, which takes the VAA rather than raw account bytes. Every rung that was stranded on this deployment has been recovered that way and is settled on chain: the [recovery section of the proof page](https://jumpback-rho.vercel.app/app/proof) carries the runs, their signed updates, their print and resolve transactions and their rung outcomes. The limit is stated there too, and it is real: the recovery needs an outside price source and it is not a refund. It is not something the program can do for itself, which is why `resolve` now refuses to settle before the recording window closes.
 
