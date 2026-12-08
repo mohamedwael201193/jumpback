@@ -772,23 +772,6 @@ export default function TicketRoute() {
           {error && (
             <div role="alert" style={{ marginTop: 10 }}>
               <p className="jb-tiny jb-bad" style={{ margin: 0 }}>{error.s}</p>
-              {false && lastSig && (
-                <div style={{ marginTop: 8 }}>
-                  <p className="jb-tiny" style={{ margin: 0 }}>
-                    The last transaction this page sent:{' '}
-                    <a className="jb-link" href={solscan(lastSig)} target="_blank" rel="noreferrer">{lastSig.slice(0, 10)}… ↗</a>
-                  </p>
-                  <button
-                    className="jb-btn jb-btn--ghost"
-                    style={{ marginTop: 6 }}
-                    disabled={probing}
-                    onClick={() => void checkLastSig()}
-                  >
-                    {probing ? 'Asking the chain…' : 'Check that transaction on chain'}
-                  </button>
-                  {probe && <p className="jb-tiny" style={{ marginTop: 6, marginBottom: 0 }}>{probe}</p>}
-                </div>
-              )}
               {error.d && (
                 <details style={{ marginTop: 6 }}>
                   <summary className="jb-tiny" style={{ cursor: 'pointer' }}>Developer detail</summary>
