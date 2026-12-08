@@ -36,7 +36,7 @@ export default function RiskPage() {
         <p className="jb-sub" style={{ marginTop: 8 }}>
           <b>Status: draft.</b> Written by the team on 2026-12-08. No lawyer has reviewed it, and it is not legal advice.
           Nothing on this page is an offer, a solicitation, or a promise of any return. It exists so that a reader can see
-          the risks stated in one place instead of having to infer them from the code. The same text is in the repository at{' '}
+          the risks stated in one place instead of having to infer them from the code. A longer version of these risks, with the sources, is in the repository at{' '}
           <a className="jb-link" href={`${REPO}/blob/main/docs/RISK.md`} target="_blank" rel="noreferrer">docs/RISK.md</a>.
         </p>
       </section>
