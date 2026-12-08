@@ -21,7 +21,8 @@
     "snapshot": "node src/snapshot.js",
     "start": "node src/server.js",
     "verify:chain": "node scripts/verify-chain.mjs",
-    "traction:table": "node scripts/traction.mjs"
+    "traction:table": "node scripts/traction.mjs",
+    "traction:measure": "node scripts/measure-swaps.mjs"
   },
   "version": "1.0.0"
 }
