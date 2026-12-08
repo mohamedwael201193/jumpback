@@ -22,7 +22,8 @@
     "start": "node src/server.js",
     "verify:chain": "node scripts/verify-chain.mjs",
     "traction:table": "node scripts/traction.mjs",
-    "traction:measure": "node scripts/measure-swaps.mjs"
+    "traction:measure": "node scripts/measure-swaps.mjs",
+    "wallets:table": "node scripts/wallets-table.mjs"
   },
   "version": "1.0.0"
 }

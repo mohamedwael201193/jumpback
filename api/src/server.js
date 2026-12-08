@@ -258,6 +258,14 @@ app.get('/stats', async (req, res) => {
     b.buyMusdcRaw = (BigInt(b.buyMusdcRaw) + BigInt(w.buyMusdcRaw)).toString();
     b.claimableMusdcRaw = (BigInt(b.claimableMusdcRaw) + BigInt(w.claimableMusdcRaw)).toString();
   }
+  // The owner list and its classification are emitted, not typed: every distinct
+  // Ticket.owner appears in `wallets` with its ticket count and class, and these
+  // three numbers say at a glance whether anything is left unclassified.
+  const ownerCounts = {
+    owners: wallets.length,
+    classified: wallets.filter((w) => w.walletClass !== 'unknown').length,
+    unknown: wallets.filter((w) => w.walletClass === 'unknown').length,
+  };
   const ind = byClass['independent-tester'];
   const totalBuy = wallets.reduce((n, w) => n + BigInt(w.buyMusdcRaw), 0n);
   res.json({
@@ -265,6 +273,7 @@ app.get('/stats', async (req, res) => {
     chainReadAt: idx.readAt,
     chainAgeMs: idx.ageMs,
     counts,
+    ownerCounts,
     readSlot: await traction.finalizedSlot(),
     // Never null: the disclosure is computed from the same read as the counts,
     // and the zero case is a statement, not a missing field.

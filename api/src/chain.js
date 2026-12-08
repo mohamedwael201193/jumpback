@@ -159,6 +159,30 @@ async function fundingEvidence(pubkey) {
         source = info.source; mint = info.mint || null; amount = info.amount || null; break;
       }
     }
+    // Fallback: some funding transactions carry no parsed instruction for the
+    // destination (a transfer batched with other instructions), so the wallet's
+    // own balance delta is read instead. The funder is then the account whose
+    // balance fell by at least that amount in the same transaction.
+    if (!source && tx && tx.meta && keys) {
+      const i = keys.findIndex((k) => (k && k.pubkey ? k.pubkey : k) === pubkey);
+      if (i >= 0) {
+        const pre = tx.meta.preBalances[i] || 0;
+        const post = tx.meta.postBalances[i] || 0;
+        const delta = post - pre;
+        if (delta > 0) {
+          for (let j = 0; j < keys.length; j += 1) {
+            if (j === i) continue;
+            const fell = (tx.meta.preBalances[j] || 0) - (tx.meta.postBalances[j] || 0);
+            if (fell >= delta - 5000) {
+              const k = keys[j];
+              source = k && k.pubkey ? k.pubkey : k;
+              lamports = delta;
+              break;
+            }
+          }
+        }
+      }
+    }
     evidence = {
       funded: !!source,
       source, lamports, mint, amount,
@@ -190,6 +214,17 @@ function classifyFrom(pubkey, evidence) {
       walletClass: 'independent-tester',
       basis: 'funded by the demo drip from the team funder at the drip amount, so the key was created in a visitor browser, not by the team',
       evidence: `drip tx ${evidence.sig} at ${evidence.blockTime ? new Date(evidence.blockTime * 1000).toISOString() : 'unknown time'}`,
+    };
+  }
+  // Any recorded team wallet that funded this one makes it ours by funding. The
+  // funder does not have to be the drip funder: the team has more than one, and
+  // hard-coding a single address is what let two funded buyers read as unknown.
+  const recordedFunder = evidence.source ? TEAM.get(evidence.source) : null;
+  if (recordedFunder) {
+    return {
+      walletClass: 'team-funded',
+      basis: `funded directly by recorded team wallet ${evidence.source}${recordedFunder.role ? ` (${recordedFunder.role.split(':')[0]})` : ''} before its first purchase; nothing else is known about who operates it`,
+      evidence: `${evidence.lamports} lamports from ${evidence.source} in tx ${evidence.sig} at ${evidence.blockTime ? new Date(evidence.blockTime * 1000).toISOString() : 'unknown time'}`,
     };
   }
   if (DRIP_FUNDER && evidence.source === DRIP_FUNDER) {
