@@ -144,7 +144,7 @@ export default function Overview() {
               : `The ticket costs $4.00.`)}
             {nextStep === 'receipt' && 'Your ticket is on chain. You can buy another: each ticket is its own set of four rungs on the same ladder, and the receipt prints below.'}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" style={{ flexWrap: 'wrap' }}>
             {nextStep === 'connect' && (
               <>
                 <Link className="jb-btn jb-btn--primary" to="/app/ticket">Try it now, no wallet <span className="jb-btn__arrow">→</span></Link>
