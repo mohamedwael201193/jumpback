@@ -61,3 +61,9 @@ html.jb-motion .jb-card{animation:jb-card-in .5s ease .18s forwards}
 }
 /* the address in the rail and the receipt rows is the same control in a smaller box */
 a.jb-mono,.jb-addr{display:inline-flex;align-items:center;min-height:24px}
+
+/* 7. A number is one word. .jb-tiny carries overflow-wrap:anywhere, which is right for a hash and
+   wrong for "27 visits": in the 355px budget card it broke after every digit and the runs
+   overlapped. Anything numeric in a tiny paragraph is now unbreakable, so the line breaks
+   between words instead of inside a count. */
+.jb-nowrap{white-space:nowrap}

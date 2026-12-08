@@ -276,7 +276,7 @@ export default function Overview() {
             <div className="jb-kpi">
               <span className="jb-kpi__label">It settles on chain</span>
               <span className="jb-kpi__value">Pyth</span>
-              <span className="jb-kpi__note">the print must be stamped in the ten minutes after expiry, and the earliest in-window print anyone records is the one that sticks: a later print is refused, an earlier one replaces it. No one can set a price outside the settlement window, and anyone can record a print published inside it. If nobody records one inside that window, the rung can never settle and nothing refunds it.</span>
+              <span className="jb-kpi__note">the print must be stamped in the ten minutes after expiry, and the earliest in-window print anyone records is the one that sticks: a later print is refused, an earlier one replaces it. That holds only until a rung is resolved: resolution closes the choice, so whoever resolves first fixes the outcome. No one can set a price outside the settlement window, and anyone can record a print published inside it. If nobody records one inside that window, the rung can never settle and nothing refunds it.</span>
             </div>
             <div className="jb-kpi" style={{ gridColumn: '1 / -1' }}>
               <span className="jb-kpi__label">What the program has actually done</span>

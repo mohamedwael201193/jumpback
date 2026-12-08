@@ -36,9 +36,10 @@ export default function DemoBudget() {
   }
   return (
     <p className="jb-tiny" style={{ marginTop: 6 }}>
-      The demo wallet holds {b.sol.toFixed(3)} SOL and {b.usdc.toFixed(0)} mUSDC on devnet, about{' '}
-      <b>{b.visits}</b> visit{b.visits === 1 ? '' : 's'} at {b.perVisitSol} SOL and {b.perVisitUsdc} mUSDC each.
-      It is a faucet key, not a treasury.
+      The demo wallet holds <span className="jb-nowrap">{b.sol.toFixed(3)} SOL</span> and{' '}
+      <span className="jb-nowrap">{b.usdc.toFixed(0)} mUSDC</span> on devnet, about{' '}
+      <span className="jb-nowrap"><b>{b.visits}</b> visit{b.visits === 1 ? '' : 's'}</span> at {b.perVisitSol} SOL and{' '}
+      {b.perVisitUsdc} mUSDC each. It is a faucet key, not a treasury.
     </p>
   );
 }
