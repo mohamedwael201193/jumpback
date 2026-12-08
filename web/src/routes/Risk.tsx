@@ -90,7 +90,15 @@ export default function RiskPage() {
           risk is narrower but real: the print that decides is recorded inside the window, and any holder, including a
           holder of the losing side, can still be the one who records it.
         </Risk>
-        <Risk n={4} title="The program is upgradeable.">
+        <Risk n={4} title="A rung the program creates is not tradeable until someone seeds its market.">
+          create_round sends SOL to the auth PDA and deposits no USDC into the pm-AMM vault, so a rung created only
+          through our own instructions cannot be bought until liquidity is added. Every tradeable rung on devnet exists
+          because we seeded it. That is a completeness limit of this build, not a hidden one: it is stated here because
+          it is cheaper to state than to be asked. The same auth PDA also holds about 0.016 SOL per rung, 0.064 SOL for a
+          full ladder, which no instruction can move out: that SOL is locked, it is real, and it is the buyer's cost of
+          creating a ladder rather than a fee anyone collects.
+        </Risk>
+        <Risk n={5} title="The program is upgradeable.">
           The settlement path has no team key: resolve takes no outcome argument and is signed by a program PDA. The
           upgrade path does: the ProgramData authority is a burner key we hold, and whoever holds it can replace the code.
           That is a real trust assumption for anything that depends on this program, and it is stated rather than glossed.
