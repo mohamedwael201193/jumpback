@@ -4,7 +4,7 @@
 
 **Live on devnet: [jumpback-rho.vercel.app](https://jumpback-rho.vercel.app)** · API: [jumpback-api.onrender.com/health](https://jumpback-api.onrender.com/health)
 
-Open the app, connect a devnet wallet (Phantom or any injected wallet, network set to Devnet), and buy the ticket: the buy control, then confirm in the wallet. Nothing to install, no account, no sign-up, and no API key to read the proofs. Every figure on the page is read live from devnet RPC and stamped with the time it was read, and the buy control stays disabled until the quote and the on-chain cost cap agree.
+Open the app, connect a devnet wallet (Phantom or any injected wallet, network set to Devnet), and buy the ticket: the buy control, then confirm in the wallet. Nothing to install, no account, no sign-up, and no API key to read the proofs. Every figure on the page is read live from devnet RPC and stamped with the time it was read, and the app will not sign a purchase above its $4.05 cap. That cap is the app's guard, not one the chain enforces: `create_ticket` measures what was spent as a balance the buyer's own client supplies before the first buy, so the program cannot verify it.
 
 > Your pay lands Friday but SOL can jump before then. A four-rung ticket on the Friday ladder costs $4.00, with the pm-AMM's $0.08 fee inside that, and the app will not sign a purchase above $4.05. Each YES pays $1.00 if its strike clears at Friday 20:00 UTC, and a rung pays whether or not the others do. What each rung pays moves with the pools, so the app prints it live and stamps the slot it read it at.
 
@@ -244,7 +244,7 @@ The program deploys on devnet only, SBPF v3 (SIMD-0500 rejects v0/v1/v2). What a
 **The two-minute judge path.**
 
 1. Open the app. No wallet, no account, no sign-up: the page reads SOL/USD from the Pyth feed and the four pm-AMM markets from devnet RPC and prints them, with the time of the read stamped under the card.
-2. Read the ticket card: four strikes at +3, +6, +9 and +12 percent over the ladder's opening print, each rung paying $1.00 if it clears, the $4.00 ticket price, and the $4.05 on-chain cost cap.
+2. Read the ticket card: four strikes at +3, +6, +9 and +12 percent over the ladder's opening print, each rung paying $1.00 if it clears, the $4.00 ticket price, and the $4.05 cap the app will not sign past.
 3. Look at the buy control. It stays disabled while the live quote and the app's cap disagree, and the card says why in one sentence. A disabled control with a stated reason is the product working, not a broken button.
 4. Open `/app/proof` for the recorded devnet run: the ladder, the print, and every create, buy, resolve and claim transaction with its explorer link, plus the receipt amounts, each one re-checkable on chain.
 5. Re-derive the whole thing yourself: `node api/scripts/verify-chain.mjs` prints PASS or FAIL for every claim with no wallet and no API key.
