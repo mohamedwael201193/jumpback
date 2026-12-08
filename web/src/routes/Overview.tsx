@@ -65,7 +65,7 @@ export default function Overview() {
     return [
       { label: 'Connect', hint: connected ? 'Wallet linked' : 'Your wallet', state: connected ? 'done' : 'now' },
       { label: 'Price', hint: priced ? 'Live from the pm-AMM' : 'Read the four markets', state: priced && connected ? 'done' : connected ? 'now' : 'todo' },
-      { label: 'Sign', hint: bought ? 'Signed' : 'Four swaps, one ticket', state: bought ? 'done' : priced && connected ? 'now' : 'todo' },
+      { label: 'Sign', hint: bought ? 'Signed' : 'Eight approvals, one ticket', state: bought ? 'done' : priced && connected ? 'now' : 'todo' },
       { label: 'Receipt', hint: bought ? 'Held on chain' : 'Prints when the ticket lands', state: bought ? 'done' : 'todo' },
       { label: 'Settle', hint: 'Fri 11 Dec, 20:00 UTC', state: 'todo' },
     ];
@@ -101,7 +101,7 @@ export default function Overview() {
             {nextStep === 'price' && (q
               ? `The four rungs are quotable now: ${usd(q.totalGrossUsd)} buys the ticket, and the fee is already inside that number. Connect a wallet when you are ready to sign.`
               : 'The four markets are being read. If one is not quotable, the reason is shown rather than a made-up price.')}
-            {nextStep === 'buy' && `The ticket is priced at ${usd(q?.totalGrossUsd ?? 0)}. Sign four swaps and the ticket is yours.`}
+            {nextStep === 'buy' && `The ticket is priced at ${usd(q?.totalGrossUsd ?? 0)}. At the volatility its own four prices imply, the same four rungs are worth about $3.84, so the difference is the pm-AMM fee and the spread.`}
             {nextStep === 'receipt' && 'Your ticket is on chain. You can buy another: each ticket is its own set of four rungs on the same ladder, and the receipt prints below.'}
           </p>
           <div className="flex items-center gap-2">
@@ -153,8 +153,8 @@ export default function Overview() {
           <p className="jb-tiny" style={{ marginTop: 8 }}>
             Every point is a real Pyth print pulled from the on-chain feed. The line starts when you arrive because the
             feed keeps no history; nothing here is backfilled or smoothed. The line joins consecutive prints. The dashed lines are the four strikes, fixed
-            when the ladder opened at {usd(FRIDAY.baseSolUsd, 4)}. The far three quote alike because only the near rung
-            has traded since the markets were created at parity.
+            when the ladder opened at {usd(FRIDAY.baseSolUsd, 4)}. They were repriced to fair value at the volatility their own prices imply before
+            this ladder opened, so they quote 33.1 / 22.7 / 14.7 / 9.1% YES rather than alike.
           </p>
         </section>
 

@@ -164,7 +164,10 @@ pub struct Ticket {
 
 /// Parse an SPL token account: (mint, owner, amount). Layout: mint 0..32,
 /// owner 32..64, amount u64 LE 64..72. Requires the full 165-byte account.
-fn parse_token_account(d: &[u8]) -> Result<([u8; 32], [u8; 32], u64), ProgramError> {
+fn parse_token_account(d: &[u8], account_owner: &Pubkey) -> Result<([u8; 32], [u8; 32], u64), ProgramError> {
+    if *account_owner != TOKEN_PROGRAM {
+        return Err(e(RErr::BadAccount));
+    }
     if d.len() < 165 {
         return Err(e(RErr::BadAccount));
     }
@@ -382,6 +385,11 @@ fn create_round(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult {
     if l.tag != LADDER_TAG || l.ladder_id != ladder_id {
         return Err(e(RErr::BadAccount));
     }
+    // The ladder's creator must sign: the round seeds are the bare id, so without this
+    // anyone could occupy a future round id before the ladder's operator does.
+    if Pubkey::new_from_array(l.creator) != *payer.key {
+        return Err(e(RErr::BadAccount));
+    }
     if l.end_ts != end_ts {
         return Err(e(RErr::LadderMismatch));
     }
@@ -560,11 +568,11 @@ fn resolve(pid: &Pubkey, accs: &[AccountInfo]) -> ProgramResult {
 ///       tokens_per_rung [u64;4], pre_usdc_balance u64, max_cost u64
 /// Intended as the LAST instruction of the second buy tx (after the swaps),
 /// so the YES balances and the post-buy USDC balance are the post-swap ones.
-/// Honest limit (documented in the submission): pre_usdc_balance is read by the
-/// buyer just before buy tx 1 and passed in; a wrong value can only make the
-/// guard stricter or revert, never looser in the buyer's favour — the guard
-/// protects the buyer, who supplies it. YES-only ticket; NO-side buys carry
-/// no ticket.
+/// Honest limit (documented in the submission): pre_usdc_balance is supplied by the
+/// client, read just before buy tx 1. The program cannot verify it: too low makes the
+/// measured spend larger than the truth and the guard revert, too high makes it smaller
+/// and the cap looser. The cap protects a buyer who reports what it actually paid.
+/// YES-only ticket; NO-side buys carry no ticket.
 fn create_ticket(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult {
     let mut o = 0;
     let ticket_id = rd_u64(d, &mut o)?;
@@ -626,7 +634,7 @@ fn create_ticket(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult 
         let ata = next_account_info(it)?;
         let market = Pubkey::new_from_array(markets[k]);
         let (yes_mint, _) = Pubkey::find_program_address(&[b"yes_mint", market.as_ref()], &PMAMM_PROGRAM);
-        let (mint, ata_owner, amount) = parse_token_account(&ata.try_borrow_data()?)?;
+        let (mint, ata_owner, amount) = parse_token_account(&ata.try_borrow_data()?, ata.owner)?;
         if mint != yes_mint.to_bytes() || ata_owner != owner.key.to_bytes() {
             return Err(e(RErr::BadAccount));
         }
@@ -638,7 +646,7 @@ fn create_ticket(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult 
     let _ = yes_balances;
     let usdc_ata = next_account_info(it)?;
     let system = next_account_info(it)?;
-    let (mint, ata_owner, post_usdc) = parse_token_account(&usdc_ata.try_borrow_data()?)?;
+    let (mint, ata_owner, post_usdc) = parse_token_account(&usdc_ata.try_borrow_data()?, usdc_ata.owner)?;
     if mint != USDC_MINT.to_bytes() || ata_owner != owner.key.to_bytes() {
         return Err(e(RErr::BadAccount));
     }
@@ -700,14 +708,14 @@ fn sweep_creator_fee(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramRes
     if r.tag != ROUND_TAG || r.round_id != round_id {
         return Err(e(RErr::BadAccount));
     }
-    let (c_mint, c_owner, amount) = parse_token_account(&creator_ata.try_borrow_data()?)?;
+    let (c_mint, c_owner, amount) = parse_token_account(&creator_ata.try_borrow_data()?, creator_ata.owner)?;
     if c_mint != USDC_MINT.to_bytes() || c_owner != auth.key.to_bytes() {
         return Err(e(RErr::BadAccount));
     }
     if amount == 0 {
         return Err(e(RErr::NoCreatorFee));
     }
-    let (t_mint, t_owner, _) = parse_token_account(&treasury_ata.try_borrow_data()?)?;
+    let (t_mint, t_owner, _) = parse_token_account(&treasury_ata.try_borrow_data()?, treasury_ata.owner)?;
     if t_mint != USDC_MINT.to_bytes() || t_owner != r.creator {
         return Err(e(RErr::BadAccount));
     }
@@ -851,11 +859,18 @@ mod tests {
         d[0..32].copy_from_slice(&mint);
         d[32..64].copy_from_slice(&owner);
         d[64..72].copy_from_slice(&1_707_863u64.to_le_bytes());
-        let (m, o, amt) = parse_token_account(&d).unwrap();
+        let (m, o, amt) = parse_token_account(&d, &TOKEN_PROGRAM).unwrap();
         assert_eq!(m, mint);
         assert_eq!(o, owner);
         assert_eq!(amt, 1_707_863);
-        assert!(parse_token_account(&vec![0u8; 100]).is_err());
+        assert!(parse_token_account(&vec![0u8; 100], &TOKEN_PROGRAM).is_err());
+        // A 165-byte buffer owned by anything but the token program is refused: without
+        // this, a crafted account satisfies the mint and owner fields and a ticket could
+        // be minted with any tokens_per_rung and any quote_paid.
+        let d165 = vec![0u8; 165];
+        assert!(parse_token_account(&d165, &TOKEN_PROGRAM).is_ok());
+        let not_token = Pubkey::new_from_array([3u8; 32]);
+        assert!(parse_token_account(&d165, &not_token).is_err());
     }
 
     /// The bound that makes the choice unique: a print at end + 600 is inside the window,
