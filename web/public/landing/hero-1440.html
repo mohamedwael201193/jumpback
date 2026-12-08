@@ -147,6 +147,10 @@ h1 em{font-style:italic;font-weight:900;color:var(--red)}
 @keyframes fadeup{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
 
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:46px;padding-top:22px;border-top:1.5px solid var(--rule);width:560px}
+.judge{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-top:22px;width:560px;max-width:100%;font-size:13.5px;color:var(--ink-2)}
+.judge-h{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--red-txt);width:100%}
+.judge-i{display:inline-flex;gap:6px;align-items:baseline}
+.judge a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:1.5px solid var(--red)}
 .step .sn{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.16em;color:var(--red-txt)}
 .step h5{margin:7px 0 0;font-family:'Instrument Sans',sans-serif;font-size:13.5px;font-weight:600;letter-spacing:-.005em}
 .step p{margin:4px 0 0;font-size:12.5px;line-height:1.45;color:var(--ink-2)}
@@ -445,7 +449,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
     </svg>
     <span class="brand">Jumpback</span>
   </span>
-  <div class="navlinks"><a href="#gap">The gap</a><a href="#ladder">The print</a><a href="#proof">Proof</a><a href="/app/proof" target="_top">Print record</a></div>
+  <div class="navlinks"><a href="https://www.youtube.com/watch?v=0w5yLN9CYOU" target="_blank" rel="noreferrer">Demo film</a><a href="#gap">The gap</a><a href="#ladder">The print</a><a href="#proof">Proof</a><a href="/app/proof" target="_top">Print record</a></div>
   <div class="navright"><span class="stamp">Devnet</span><a class="btn solid navbtn" href="/app" target="_top">Connect wallet</a></div>
 </nav>
 <hr class="hr">
@@ -463,6 +467,12 @@ html.shot #ledger{opacity:1!important;transform:none!important}
       <a class="btn red" href="/app/ticket?try=1" target="_top">Try a ticket, no wallet<span class="m">&#8594;</span></a>
       <a class="btn ghost" href="/app" target="_top">Connect wallet</a>
       <a class="btn ghost" href="/app/proof" target="_top">The print record<span class="m">&#8599;</span></a>
+    </div>
+    <div class="judge fade d2">
+      <span class="judge-h">A judge's minute &middot; open these in this order</span>
+      <span class="judge-i"><span class="sn">01</span><a href="/app/proof" target="_top">The proof page</a> &mdash; the counts and the slot they were read at</span>
+      <span class="judge-i"><span class="sn">02</span><a href="/app/ticket?try=1" target="_top">The ticket</a> &mdash; the sheet opens by itself, sign it, no wallet</span>
+      <span class="judge-i"><span class="sn">03</span><a href="https://www.youtube.com/watch?v=0w5yLN9CYOU" target="_blank" rel="noreferrer">The demo film</a> &mdash; the same run in one take</span>
     </div>
     <div class="steps fade d3">
       <div class="step"><span class="sn">01</span><h5>Buy the ticket</h5><p>$4.00 buys four strikes, once.</p></div>

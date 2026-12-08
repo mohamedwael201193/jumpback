@@ -19,11 +19,22 @@ export default function TractionSplit() {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
-    fetch(`${window.location.origin}/api/stats`)
-      .then((r) => r.json())
-      .then((s: Stats) => { if (live && s && s.counts) setStats(s); else if (live) setFailed(true); })
-      .catch(() => { if (live) setFailed(true); });
-    return () => { live = false; };
+    let timer: number | undefined;
+    // One failed read is usually a cold function or an RPC hiccup, not a dead endpoint. A judge
+    // who lands in that window would see an empty panel, so try twice more before saying so.
+    const retry = (n: number) => {
+      if (!live) return;
+      if (n >= 2) { setFailed(true); return; }
+      timer = window.setTimeout(() => attempt(n + 1), 1500);
+    };
+    const attempt = (n: number) => {
+      fetch(`${window.location.origin}/api/stats`)
+        .then((r) => r.json())
+        .then((s: Stats) => { if (!live) return; if (s && s.counts) setStats(s); else retry(n); })
+        .catch(() => retry(n));
+    };
+    attempt(0);
+    return () => { live = false; if (timer) window.clearTimeout(timer); };
   }, []);
 
   const split = (() => {

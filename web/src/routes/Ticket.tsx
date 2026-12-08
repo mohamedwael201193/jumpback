@@ -576,6 +576,7 @@ export default function TicketRoute() {
             <div className="jb-eyebrow">Your ticket</div>
             <h1 className="jb-h2">Buy the jump before payday</h1>
           </div>
+          <a className="jb-btn jb-btn--sm jb-btn--ghost" href="%s" target="_blank" rel="noreferrer">The demo film &#8599;</a>
           <Link className="jb-btn jb-btn--sm jb-btn--ghost" to="/app">Back to overview</Link>
         </div>
         <p className="jb-sub" style={{ maxWidth: 680 }}>
@@ -958,7 +959,7 @@ export default function TicketRoute() {
               The wallet will ask eight times, in this order. The first three move no money; the four swaps each buy $1.00 of YES
               with a 95% minimum out; the last prompt only writes the ticket.
             </p>
-            <details style={{ marginTop: 6 }}>
+            <details open style={{ marginTop: 6 }}>
               <summary className="jb-tiny" style={{ cursor: 'pointer' }}>The eight prompts, one by one</summary>
               <ol className="jb-tiny" style={{ paddingLeft: 18, marginTop: 6, lineHeight: 1.7 }}>
                 <li>Token accounts, transaction 1 of 3. No money moves.</li>
