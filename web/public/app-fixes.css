@@ -55,10 +55,13 @@ html.jb-motion .jb-card{animation:jb-card-in .5s ease .18s forwards}
    min-height does not apply to a plain inline element, so each becomes an inline-flex box of the
    same type and the same place with a taller hit area around it; vertical-align keeps the line
    the same height it was. */
-.jb-link,.jb-tiny{display:inline-flex;align-items:center;min-height:24px;vertical-align:middle}
+.jb-link,a.jb-tiny,summary.jb-tiny{display:inline-flex;align-items:center;min-height:24px;vertical-align:middle}
 @media (max-width:560px){
-  .jb-link,.jb-tiny{min-height:30px}
+  .jb-link,a.jb-tiny,summary.jb-tiny{min-height:30px}
 }
+/* Only the controls, never the class: .jb-tiny is also every small paragraph in the app, and an
+   inline-flex paragraph turns each word and each inline span into its own flex item. On the
+   ticket screen that laid the demo-wallet budget out as three columns of single words. */
 /* the address in the rail and the receipt rows is the same control in a smaller box */
 a.jb-mono,.jb-addr{display:inline-flex;align-items:center;min-height:24px}
 
