@@ -14,6 +14,7 @@ const sol = require('./solana');
 const chain = require('./chain');
 const { quoteMarket } = require('./quote');
 const lifecycle = require('./lifecycle');
+const traction = require('./traction');
 
 const app = express();
 app.use(express.json());
@@ -569,6 +570,21 @@ app.get('/ladders/:id', async (req, res) => {
 // and every response says how old the cached copy is. A chain read that fails
 // here never fails the whole endpoint: the round's account data still answers,
 // and lifecycleError says what could not be read.
+// The traction table is the same read the proof page publishes, served from
+// here so a judge can check the numbers without a second tool. Cached a minute:
+// it is a whole-program read plus a wallet classification, not a counter.
+const TRACTION_TTL_MS = 60_000;
+let tractionCache = { at: 0, value: null };
+async function tractionBlock() {
+  const now = Date.now();
+  if (tractionCache.value && now - tractionCache.at < TRACTION_TTL_MS) {
+    return { ...tractionCache.value, ageMs: now - tractionCache.at, cached: true };
+  }
+  const value = await traction.tractionTable();
+  tractionCache = { at: now, value };
+  return { ...value, ageMs: 0, cached: false };
+}
+
 const LIFECYCLE_TTL_MS = 5 * 60_000;
 const lifecycleCache = new Map();
 async function lifecycleFor(roundId) {
@@ -705,6 +721,13 @@ app.get('/verify-data/:roundId', async (req, res) => {
     // The transactions behind this round: the print, the resolve, the claim and
     // every refusal. They are not stored on any program account, so they are
     // discovered from signature history here rather than read from the PDA.
+    // Volume and fees the pm-AMM actually took, from the ticket accounts.
+    try {
+      out.traction = await tractionBlock();
+    } catch (e) {
+      out.traction = null;
+      out.tractionError = e.message;
+    }
     try {
       out.lifecycle = await lifecycleFor(id.data);
       if (!out.lifecycle) out.lifecycleError = 'no lifecycle for this round';
