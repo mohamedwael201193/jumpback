@@ -11,7 +11,8 @@
 // It refuses to run against anything but devnet.
 import fs from "node:fs";
 import http from "node:http";
-import { Connection, Keypair, PublicKey, Transaction, TransactionInstruction } from "@solana/web3.js";
+import bs58 from "bs58";
+import { Connection, Keypair, PublicKey, Transaction, TransactionInstruction, ComputeBudgetProgram } from "@solana/web3.js";
 
 const RPC = process.env.SOLANA_RPC_URL || "https://api.devnet.solana.com";
 if (!/devnet/.test(RPC)) {
@@ -20,6 +21,7 @@ if (!/devnet/.test(RPC)) {
 }
 const PROGRAM_ID = new PublicKey(process.env.PROGRAM_ID || "9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa");
 const SOL_FEED = new PublicKey(process.env.SOL_FEED || "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE");
+const PMAMM_PROGRAM = new PublicKey(process.env.PMAMM_PROGRAM || "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
 const POLL_MS = Number(process.env.POLL_MS || 60000);
 const MAX_SETTLE_LAG = Number(process.env.MAX_SETTLE_LAG || 600);
 const STATE_PATH = process.env.STATE_PATH || "./state.json";
@@ -44,6 +46,7 @@ function parseRound(buf) {
   return {
     roundId: u64(3), ladderId: u64(11), endTs: i64(83), expo: buf.readInt32LE(91),
     strike: i64(107), state: buf[115], outcome: buf[116], hasPrint: buf[133],
+    market: new PublicKey(buf.subarray(19, 51)),
   };
 }
 
@@ -60,8 +63,11 @@ async function tick() {
   running = true;
   try {
     const now = Math.floor(Date.now() / 1000);
+    // memcmp bytes are base58, not decimal: the tag byte 8 encodes to "9".
+    // ("8" is the string for byte 7, which matches the single non-round account
+    // and silently returns nothing to settle.)
     const accs = await conn.getProgramAccounts(PROGRAM_ID, {
-      filters: [{ memcmp: { offset: 0, bytes: "8" } }],
+      filters: [{ memcmp: { offset: 0, bytes: bs58.encode(Buffer.from([ROUND_TAG])) } }],
       dataSlice: { offset: 0, length: 174 },
     });
     const due = [];
@@ -95,14 +101,43 @@ async function tick() {
           data: Buffer.from([2]),
         }));
       }
+      let sig = null;
       try {
-        const sig = await conn.sendTransaction(tx, [crank], { commitment: "confirmed" });
+        sig = await conn.sendTransaction(tx, [crank], { commitment: "confirmed" });
         await conn.confirmTransaction(sig, "confirmed");
         st.settled += 1;
         st.lastSettle = { sig, ladderId, rounds: batch.map((r) => r.roundId), at: new Date().toISOString() };
-        console.log("settled", { ladderId, rounds: st.lastSettle.rounds, sig });
+        console.log("recorded", { ladderId, rounds: st.lastSettle.rounds, sig });
       } catch (e) {
         console.error("record_print failed", ladderId, e.message);
+      }
+      // Recording the print is half the job: resolve() turns the stored print into
+      // an outcome and pushes it into the pm-AMM, which is what makes a winning
+      // rung claimable. Resolve is permissionless too.
+      for (const r of batch) {
+        const rid = Buffer.alloc(8); rid.writeBigUInt64LE(BigInt(r.roundId));
+        const [auth] = PublicKey.findProgramAddressSync([Buffer.from("auth"), rid], PROGRAM_ID);
+        const rix = new TransactionInstruction({
+          programId: PROGRAM_ID,
+          keys: [
+            { pubkey: crank.publicKey, isSigner: true, isWritable: false },
+            { pubkey: r.pubkey, isSigner: false, isWritable: true },
+            { pubkey: auth, isSigner: false, isWritable: false },
+            { pubkey: r.market, isSigner: false, isWritable: true },
+            { pubkey: PMAMM_PROGRAM, isSigner: false, isWritable: false },
+          ],
+          data: Buffer.from([1]),
+        });
+        try {
+          const rtx = new Transaction().add(ComputeBudgetProgram.setComputeUnitLimit({ units: 200000 })).add(rix);
+          const rsig = await conn.sendTransaction(rtx, [crank], { commitment: "confirmed" });
+          await conn.confirmTransaction(rsig, "confirmed");
+          st.resolved = (st.resolved || 0) + 1;
+          st.lastResolve = { sig: rsig, ladderId, roundId: r.roundId, at: new Date().toISOString() };
+          console.log("resolved", { ladderId, roundId: r.roundId, sig: rsig });
+        } catch (e) {
+          console.error("resolve failed", ladderId, r.roundId, e.message);
+        }
       }
     }
     saveState(st);
