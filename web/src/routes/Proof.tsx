@@ -237,6 +237,16 @@ export default function Proof() {
       </section>
 
       <section className="jb-card">
+        <div className="jb-eyebrow">What the ticket's maximum actually is</div>
+        <p className="jb-sub" style={{ marginTop: 8 }}>
+          The rungs are independent pools, so the ticket&apos;s advertised maximum is a price artefact rather than a
+          product feature: the same $4 buys 6.69 YES at a parity open and 21.34 on the live ladder. The payout moves with
+          every trade and is not a fixed return. Saying so is cheaper than being asked, and it makes the live figure below
+          mean something.
+        </p>
+      </section>
+
+      <section className="jb-card">
         <div className="jb-eyebrow">The rule, run over 52 weeks of real prices</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
           Over the 52 weeks from 12 December 2025 to 4 December 2026, the resolution rule settled 208 rung-rounds on

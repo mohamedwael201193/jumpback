@@ -96,19 +96,22 @@ export default function RiskPage() {
           because we seeded it. That is a completeness limit of this build, not a hidden one: it is stated here because
           it is cheaper to state than to be asked. The same auth PDA also holds about 0.016 SOL per rung, 0.064 SOL for a
           full ladder, which no instruction can move out: that SOL is locked, it is real, and it is the buyer's cost of
-          creating a ladder rather than a fee anyone collects.
+          creating a ladder rather than a fee anyone collects. The fund itself pays rent, not liquidity: the lamports
+          cover the market, the two mints, the vault and the metadata accounts, about 0.034 SOL of a 0.3 SOL fund, the
+          surplus parks in the auth PDA and never moves again, and the vault opens at zero. "Each round is funded with a
+          fixed amount" would be the wrong sentence; this is what the amount does.
         </Risk>
         <Risk n={5} title="The program is upgradeable.">
           The settlement path has no team key: resolve takes no outcome argument and is signed by a program PDA. The
           upgrade path does: the ProgramData authority is a burner key we hold, and whoever holds it can replace the code.
           That is a real trust assumption for anything that depends on this program, and it is stated rather than glossed.
         </Risk>
-        <Risk n={5} title="The purchase cap is enforced by the app, not by the chain.">
+        <Risk n={6} title="The purchase cap is enforced by the app, not by the chain.">
           The program's cost check compares the mUSDC spent against a pre-buy balance the client supplies, so it can only
           be as accurate as the number the client reports. The $4.05 cap a user sees is the app's guard. It protects a
           buyer whose client reports what it actually paid; it is not a protocol-level limit.
         </Risk>
-        <Risk n={6} title="Prices come from thin pools we seeded.">
+        <Risk n={7} title="Prices come from thin pools we seeded.">
           The four markets are pm-AMM pools, and the liquidity in them is ours. LPs in the pm-AMM earn no fee and lose to
           arbitrage. A ticket's maximum payout is whatever the four $1 buys bought at the prices when they filled, so it
           moves with every trade and is not a fixed return. The same $4 is worth about 6.69 on a ladder that has barely
@@ -116,17 +119,36 @@ export default function RiskPage() {
           against) and 21.344187 on the Friday ladder after the recorded 04:24:01 UTC buy. The app prints the live figure
           for the ladder you are on, with its read slot: it read $15.35 for the four legs at 09:37 UTC on 8 December 2026.
         </Risk>
-        <Risk n={7} title="No audit.">
+        <Risk n={8} title="No audit.">
           The program, the app and the verifier have not had a third-party security review. The code is public, the
           deployed binary's hash is published and the chain verifier re-derives it, but none of that is an audit.
         </Risk>
-        <Risk n={8} title="Some ladders are demos.">
+        <Risk n={9} title="Some ladders are demos.">
           Ladders with near-spot strikes and short lives exist to show the full lifecycle end to end; their strikes are
           labelled DEMO on chain and they are not the +3/+6/+9/+12 product ladder.
         </Risk>
-        <Risk n={9} title="Devnet is not a stable environment.">
+        <Risk n={10} title="Devnet is not a stable environment.">
           Devnet RPC can be slow, rate-limited or reset, and a reset would take the accounts with it. The app prints the
           slot or the time beside every live figure for that reason; a quote is only good at its read slot.
+        </Risk>
+        <Risk n={11} title="A one-way door on the price feed.">
+          record_print requires the print's exponent to equal the exponent stored when the ladder was created. If Pyth
+          rescales the SOL/USD feed, every print is refused with Custom 10, no print is ever stored, and resolve then
+          reverts NoPrint forever. There is no refund path. It needs Pyth to rescale, so it is unlikely, but it is
+          permanent, and it sits next to the missed-window risk rather than behind it.
+        </Risk>
+        <Risk n={12} title="Round ids are squattable.">
+          The pm-AMM's market-id namespace is global, so anyone can initialize market N first, take authority over it, and
+          our create_round for round N then fails permanently. The mitigation costs nothing and needs no upgrade: stop
+          choosing sequential ids and derive them as ladder_id times 1000 plus the rung index, or from a salted hash, so
+          the next id is not guessable. That change is not in yet; the ids this build created are still sequential, and
+          this card will say so until it is.
+        </Risk>
+        <Risk n={13} title="The build warns about stack frames in a dependency.">
+          The SBF verifier prints stack-frame warnings for the ed25519 functions in crypto_common, frames of roughly 4.2k
+          to 8.3k bytes against a 4k limit. They are in dependency code, they were present before the opening-price change,
+          and the binary that carries them passes all seventeen tests. They are left alone deliberately rather than tidied
+          at the deadline, and they are stated here rather than left for a reader of the build log to find.
         </Risk>
       </section>
 
