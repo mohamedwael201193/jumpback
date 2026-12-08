@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { Keypair, PublicKey, Transaction, Connection } from "@solana/web3.js";
 import bs58 from "bs58";
+import { confirmSig } from "./purchase";
 
 const STORE_KEY = "jb.demo.wallet.v1";
 
@@ -72,12 +73,13 @@ export function useDemoWallet(): DemoWallet {
   }, [keypair]);
 
   const signAndSend = async (tx: Transaction, conn: Connection) => {
-    const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash("confirmed");
+    const { blockhash } = await conn.getLatestBlockhash("confirmed");
     tx.recentBlockhash = blockhash;
     tx.feePayer = keypair.publicKey;
     tx.sign(keypair);
     const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: false });
-    await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
+    // Not conn.confirmTransaction: it subscribes over a websocket the proxy does not serve.
+    await confirmSig(conn, sig);
     return sig;
   };
 

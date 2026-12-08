@@ -7,7 +7,7 @@ import { PublicKey, Transaction } from '@solana/web3.js';
 import Connect from '../ui/Connect';
 import DemoBudget from '../ui/DemoBudget';
 import {
-  STEP_ORDER, chainNow, clearPurchase, isResumable, newPurchase, readPurchase, reconcile, withTimeout,
+  STEP_ORDER, chainNow, clearPurchase, confirmSig, isResumable, newPurchase, readPurchase, reconcile, withTimeout,
   writePurchase,
   type Landed, type PurchaseRecord, type Step,
 } from '../ui/purchase';
@@ -295,7 +295,7 @@ export default function TicketRoute() {
           for (let b = 0; b < prepIxs.length; b += 6) {
             const prep = new Transaction().add(cuIx(CU_PREP), ...prepIxs.slice(b, b + 6));
             const sig = await withTimeout(sendTx(prep, connection));
-            await withTimeout(connection.confirmTransaction(sig, 'confirmed'), 90_000, 'The network did not confirm');
+            await withTimeout(confirmSig(connection, sig), 90_000, 'The network did not confirm');
             last = sig;
             r.prepSigs.push(sig);
             writePurchase(r);
@@ -321,7 +321,7 @@ export default function TicketRoute() {
           const tx = new Transaction().add(cuIx(CU_SWAP));
           tx.add(buildSwapIx(publicKey, rung, BUY_RAW_PER_RUNG, Math.floor(rq.yesOutRaw * (MIN_OUT_BPS / 10000))));
           const sig = await withTimeout(sendTx(tx, connection));
-          await withTimeout(connection.confirmTransaction(sig, 'confirmed'), 90_000, 'The network did not confirm');
+          await withTimeout(confirmSig(connection, sig), 90_000, 'The network did not confirm');
           r.swapSigs.push(sig);
           writePurchase(r);
           setLine(i, { status: 'ok', sig });
@@ -340,7 +340,7 @@ export default function TicketRoute() {
           if (id === null) throw new Error('This wallet already holds three tickets on this ladder.');
           const ttx = new Transaction().add(cuIx(CU_TICKET), buildTicketIx(publicKey, id, yesRaw, r.preUsdc));
           const tSig = await withTimeout(sendTx(ttx, connection));
-          await withTimeout(connection.confirmTransaction(tSig, 'confirmed'), 90_000, 'The network did not confirm');
+          await withTimeout(confirmSig(connection, tSig), 90_000, 'The network did not confirm');
           r.ticketSig = tSig;
           r.ticketId = id;
           r.status = 'done';

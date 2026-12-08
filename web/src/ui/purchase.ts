@@ -179,6 +179,34 @@ export async function reconcile(connection: Connection, wallet: PublicKey, rec: 
   return { spentUsdc, prepDone, swaps, ticket, ticketId, next };
 }
 
+/**
+ * Confirm a signature by asking the RPC for its status over HTTP.
+ *
+ * web3's confirmTransaction subscribes over a websocket, and the app's endpoint is the
+ * same-origin JSON-RPC proxy, which serves POST and nothing else. So the subscription never
+ * connects, the promise never resolves, and it finally throws "block height exceeded" on a
+ * transaction that landed seconds earlier: the first purchase died that way with its first
+ * transaction already finalised on chain. This asks the same endpoint the reads use.
+ */
+export async function confirmSig(connection: Connection, sig: string, ms = 90_000): Promise<void> {
+  const deadline = Date.now() + ms;
+  for (;;) {
+    try {
+      const st = await connection.getSignatureStatuses([sig], { searchTransactionHistory: true });
+      const s = st?.value?.[0];
+      if (s) {
+        if (s.err) throw new Error(`the transaction failed on chain: ${JSON.stringify(s.err)}`);
+        if (s.confirmationStatus === 'confirmed' || s.confirmationStatus === 'finalized') return;
+      }
+    } catch (e) {
+      // A chain error is the answer, not a retry; a failed read is not.
+      if (e instanceof Error && e.message.startsWith('the transaction failed on chain')) throw e;
+    }
+    if (Date.now() > deadline) throw new Error('The network did not confirm the transaction within 90 seconds.');
+    await new Promise((r) => setTimeout(r, 1200));
+  }
+}
+
 /** sendTransaction and confirmTransaction can both hang forever; this makes them end. */
 export function withTimeout<T>(p: Promise<T>, ms = 90_000, what = 'The wallet did not answer'): Promise<T> {
   return Promise.race([
