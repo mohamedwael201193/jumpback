@@ -545,8 +545,8 @@ export default function TicketRoute() {
             </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr' }}>
               <span className="jb-row__sub">
-                If no print is recorded in the ten minutes after Friday 20:00 UTC, that rung never settles and nothing
-                refunds it.
+                If no print published inside the ten minutes after Friday 20:00 UTC is ever recorded, that rung never
+                settles and nothing refunds it.
               </span>
             </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
