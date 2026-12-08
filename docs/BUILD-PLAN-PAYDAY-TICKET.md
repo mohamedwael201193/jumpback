@@ -84,7 +84,7 @@ Every claim here is one a chain read backs, and the numbers live in §4 and in `
 **Instructions live today:**
 - `create_ladder (3)` stores one Pyth S0 and end time.
 - `create_round (0)` takes a signed bps offset. It computes the strike on-chain and creates the official pm-AMM market by CPI, with the authority PDA as signer.
-- `record_print (2)` is permissionless. It accepts a print whose `publish_time` falls in `[end, end + 600 s]`, refuses one before the end (`PriceBeforeEnd`, Custom 22, proven on chain) and one past the bound (`PrintTooLate`, Custom 31), and is write-once-earliest: once a print is stored, a later one is refused (`PrintNotEarlier`, Custom 24, proven on chain). It checks confidence <= 1%. If no print inside the window is ever recorded, nothing can settle and there is no void path.
+- `record_print (2)` is permissionless. It accepts a print whose `publish_time` falls in `[end, end + 600 s]`, refuses one before the end (`PriceBeforeEnd`, Custom 22, proven on chain) and one past the bound (`PrintTooLate`, Custom 31), and refuses any print stamped at or after the one already stored (`PrintNotEarlier`, Custom 24, proven on chain), so the stored print can still be replaced by an earlier in-window print. It checks confidence <= 1%. If no print inside the window is ever recorded, nothing can settle and there is no void path.
 - `resolve (1)` is permissionless and has no outcome argument.
 
 ### Ladder run, 2026-12-07
