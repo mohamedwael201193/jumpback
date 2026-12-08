@@ -500,11 +500,14 @@ fn record_print(pid: &Pubkey, accs: &[AccountInfo]) -> ProgramResult {
     if s.publish_time < r.end_ts {
         return Err(e(RErr::PriceBeforeEnd));
     }
-    // Unique-print rule (no fallback): the deciding print is the first one published
-    // inside [end, end + MAX_SETTLE_LAG]. The upper bound is what makes the choice unique
-    // on chain - without it, "any print at or after end" would let whoever records first
-    // pick any later print. Inside the window, write-once-earliest refuses every print
-    // after the one already stored.
+    // Print rule (no fallback): a print is accepted only if it was published inside
+    // [end, end + MAX_SETTLE_LAG], which is what stops a caller picking a print from hours
+    // later. Inside that window the stored print is the EARLIEST one seen so far, not the
+    // first one recorded: a print published at or after the stored print is refused with
+    // PrintNotEarlier, and a print published strictly earlier replaces it. So the outcome
+    // is decided by whoever supplies the earliest in-window print, and a later caller who
+    // holds an earlier print can still change it. That is the honest statement of what this
+    // code does; making the first recorded print final would need a different rule.
     if !crossing_ok(s.publish_time, r.end_ts) {
         return Err(e(RErr::PrintNotCrossing));
     }
