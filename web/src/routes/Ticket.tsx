@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { useDemoWallet } from "../ui/demoWallet";
 import { PublicKey, Transaction } from '@solana/web3.js';
@@ -69,6 +69,11 @@ export default function TicketRoute() {
   const publicKey = walletPk ?? demo.publicKey;
   const sendTx = walletPk ? sendTransaction : demo.signAndSend;
   const { quote } = useFridayQuote();
+  // The hero's first call to action lands here with ?try=1: the no-wallet path, already open at
+  // the review sheet, so a stranger sees the ticket without installing anything. It opens the
+  // sheet and stops there; signing is still a click the person makes.
+  const [params] = useSearchParams();
+  const wantTry = params.get('try') === '1';
 
   const [open, setOpen] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
@@ -91,6 +96,11 @@ export default function TicketRoute() {
   const [probing, setProbing] = useState(false);
 
   const q = quote?.tag === 'LIVE' ? quote.quote : null;
+
+  useEffect(() => {
+    if (!wantTry || walletPk || !q || busy || done || open) return;
+    setOpen(true);
+  }, [wantTry, walletPk, q, busy, done, open]);
 
   // The connection object can be recreated by the provider on any render; keying this
   // effect on it turned one balance read into a loop. Hold it in a ref instead.
