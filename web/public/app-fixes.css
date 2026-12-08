@@ -24,3 +24,22 @@ html.jb-price-ready .jb-chip.jb-chip--live{font-size:0}
    which is exactly the nav's height plus a notched phone's safe-area inset, so
    the last line of a route sat flush against the nav. */
 @media (max-width:560px){ .jb-main{padding-bottom:118px} }
+
+/* 4. The reveal cannot strand a card. identity.js registers the .jb-card nodes
+   that exist at boot with its observer, and identity.css hides every card while
+   html.jb-motion is set, waiting for .is-in. A client-side route change creates
+   new cards the observer never sees, so they stayed at opacity 0 for good: every
+   in-app navigation blanked the page and only a reload brought it back. An
+   animation with fill forwards outranks that static opacity, so a card is
+   visible on first load and after every route change, and still rises and fades
+   once. */
+@keyframes jb-card-in{to{opacity:1;transform:none}}
+html.jb-motion .jb-card{animation:jb-card-in .5s ease .18s forwards}
+/* Under reduced motion it still ends at opacity 1, it just does not travel. */
+@media (prefers-reduced-motion: reduce){
+  html.jb-motion .jb-card{animation-duration:.01s}
+}
+
+/* 5. A wide screen keeps its measure but not the empty field beside it: the
+   column was 1180 wide inside a 1669 main at 1920, 245px of field each side. */
+@media (min-width:1600px){ .jb-main__inner{max-width:1440px} }
