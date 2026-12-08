@@ -23,6 +23,8 @@
 const cfg = require('./config');
 const chain = require('./chain');
 const { rpc } = require('./lifecycle');
+const fs = require('fs');
+const path = require('path');
 
 const FEE_BPS = 200; // @pm-amm/sdk SWAP_FEE_BPS: 2% on the USDC leg only
 const FEE_SPLIT = '50% protocol DAO / 50% market creator';
@@ -40,6 +42,20 @@ function withThousands(s) {
 }
 
 const TEAM_CLASSES = new Set(['team', 'team-not-held']);
+
+// Measured swap figures, when a measurement pass has been committed. The file is
+// written by `npm run traction:measure` from the swap transactions; without it
+// the table carries the reported column only and says so, rather than inventing
+// a measured number.
+const MEASURED_PATH = path.join(__dirname, 'measured-swaps.json');
+function loadMeasured() {
+  try {
+    return JSON.parse(fs.readFileSync(MEASURED_PATH, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
 
 // The slot every figure in a response was read at. A number without it is a
 // number a reader has to trust; with it, the reader can open the same accounts.
@@ -88,6 +104,15 @@ async function tractionTable(idxIn) {
       createdAt: t.createdAt,
     };
   }).sort((a, b) => Number(a.createdAt) - Number(b.createdAt));
+
+  const measured = loadMeasured();
+  const measuredByPda = new Map((measured ? measured.tickets : []).map((r) => [r.ticketPda, r]));
+  for (const row of tickets) {
+    const m = measuredByPda.get(row.ticketPda);
+    row.measuredSwapOutRaw = m ? m.measuredSwapOutRaw : null;
+    row.measuredSwaps = m ? m.swaps.length : null;
+    row.measuredAgrees = m ? m.matches : null;
+  }
 
   const sum = (rows, key) => rows.reduce((n, r) => n + BigInt(r[key]), 0n);
   const swappedTotal = sum(tickets, 'ticketReportedSpendRaw');
@@ -148,7 +173,17 @@ async function tractionTable(idxIn) {
       feeOnReportedSpendMusdc: units(feeTotal),
       // Not measured, and not estimated either: no field is filled in for the
       // swap delta this table cannot read. See method.measuredSwapDelta.
-      measuredSwapDeltaMusdc: null,
+      // What the swap transactions themselves moved, when a measurement pass is
+      // committed next to this file. `measuredIsLowerBound` says whether the pass
+      // covered every swap: it counts the transactions it captured, and a swap
+      // outside a ticket's window would not be in it.
+      measuredSwapOutRaw: measured ? measured.totals.measuredSwapOutRaw : null,
+      measuredSwapOutMusdc: measured ? units(measured.totals.measuredSwapOutRaw) : null,
+      measuredSwapsCaptured: measured ? measured.totals.uniqueSwaps : null,
+      measuredTicketsAgreeing: measured ? measured.totals.matching : null,
+      measuredReadAt: measured ? measured.readAt : null,
+      measuredSlot: measured ? measured.slot : null,
+      measuredIsLowerBound: true,
       // The line the table must carry, not a footnote: the buyers are ours.
       boughtByTeamTestWallets: {
         tickets: teamTickets.length,
@@ -169,7 +204,7 @@ async function tractionTable(idxIn) {
     statement: statementFor({ externalWallets: { wallets: new Set(externalTickets.map((t) => t.buyer)).size, tickets: externalTickets.length } }),
     method: {
       ticketReportedSpend: 'Ticket.quote_paid. The resolver program recorded it as the caller-supplied pre-balance minus the on-chain post-balance it read at create_ticket; the pre-balance and max_cost are both caller-supplied. So this is ticket-reported spend, checked by the program against the cap and the token balance, not a swap delta the program measured. It is not called volume anywhere in this table.',
-      measuredSwapDelta: 'Not reported. A measured figure would be the mUSDC delta on the pm-AMM vault, protocol DAO and creator accounts across each swap transaction. Those buy signatures are not stored on any account, so it needs signature-history discovery per ticket and transaction reads; the vault balances of settled markets no longer hold the swapped amount, so only unsettled ladders can be measured this way. Until that is built, the column is absent rather than estimated.',
+      measuredSwapDelta: 'The buyer\'s negative mUSDC token delta inside every transaction that invoked the pm-AMM program and named one of the ticket\'s four markets, in the window between the previous ticket that wallet created and this one. Read from the swap transactions, not from quote_paid. Attribution per ticket is only clean when a wallet swapped once per market in that window; a wallet that swapped on the same markets twice has both sets counted for the ticket, which is why the per-ticket measured figure can exceed the reported one. The total counts each swap transaction once. It is a lower bound: a swap outside every ticket\'s window is not in it.',
       fee: `Not stored on chain: the pm-AMM Market account holds reserves and cumulative distributions and no fee accumulator, and the fee is paid inside each swap to the protocol DAO and creator USDC accounts, so their balances cannot separate fee income from other transfers. Reported as the on-chain swapped amount times SWAP_FEE_BPS=${FEE_BPS} from @pm-amm/sdk (2% on the USDC leg, split ${FEE_SPLIT}).`,
       wallets: 'Distinct Ticket.owner values, classified by src/chain.js: the recorded team list, then funding shape from the team funder, then unknown. A wallet is never counted as external by default.',
       shape: 'Read this with the totals: every ticket is the same size, so the total is one amount repeated, not a distribution. Tickets on a still-open ladder have not settled yet.',
@@ -194,8 +229,11 @@ function markdown(table) {
   lines.push('');
   lines.push('## Read this before the numbers');
   lines.push('');
-  lines.push('- **This is ticket-reported spend, not measured volume.** The figure comes from `Ticket.quote_paid`, which the resolver program records as the *caller-supplied* pre-balance minus the on-chain post-balance it read at `create_ticket`. The pre-balance and `max_cost` are both arguments the caller passes. The program checked the cost against the cap and the buyer\'s token balance, but it did not itself measure the pm-AMM swap delta. A measured figure would need the mUSDC deltas on the pm-AMM vault, protocol DAO and creator accounts inside each swap transaction, and those buy signatures are not stored on any account; the table leaves that column out rather than estimating it.');
+  lines.push('- **This is ticket-reported spend, not measured volume.** The figure comes from `Ticket.quote_paid`, which the resolver program records as the *caller-supplied* pre-balance minus the on-chain post-balance it read at `create_ticket`. The pre-balance and `max_cost` are both arguments the caller passes. The program checked the cost against the cap and the buyer\'s token balance, but it did not itself measure the pm-AMM swap delta. A measured figure needs the mUSDC deltas inside each swap transaction; that is the separate 'measured into the pm-AMM' column below, built from those transactions, and where the two disagree the table shows both rather than picking the smaller one.');
   lines.push(`- **The sample is one size repeated.** ${oneSize ? `Every one of the ${t.tickets} tickets is ${oneSize.musdc} mUSDC.` : `There are ${sizes.length} distinct ticket sizes.`} ${shape.ticketsOnOpenLadders} of ${t.tickets} tickets sit on ladders that have not settled yet: ${openLine}. So the total is one amount multiplied, not a distribution of demand, and most of it has not resolved.`);
+  if (t.measuredSwapOutMusdc) {
+    lines.push(`- **Measured is higher than reported, and both are shown.** ${t.measuredTicketsAgreeing} of ${t.tickets} tickets match exactly. The rest are wallets that swapped on the same four markets more than once before creating the ticket: no account records which swaps a ticket counted, so those rows carry the window's total and say so. The measured total counts each swap transaction once and is a lower bound — a swap outside every ticket's window is not in it.`);
+  }
   lines.push('- **The buyers are ours.** The team line is in the table below, not in a note under it, and the external-wallet count is its own row.');
   lines.push('');
   lines.push('## Totals');
@@ -204,7 +242,11 @@ function markdown(table) {
   lines.push('| --- | --- | --- |');
   lines.push(`| mUSDC ticket-reported spend | **${t.ticketReportedSpendMusdc}** (${withThousands(t.ticketReportedSpendRaw)} raw) | sum of Ticket.quote_paid over ${t.tickets} tickets |`);
   lines.push(`| pm-AMM fee on that spend | **${t.feeOnReportedSpendMusdc}** (${withThousands(t.feeOnReportedSpendRaw)} raw) | ticket-reported spend x 200 bps, the protocol's SWAP_FEE_BPS |`);
-  lines.push('| Measured swap delta | not reported | needs per-swap balance deltas; the buy signatures are not stored on chain |');
+  if (t.measuredSwapOutMusdc) {
+    lines.push(`| **mUSDC measured into the pm-AMM** | **${t.measuredSwapOutMusdc}** (${withThousands(t.measuredSwapOutRaw)} raw) | ${t.measuredSwapsCaptured} swap transactions, buyer-side token deltas, read at slot ${t.measuredSlot} |`);
+  } else {
+    lines.push('| Measured mUSDC into the pm-AMM | not measured yet | run `npm run traction:measure` |');
+  }
   lines.push(`| Tickets | ${t.tickets} (${t.rungs} rungs) | Ticket PDAs |`);
   lines.push(`| Distinct buyer wallets | ${t.distinctBuyerWallets} | distinct Ticket.owner |`);
   lines.push(`| **Bought by team test wallets** | **${t.boughtByTeamTestWallets.tickets} tickets from ${t.boughtByTeamTestWallets.wallets} wallets, ${units(t.boughtByTeamTestWallets.ticketReportedSpendRaw)} mUSDC of reported spend** | recorded team list and team-funded wallets |`);
@@ -215,10 +257,11 @@ function markdown(table) {
   lines.push('');
   lines.push('## Per ticket');
   lines.push('');
-  lines.push('| # | Ticket | Ladder | Buyer | Class | Rungs | mUSDC ticket-reported spend | Fee at 200 bps (mUSDC) |');
-  lines.push('| --- | --- | --- | --- | --- | --- | --- | --- |');
+  lines.push('| # | Ticket | Ladder | Buyer | Class | Rungs | mUSDC ticket-reported spend | mUSDC measured into the pm-AMM | Fee at 200 bps (mUSDC) |');
+  lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   table.tickets.forEach((row, i) => {
-    lines.push(`| ${i + 1} | \`${row.ticketPda.slice(0, 8)}…\` | ${row.ladderId} | \`${row.buyer.slice(0, 8)}…\` | ${row.walletClass} | ${row.rungs} | ${units(row.ticketReportedSpendRaw)} | ${units(row.feeOnReportedSpendRaw)} |`);
+    const measuredCell = row.measuredSwapOutRaw == null ? 'not measured' : `${units(row.measuredSwapOutRaw)}${row.measuredAgrees ? '' : ` (${row.measuredSwaps} swaps, includes swaps the ticket did not count)`}`;
+    lines.push(`| ${i + 1} | \`${row.ticketPda.slice(0, 8)}…\` | ${row.ladderId} | \`${row.buyer.slice(0, 8)}…\` | ${row.walletClass} | ${row.rungs} | ${units(row.ticketReportedSpendRaw)} | ${measuredCell} | ${units(row.feeOnReportedSpendRaw)} |`);
   });
   lines.push('');
   lines.push('## What each figure is, and what it is not');

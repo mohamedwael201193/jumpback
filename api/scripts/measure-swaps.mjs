@@ -12,7 +12,7 @@
 //   cd api && npm run traction:measure           # writes /downloads/measured-swaps.json
 //
 // Slow by nature: one signature listing plus one transaction read per candidate.
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import chainModule from '../src/chain.js';
 import lifeModule from '../src/lifecycle.js';
 import tractionModule from '../src/traction.js';
@@ -26,17 +26,23 @@ const cfg = cfgModule.default || cfgModule;
 const MUSDC = cfg.MUSDC_MINT;
 const PMAMM = cfg.PMAMM_PROGRAM_ID;
 const WINDOW_SECONDS = 900;
-const MAX_CANDIDATES = 14;
+const MAX_CANDIDATES = 8;
 
 // A wallet that buys two tickets on the same ladder creates them minutes apart,
 // and every swap of both falls inside a naive window, so the window has to start
 // after the previous ticket that same wallet created. Otherwise one ticket is
 // credited with the other's swaps: the first run of this script measured 8
 // swaps and 8,000,000 mUSDC for a ticket whose quote_paid was 4,000,000.
+const sigCache = new Map();
+async function sigsOf(owner) {
+  if (!sigCache.has(owner)) sigCache.set(owner, await rpc('getSignaturesForAddress', [owner, { limit: 200 }]) || []);
+  return sigCache.get(owner);
+}
+
 async function measureTicket(ticket, previousCreatedAt) {
-  const sigs = await rpc('getSignaturesForAddress', [ticket.owner, { limit: 200 }]);
+  const sigs = await sigsOf(ticket.owner);
   const lower = previousCreatedAt || (ticket.createdAt - WINDOW_SECONDS);
-  const candidates = (sigs || [])
+  const candidates = sigs
     .filter((s) => !s.err && s.blockTime && s.blockTime > lower && s.blockTime <= ticket.createdAt + 5)
     .sort((a, b) => b.blockTime - a.blockTime)
     .slice(0, MAX_CANDIDATES);
@@ -69,6 +75,7 @@ async function measureTicket(ticket, previousCreatedAt) {
 const idx = await chain.index();
 const slot = await finalizedSlot();
 const LIMIT = Number(process.env.MEASURE_LIMIT || 0);
+const FROM = Number(process.env.MEASURE_FROM || 0);
 
 // Tickets in the order each wallet created them, so each one's swaps are the
 // ones between the previous ticket and itself.
@@ -82,8 +89,23 @@ for (const list of byBuyer.values()) {
   list.forEach((t, i) => previousOf.set(t.pda, i === 0 ? null : list[i - 1].createdAt));
 }
 
+const dest = process.argv[2] || '/downloads/measured-swaps.json';
 const out = [];
-const queue = LIMIT ? idx.tickets.slice(0, LIMIT) : idx.tickets;
+// Written after every ticket: a run that is cut short still leaves the tickets
+// it finished, with `complete: false` saying so, rather than nothing.
+function flush(complete) {
+  const sum = (k) => out.reduce((n, r) => n + BigInt(r[k]), 0n).toString();
+  writeFileSync(dest, JSON.stringify({
+    readAt: new Date().toISOString(),
+    slot,
+    complete,
+    method: 'For each ticket: the buyer\'s signatures in the window after the previous ticket that wallet created and up to this one, keeping transactions that invoked the pm-AMM program and name one of this ticket\'s four markets, summing the buyer\'s negative mUSDC token delta inside each. A balance measurement from the swap transactions, not Ticket.quote_paid.',
+    tickets: out,
+    totals: { reportedSpendRaw: sum('reportedSpendRaw'), measuredSwapOutRaw: sum('measuredSwapOutRaw'), tickets: out.length, matching: out.filter((r) => r.matches).length },
+  }, null, 2));
+}
+const ordered = [...idx.tickets].sort((a, b) => a.createdAt - b.createdAt);
+const queue = ordered.slice(FROM, LIMIT ? FROM + LIMIT : undefined);
 for (const t of queue) {
   const m = await measureTicket(t, previousOf.get(t.pda));
   out.push({
@@ -97,16 +119,9 @@ for (const t of queue) {
     swaps: m.swaps,
   });
   console.log(`${t.pda.slice(0, 8)} reported ${t.quotePaid} measured ${m.measuredRaw} ${m.measuredRaw === t.quotePaid ? 'MATCH' : 'DIFFERS'} (${m.swaps.length} swaps)`);
+  flush(false);
 }
-const sum = (k) => out.reduce((n, r) => n + BigInt(r[k]), 0n).toString();
-const result = {
-  readAt: new Date().toISOString(),
-  slot,
-  method: 'For each ticket: the buyer\'s signatures in the window before the ticket was created, keeping transactions that invoked the pm-AMM program, summing the buyer\'s negative mUSDC token delta inside each. This is a balance measurement from the swap transactions, not Ticket.quote_paid.',
-  tickets: out,
-  totals: { reportedSpendRaw: sum('reportedSpendRaw'), measuredSwapOutRaw: sum('measuredSwapOutRaw'), tickets: out.length, matching: out.filter((r) => r.matches).length },
-};
-const dest = process.argv[2] || '/downloads/measured-swaps.json';
-writeFileSync(dest, JSON.stringify(result, null, 2));
+flush(true);
+const result = JSON.parse(readFileSync(dest, 'utf8'));
 console.log(`\ntotals: reported ${units(result.totals.reportedSpendRaw)} mUSDC, measured ${units(result.totals.measuredSwapOutRaw)} mUSDC, ${result.totals.matching}/${result.totals.tickets} tickets match exactly`);
 console.log(`wrote ${dest} (slot ${slot})`);

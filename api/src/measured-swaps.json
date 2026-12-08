@@ -1,0 +1,535 @@
+{
+ "note": "Measured mUSDC into the pm-AMM, from the swap transactions themselves. Written by `npm run traction:measure` (scripts/measure-swaps.mjs); merged from per-chunk runs, so readAt is the last chunk and slot the last read. Each ticket row lists every swap counted for it.",
+ "readAt": "2026-12-08T05:51:31.000Z",
+ "slot": 530723284,
+ "totals": {
+  "reportedSpendRaw": "76000000",
+  "measuredSwapOutRaw": "83000000",
+  "tickets": 19,
+  "matching": 17,
+  "uniqueSwaps": 52
+ },
+ "tickets": [
+  {
+   "ticketPda": "5HYuoGKUj3qaw9RJP2kmwzTrAd2sYCBt4HELxVNotnfr",
+   "ticketId": "1",
+   "ladderId": "1796646796",
+   "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "Vex6bVCXP8cyKkccYhJXw3qnE5SfsUcqYRQdYEUcEmh71kkn8SUCQF7SiR7u9JySLAyXNKrnzanhtL1WdXDCdB2",
+     "slot": 530463592,
+     "blockTime": 1796646820,
+     "mUsdcOutRaw": "2000000"
+    },
+    {
+     "signature": "6425vr6Sqwats69FJ22NdveFsmWpdqDxci9Nqp2gruwpPx9jmvrdw5sJiarNH1Mhus23dBwdHQhnerA6mkSXn14K",
+     "slot": 530463587,
+     "blockTime": 1796646819,
+     "mUsdcOutRaw": "2000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "GyRLMcmZGAhaYgJ7C97TiugoU79NxZiZj2xTxmJf3HNg",
+   "ticketId": "1",
+   "ladderId": "1796651050",
+   "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "T6XiwU2hMorbxZN6YYTgDb112Xz11k8EYabt7PUXgEWUSoBN9jmVqydQVL83i2mVVm4XkEr3UXgSdtn9iE3jftC",
+     "slot": 530481324,
+     "blockTime": 1796651077,
+     "mUsdcOutRaw": "2000000"
+    },
+    {
+     "signature": "5PBsAT4JNhA4FuPksVsdrDCbweuvtrZTBX9x2WBEYx4xrXQK1qUuFkpFYK93EFvDHtEmLRPYcAA1BhEXYb3mc8MD",
+     "slot": 530481318,
+     "blockTime": 1796651075,
+     "mUsdcOutRaw": "2000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "5SbcEpq3BCP3sLeEKevsqDBDNmGQvWbVGFvfXSP2vuci",
+   "ticketId": "1",
+   "ladderId": "1796651749",
+   "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "WqtzfFv2iehU9Wpr4S3vr6S1wRTHWSARuWzABLtT1qcEE7wiv93aTqjGqU8uHudqbuoG6164zDtK4duKcz8ftPY",
+     "slot": 530485323,
+     "blockTime": 1796652038,
+     "mUsdcOutRaw": "2000000"
+    },
+    {
+     "signature": "3QA8pVQfPuydyiCu9MJ2Bb6LGc2VF8jNRFDpfTQcbuXGdfeDN7fKNCbge47in2gHbuhnVt5Mk4eR3QapSRrqb8aY",
+     "slot": 530485316,
+     "blockTime": 1796652036,
+     "mUsdcOutRaw": "2000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "AfzBoa3rLpMQHGahnkAjtmUCmjgX6EY9Ni4qAzDARh4B",
+   "ticketId": "1",
+   "ladderId": "1796652342",
+   "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "3VLrnRaXn1P3yXhDh45pNZFkAZLas9R4QMyXZqKhbz8ht38Vv4RCksFdRcduYrf1m5ffMUy8QBt3gHGvA9vHiqnF",
+     "slot": 530486692,
+     "blockTime": 1796652367,
+     "mUsdcOutRaw": "2000000"
+    },
+    {
+     "signature": "WYUuCSvFAHN7Bw1t5qm4wVahiVY2U3qLdZXveWGPnXmQjBDLjoKHkua5fsY4eR27ZqyksvzNqqoKDxNp5VwCJGk",
+     "slot": 530486674,
+     "blockTime": 1796652362,
+     "mUsdcOutRaw": "2000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "CworMPxug8E2RrtHYzqZVx9XLbhv6EdvzHk757foS7Wy",
+   "ticketId": "1",
+   "ladderId": "1796653387",
+   "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "2xLRzRotMvG6MQikYD3H8qJqqWJSYhWGgZJ3EdZXRvg3bjVCkbhPHR178y2JWAbkJ8jpon1iq5WV3CYe3ajof37L",
+     "slot": 530491058,
+     "blockTime": 1796653415,
+     "mUsdcOutRaw": "2000000"
+    },
+    {
+     "signature": "5Mcm8gbCbtqu9cp7NpuZHu1m6DW9hsD9VuiPtzNcYgKLiEdPmSSJDVrwTBQYocDabDcbxju2drxRngptN3G9phUQ",
+     "slot": 530491052,
+     "blockTime": 1796653413,
+     "mUsdcOutRaw": "2000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "76L7k1gcXFs7wb76nNtJte2Rm3YHctutcTRLbidEA785",
+   "ticketId": "1",
+   "ladderId": "1797019200",
+   "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "4hFFFoxJhPmBD8Q87AS8qAYZY9HqHmDbESH19UCRgoxeVY6wFXEPfU5XGL7juKjnVguLN98bbKfnPGo6gDWpsg1p",
+     "slot": 530495116,
+     "blockTime": 1796654388,
+     "mUsdcOutRaw": "2000000"
+    },
+    {
+     "signature": "67dstfLQUxpp9hYC1PjqcddmCtr8ZogEGr8oZpcpQHrPo3qu7pzAe7QLVbUPaVSLsAf5AaizN6uAb4HVtUGCifXk",
+     "slot": 530495106,
+     "blockTime": 1796654385,
+     "mUsdcOutRaw": "2000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "Bj5WwNwdbohEwHdQFCmmvUJQDxrZxjeZ5nSWe2HZVJDv",
+   "ticketId": "1",
+   "ladderId": "1796659064",
+   "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "4b7wh8mFN9M1w85oTtk5SEs2YNywpu9j5tVAaX3sbKz51JWArLfrEyZnKL688K4zDB1aXypyjynBgXRhQteisRNb",
+     "slot": 530514689,
+     "blockTime": 1796659102,
+     "mUsdcOutRaw": "2000000"
+    },
+    {
+     "signature": "5g8jULPnecN1jn8vcBE1txQHyAcCa8fykk2ziqaNsK76NEtCvUMPy6p1v8tyj13XqbeTY43a6igfTpNCguKgNP7a",
+     "slot": 530514681,
+     "blockTime": 1796659100,
+     "mUsdcOutRaw": "2000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "F93tfKsrksJuhaYw9ghGtDz2zAaTVBfUNowsN9bg7KGL",
+   "ticketId": "1",
+   "ladderId": "1796661074",
+   "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "4J8WmYNwDcAxmBEpyUeNUB7XygM4dfUsTYt5zha7u4bDQFvSRNpCe9NCqRPKJrhkyrbYvguCwnH7Wyb2RAyep6nu",
+     "slot": 530523156,
+     "blockTime": 1796661108,
+     "mUsdcOutRaw": "2000000"
+    },
+    {
+     "signature": "2Ge5YoBMVzrFgB7VWKYtCr1kRE3qj5PCAf8ziw6aS8HkoM7yVKQaiRKTbMzNgz5Qrm2oBphRvhUWkYUB7ry613Ac",
+     "slot": 530523143,
+     "blockTime": 1796661104,
+     "mUsdcOutRaw": "2000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "7dzjisBTPv63JwfXutLpnS8CXUhe2mVMTMVUd6sxfRgV",
+   "ticketId": "2",
+   "ladderId": "1797019200",
+   "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "k2mMebAXvGYGBExS8AaBCEwBzGxkU8MjsLYKU5FBd6jBj4iKVP36WUwnqGUn18kQiJy3ah5xbKWXuCHmHLSrKsH",
+     "slot": 530562865,
+     "blockTime": 1796670601,
+     "mUsdcOutRaw": "2000000"
+    },
+    {
+     "signature": "4ExzPD6AasfBmkNUsWGk7v1Rjaz14tp2bGT9tTS9ncQm9QHbBD8NzquRCxgmPXUCbNwCteVLjpWTr3J13yydHtPU",
+     "slot": 530562861,
+     "blockTime": 1796670600,
+     "mUsdcOutRaw": "2000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "6ApfiTqrUFX7k6q8M28G4inZv4CwfR5mk86ogficidB7",
+   "ticketId": "3",
+   "ladderId": "1797019200",
+   "buyer": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "6000000",
+   "matches": false,
+   "swaps": [
+    {
+     "signature": "4bGqDHvMAHJ6waZfLFShAZQiXGL7tSUTq2DGa4qrQpgKhmm1RvT8ycdZWLwdiLGCiH5zKJzGD5TYsXwjN7jU6DML",
+     "slot": 530567612,
+     "blockTime": 1796671738,
+     "mUsdcOutRaw": "2000000"
+    },
+    {
+     "signature": "2WLoyRbEKjny9VLTffHSF9u3PJYizcjjLoGdotnA1ZuNSRCL1TyfnwuLZdNJRBpWM6hVVHPjpP3vBQuXZw4wDVVZ",
+     "slot": 530567596,
+     "blockTime": 1796671734,
+     "mUsdcOutRaw": "2000000"
+    },
+    {
+     "signature": "5cGkjA4k3F5AMhx3651TebswsEGt6rDohN1nu73Y7bbHcqhYMoif3EK6LKrUwGHhEHiTyB4tFxjFLvVUHZg3FKDH",
+     "slot": 530566974,
+     "blockTime": 1796671585,
+     "mUsdcOutRaw": "2000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "3Nmp9V79KPK5eRvDU7JvPz5FTGY1wwmwQHSyGx8CZGgF",
+   "ticketId": "1",
+   "ladderId": "1797019200",
+   "buyer": "7KXHKSfGSGL3Y8jRnSFaMhfkkFHcJJDCDuSWtMXKzinA",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "JXaWfZD2eXnrw5r8P9mwbDatC7T6S71eBBjpHJndw4d9E1LLdyomZHoX22pf7mN3anpmnJ7XFERE1uEEDs1rzMM",
+     "slot": 530574432,
+     "blockTime": 1796673375,
+     "mUsdcOutRaw": "2000000"
+    },
+    {
+     "signature": "5UdBEpH1b2ekafhCaic4JMZDPhfjwxW6xUUQ1QkEf3Ms2hpaoAmiKPd2wCvPWcNC9Md8Td8xe2Zx27b2vqEHQhvf",
+     "slot": 530574429,
+     "blockTime": 1796673375,
+     "mUsdcOutRaw": "2000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "87smYSk2L2sjaHZqYK7ArAm99Bq5KP9Qa2ELRxjJhfCP",
+   "ticketId": "2",
+   "ladderId": "1797019200",
+   "buyer": "7KXHKSfGSGL3Y8jRnSFaMhfkkFHcJJDCDuSWtMXKzinA",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "44j9jkVbVtUxJXgd4Cu8SLSdRU47gfWPwpqdqxRYXEEQbv31sXzQUYZbBsDGdcCsNP8htdBHTiyUKmndWpaSpMLU",
+     "slot": 530575202,
+     "blockTime": 1796673560,
+     "mUsdcOutRaw": "2000000"
+    },
+    {
+     "signature": "3ZwYEUNjWNoAg3QLjmFWjSMPU82K6VU8bWm8XydMLBtSgjabfwYq6UjKLmYaeYKPzV9AtV6MCYu3jbGT7KgyVatQ",
+     "slot": 530575042,
+     "blockTime": 1796673522,
+     "mUsdcOutRaw": "2000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "79t8NL8ufCVpTxMcdzufVtAs1T8TugHANLcMWXY7HYhs",
+   "ticketId": "1",
+   "ladderId": "1797019200",
+   "buyer": "9WoQkZ1W5rtFq4xPjs6BXoxVPdSy8uNrWTaevgWorYmq",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "3WTXP9aHLnmmorEwZV9bn2TqDYkuviFaZFjaitWVP3fhqTtMZicDy4fmFLGy7gnxEmpaigYNcWS7N7CzZfoaUWBo",
+     "slot": 530575476,
+     "blockTime": 1796673626,
+     "mUsdcOutRaw": "2000000"
+    },
+    {
+     "signature": "5KvLKZmHhKyRd51nLN9gSfTVonfNUQGQcLtxmE3owbPhJcUyb8L4EK6uzdeJ2Jbzerw4PjLgtXcyFdEZiM82ya3z",
+     "slot": 530575472,
+     "blockTime": 1796673625,
+     "mUsdcOutRaw": "2000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "EQUa3LFFmBXVLbnvd2a7jdgYwJt7duNzcVmDxrjKzGFD",
+   "ticketId": "3",
+   "ladderId": "1797019200",
+   "buyer": "7KXHKSfGSGL3Y8jRnSFaMhfkkFHcJJDCDuSWtMXKzinA",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "3KwkwN652bVQAKaVjFYd5FSX9DoJfptKLDVxZBpJjC3yQoE2hAD8E9KMX466yLZ2xPMKEoo4MKjPC58da8GsQ2Ge",
+     "slot": 530577240,
+     "blockTime": 1796674047,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "fWGNgsFKYTRyDZxZTW5vnmSoYSNJFrGYUdJYZdHf7oUuqzP8A8nqqiX7YsZMizGvYZVk6c323BxpLQZCVxAP9gw",
+     "slot": 530577236,
+     "blockTime": 1796674046,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "4GHSpK5C1oEq9ZmBrd2vgp4QyWUVTU9hCA9ZaDvWHvKRQiRBXU7Tp8tK7kuNu4wcDmPQxS899AvSJNCE65V37xQC",
+     "slot": 530577232,
+     "blockTime": 1796674045,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "5jvsbbNBGzTAgNuDhCfkNaJUm9suffs9zqxxDvRqxLfPrksV5GcLQ8cGap8SnPD4V2hDVTLta3983F81xB16ipb4",
+     "slot": 530577228,
+     "blockTime": 1796674044,
+     "mUsdcOutRaw": "1000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "HeuCeberm2Ne51qDvW7pDNQbPEfpQ37BRVuMn1tceZj1",
+   "ticketId": "2",
+   "ladderId": "1797019200",
+   "buyer": "9WoQkZ1W5rtFq4xPjs6BXoxVPdSy8uNrWTaevgWorYmq",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "vgEJzSxtSwmZmC5PbABFvxcLw6HQQvY9Fi6JArHYTgP4NnMyAqQ6Xgd4G68qB2qvfxovrB318PRFhhWvxyTQedr",
+     "slot": 530578558,
+     "blockTime": 1796674365,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "4hUsMMj4Aa8uxLRTrtQAaNMQSmkU4U8v5GnbhKi3Lwvanq94nFXRYLcJhZRCTYd9tLgYmd1XGvQna2GsghRiY7FX",
+     "slot": 530578554,
+     "blockTime": 1796674364,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "z9npFKyNdcYaJfDMzRJEA893fzJzk6F2AqjsBbc6EZ8vXSGgCG98MsRrQx4t1ieEowBCxEzKjcbuwg5nzovtLW1",
+     "slot": 530578550,
+     "blockTime": 1796674363,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "4WLBpaTqjPknrba3MwXvv2SWCsrqFJMBe1DtM4ywfJix7MNCtxWJsduf9skW5r4HLYrYKaFQ6iJH2BJLp4RQW2tU",
+     "slot": 530578318,
+     "blockTime": 1796674307,
+     "mUsdcOutRaw": "1000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "G83J9ghV9AHDRhPSkZvz1Zo3RSJuaQv1SqEjEnyincS5",
+   "ticketId": "1",
+   "ladderId": "1797019200",
+   "buyer": "9nb5V8My4SG88qrq4Eym5RwMiqMEehpXLjBwpFsyyRV9",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "3ELT1ThzznJE8TqyW2EpxX6AJPk5boNdSi3JMKYVuYvEuwZK1NJCjrA7tGYxKAEKuj5JtAhSCjptfYykcmdGt9cB",
+     "slot": 530693561,
+     "blockTime": 1796701958,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "4fCzT4WeUGETz5zD6Fyg65xqc3QWc5jzQmdZ2xpKMp8ck2N8R1BTVwhncgDJKh445XGwprM6Pv8edkYmord9zgwc",
+     "slot": 530693534,
+     "blockTime": 1796701951,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "65AEvdbYS6WQDHjLmEM3M2KKdwmeJKbHmyG1EFb2HzB5kezCZXmS1izcRY7Q1dA13k5HHBs2xPyYCXiitE4EPDZz",
+     "slot": 530693508,
+     "blockTime": 1796701945,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "4qB4UV1Dpanj8oAXWVCgEZ1e69wqU5fZLpByJSy2hCoJdnkdsnmaFu2e9mPDYeZf54yGkSxjGzqHfXRiTzaRN9UU",
+     "slot": 530693480,
+     "blockTime": 1796701938,
+     "mUsdcOutRaw": "1000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "FNCaWGtBq52qJaosGXrbkc6zcU17dJmEtqHa4A1TPBP4",
+   "ticketId": "2",
+   "ladderId": "1797019200",
+   "buyer": "9nb5V8My4SG88qrq4Eym5RwMiqMEehpXLjBwpFsyyRV9",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "rTWcpNWBHciKvqUL2KMP8d7wpdzqf4tewhKSDeUVw7gpEg2UqG2bfbgkqLuDztDN8gBfvygA9YKd7nj4GGcTKxi",
+     "slot": 530699982,
+     "blockTime": 1796703501,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "5wng4pGB45hJeJQvVdQHGif33gFRc35nWSpeR1Fn2DFyEyGtUrDD6ovoeRNhgwdorBv6rEzWFpofSvr6aTQo2QG3",
+     "slot": 530699946,
+     "blockTime": 1796703492,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "2Q3LZgDrdyL79bW3MZqsH72yL4KnqZTjqYN5h8Qt6usQWUpyWY8vkqGjy27DbwnwwHdDJhopVcFAnnDgmC7z56H1",
+     "slot": 530699911,
+     "blockTime": 1796703483,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "QJbixHxrQbU8hdF9o3zSN7BrxKsaVxQaBV5XzpPMWXvq2SmbizLGyEkhbsMML87CpLbLcv9btoANnzip3ufuEFE",
+     "slot": 530699872,
+     "blockTime": 1796703474,
+     "mUsdcOutRaw": "1000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "3J87JYeKXT3gF4fA7iv6BRz3dNrREuSjKz35c5WmEoQC",
+   "ticketId": "3",
+   "ladderId": "1797019200",
+   "buyer": "9nb5V8My4SG88qrq4Eym5RwMiqMEehpXLjBwpFsyyRV9",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "4000000",
+   "matches": true,
+   "swaps": [
+    {
+     "signature": "493L2dES9A58sD3CjEWvewWRAe5AL4X5sethWYw3e5cGshA5KAvuic2X8pSbuFLQ9nw5TppHnedTVfU9svaVF1rT",
+     "slot": 530701372,
+     "blockTime": 1796703834,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "vn2UPMCXZWvyYNyii8e1sxgtXoEnMUGVxiFFABh2S2YB5HC6EmExVssHbo3vvjmynJFendgiwetVrz5xgBNAL69",
+     "slot": 530701336,
+     "blockTime": 1796703825,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "4xcfZooXqp3SmH6WwTvojwLFDKBBVcTDzkXvjyKRzgFkgURvdxwLuRHZze47QQja4J9Vuyf2F5oRzeetLr55uh4a",
+     "slot": 530701306,
+     "blockTime": 1796703817,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "BN9bD2dqkzkaMb9Bm15pbfZpF2Gp7AAKiBEdZqtJYttDKRMXjMaeXG5Avo8ooSYJwSGV3XnVG5T3XVxZzyF64tg",
+     "slot": 530701267,
+     "blockTime": 1796703808,
+     "mUsdcOutRaw": "1000000"
+    }
+   ]
+  },
+  {
+   "ticketPda": "4H4CWtjUR8NoivoXwnxxhz9F77iBck5xYmtkfgdJSDGU",
+   "ticketId": "1",
+   "ladderId": "1796704174",
+   "buyer": "9tYGruzkAVEYUFp3iEAwdQH12F1uK3Nu7umRbnWENToz",
+   "reportedSpendRaw": "4000000",
+   "measuredSwapOutRaw": "9000000",
+   "matches": false,
+   "swaps": [
+    {
+     "signature": "517wdf9xLdgBoA8AWLfjtWmTxzrjoGdbwsBu8ZiShcCfAk6X7snxHajauCecSRNh6LU6yew685BitcNqaSLUmsDM",
+     "slot": 530702901,
+     "blockTime": 1796704200,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "4u6EbVBkV8E3qcAxes3Rccqa95ikVC1EXhHhA5VyPSP8yuXyLDHRCc7vbidg4WXpvFpUG9u9vrTbwH6C5ZNRzcCL",
+     "slot": 530702897,
+     "blockTime": 1796704199,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "4o4zdE9GQVJHHYthgLn477KiZDSjhShSQ9krkavpkPjMKKKLKC2mo8YhmcXCxYWbz2ki7EouW5wdC5NNAMf1bQPy",
+     "slot": 530702893,
+     "blockTime": 1796704198,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "28QgfHnZaEbzNtkr4jbvGDZbeBjdeuv4x3mQw9mEPEJq99wpaLQvmCNY8UmtfEVS7k5bjUriqdRYaWxf1HCxTPjH",
+     "slot": 530702889,
+     "blockTime": 1796704197,
+     "mUsdcOutRaw": "1000000"
+    },
+    {
+     "signature": "4GWQEWsYvbxeFckGNBpvZyxWCpFkCUvxzB9dAJ6LvKinnZWBr6MsMUBrD15kQ7PQMbn6JBkMsvL4NxURBXmL4mEz",
+     "slot": 530702833,
+     "blockTime": 1796704183,
+     "mUsdcOutRaw": "5000000"
+    }
+   ]
+  }
+ ]
+}
