@@ -26,7 +26,25 @@ interface Stats {
 
 // Recorded on-chain recovery runs. These are transactions, not counts: each one either
 // exists at that signature or it does not. The prices, slots and signatures are verbatim.
-const RECOVERED = [
+interface Recovered {
+  ladder: string;
+  endTs: number;
+  print: string;
+  printPub: number;
+  lagSeconds: number;
+  vaa: string;
+  printTx: string;
+  printSlot: number;
+  /** What the print transaction carried, when it is not the usual print plus four records. */
+  printTxLabel?: string;
+  resolveTx?: string;
+  resolveSlot?: number;
+  /** One resolve transaction per rung, in the same order as `rungs`, when they were not batched. */
+  resolves?: [string, number][];
+  rungs: [string, string, string][];
+  pays: string;
+}
+const RECOVERED: Recovered[] = [
   {
     ladder: '1796651749',
     endTs: 1796652169,
@@ -64,6 +82,30 @@ const RECOVERED = [
       ['17966610744', '62.18147344', 'NO'],
     ],
     pays: 'nothing: all four rungs settled No',
+  },
+  {
+    ladder: '1796646796',
+    endTs: 1796647216,
+    print: '61.57066184',
+    printPub: 1796647500,
+    lagSeconds: 284,
+    vaa: '8NrGeDfhyUP7JU68JaShPq5YLeaHGtFgc6Hd3T82wuPr',
+    printTx: '3HySD8twJ575q1UJwJvHc8o5dWJDCLe5hyihYHDxXvz1q3pD7ABdQyeTZ281ZKuhB65unNJreehFd5HSPfZii8MG',
+    printSlot: 530844884,
+    printTxLabel: 'record_print ×4 · the signed update was already on chain, so no PostUpdate here',
+    resolves: [
+      ['EwYHa5cEsgiWxycKePW8pQNHUqqzRMSkTs61KeRw1ycKDxBTLHfWvsjtwT98AqVHxj2sTUdzgq82KMPqQf6wprE', 530845056],
+      ['4P5x1ZVFL5CVUreYoqzEwcF7FnyPa3HKTaMVeHFQsqLaa2wjXqnr7xUfagDMFwvqzuRU32e4PHUHj8hioq2ViJNR', 530845073],
+      ['3wkEkAabdwoYYk1gbEJtfDfUykWu1n16K6fqqeXgxY2LdrAx1s2tQWoMxm5HUpdZZumgmowhU7sbbPbcRNzmuHES', 530845082],
+      ['4r3xJM5YwVsrPENHktRBWLfBUxiq37FRaToSYNZqpuyGfL68RxEFZJTEhuxeK5v8mzidhxPaqJp2F9uSLLZ38ipg', 530845064],
+    ],
+    rungs: [
+      ['17966467961', '61.55400009', 'YES'],
+      ['17966467962', '61.61567744', 'NO'],
+      ['17966467963', '61.73903215', 'NO'],
+      ['17966467964', '63.52767544', 'NO'],
+    ],
+    pays: '1.722037 mUSDC on the one Yes rung; the other three settled No and pay nothing',
   },
 ];
 
@@ -120,16 +162,23 @@ export default function Proof() {
         <div className="jb-eyebrow">Recovery: frozen rungs, settled on chain</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
           The program refuses to settle on a print it cannot verify, so a rung whose ten-minute settlement window passed
-          with nobody recording a print stays open forever. That is a real failure and it happened here. Both ladders
-          below were past their end with no print recorded; both are now settled, by posting a price update that was
-          already signed and on chain, and without upgrading the program.
+          with nobody recording a print stays open forever. That is a real failure and it happened here. Three ladders
+          below were past their end with no print recorded. All twelve of their rungs are now settled, by posting a price
+          update that was already signed and on chain, and without upgrading the program.
         </p>
         {RECOVERED.map((r) => (
           <div key={r.ladder} className="jb-mono" style={{ fontSize: 13, marginTop: 14, lineHeight: 1.9 }}>
             <div><b>Ladder {r.ladder}</b> · window end {r.endTs} · print <b>{r.print}</b> published {r.printPub} ({r.lagSeconds} s after the end)</div>
             <div>Signed update reused: <a href={explorer(r.vaa)} target="_blank" rel="noreferrer">{r.vaa}</a></div>
-            <div>print + record_print ×4 · <a href={txLink(r.printTx)} target="_blank" rel="noreferrer">{r.printTx}</a> · slot {r.printSlot}</div>
-            <div>resolve ×4 · <a href={txLink(r.resolveTx)} target="_blank" rel="noreferrer">{r.resolveTx}</a> · slot {r.resolveSlot}</div>
+            <div>{r.printTxLabel ?? 'print + record_print ×4'} · <a href={txLink(r.printTx)} target="_blank" rel="noreferrer">{r.printTx}</a> · slot {r.printSlot}</div>
+            {r.resolveTx && (
+              <div>resolve ×4 · <a href={txLink(r.resolveTx)} target="_blank" rel="noreferrer">{r.resolveTx}</a> · slot {r.resolveSlot}</div>
+            )}
+            {r.resolves?.map(([sig, slot], i) => (
+              <div key={sig}>
+                resolve {r.rungs[i]?.[0]} · <a href={txLink(sig)} target="_blank" rel="noreferrer">{sig}</a> · slot {slot}
+              </div>
+            ))}
             <div>
               {r.rungs.map(([id, strike, out]) => (
                 <span key={id} className="jb-nowrap" style={{ marginRight: 14 }}>{id}: strike {strike} → {out}</span>
@@ -140,8 +189,8 @@ export default function Proof() {
         ))}
         <p className="jb-tiny" style={{ marginTop: 12 }}>
           The price is not ours and the outcome is not chosen: <code>record_print</code> accepts a print only when
-          <span className="jb-nowrap"> end ≤ publish_time ≤ end + 600 s</span>, and both prints above sit inside that bound
-          (11 s and 26 s after their end). On ladder 1796651749 an earlier in-window print had already gone by the time we
+          <span className="jb-nowrap"> end ≤ publish_time ≤ end + 600 s</span>, and every print above sits inside that bound
+          (11 s, 26 s and 284 s after their end). On ladder 1796651749 an earlier in-window print had already gone by the time we
           reached it; the one we could recover gives the same three-Yes-one-No outcome.
         </p>
         <p className="jb-sub" style={{ marginTop: 10 }}>
@@ -149,8 +198,11 @@ export default function Proof() {
           devnet pusher had already posted, and the pusher reclaims that account: every in-window update we went back for
           on another ladder had already been reclaimed. So a missed window is recoverable in practice only while the
           signed update is still on chain, which in our own runs meant hours, sometimes most of a day, but never
-          indefinitely. Measured from each print&apos;s publish_time to the blockTime of the record_print transaction cited
-          above, the two updates we used were 19h34m (70,428 s) and 16h53m (60,816 s) old when we recorded them. Closing this
+          indefinitely. It is not a general recovery: <b>{c ? `the ${c.late} rungs` : 'the rungs'} still open past their end
+          cannot be closed this way</b>, because each one needs an in-window update that is still on chain and we have none
+          left that we can reach. Measured from each print&apos;s publish_time to the blockTime of the record_print transaction cited
+          above, the three updates we used were 19h34m (70,428 s), 16h53m (60,816 s) and 25h12m (90,763 s) old when we
+          recorded them, and the 25h12m one is the longest we have managed. Closing this
           properly needs a program upgrade: record the print while the window is live, or let the program accept a
           signed update at any time.
         </p>
@@ -281,7 +333,7 @@ export default function Proof() {
         </div>
         <p className="jb-tiny" style={{ marginTop: 8 }}>
           The recovery section above is why this capture no longer matches: it recorded 34 open past-end rungs, and the
-          recovery settles eight of them. Who bought is classified live in the block above, against both records, and is
+          recovery settles twelve of them. Who bought is classified live in the block above, against both records, and is
           the only place to read it.
         </p>
       </section>
