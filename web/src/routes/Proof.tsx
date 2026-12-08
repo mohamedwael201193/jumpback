@@ -54,7 +54,7 @@ export default function Proof() {
       <section className="jb-card">
         <div className="jb-eyebrow">The programs</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
-          Jumpback is three on-chain programs and nothing else. There is no backend that could be faking a price.
+          Jumpback is three on-chain programs and nothing else: this ticket program, the pm-AMM pricing program, and the Pyth receiver that holds the price. There is no backend that could be faking a price.
         </p>
         <div className="jb-mono" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.9 }}>
           <div>Ladders and tickets · <a href={explorer(PROGRAM_ID)} target="_blank" rel="noreferrer">{PROGRAM_ID}</a></div>
@@ -86,6 +86,7 @@ export default function Proof() {
         </p>
         <div className="jb-mono" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.9 }}>
           <div>2,698 instructions attempted · 74 succeeded · 2,624 refused</div>
+          <div>The refusals are the point. This program is built to refuse what it cannot verify: a print before the end, a print past the settlement window, a spend over the cap, a token account it cannot read. Every guard below was fired on devnet before it was trusted.</div>
           <div>33 rounds left open past their end time, across 8 ladders</div>
           <div>The published buyer wallet was funded from the sponsors&apos; own devnet faucet: 1,000 mUSDC, one transaction,
             5Y21kDPwfFyypW4GXVQoV91VSsjubavffES6oDqSFsR4yBs4gM2k2gufdaopKaumtmhm74aVVgf6smKCQbbzUASN</div>
