@@ -79,6 +79,7 @@ const u64le = (n) => { const b = new Uint8Array(8); new DataView(b.buffer).setBi
 const i64le = u64le;
 const u32le = (n) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n, true); return b; };
 const i32le = (n) => { const b = new Uint8Array(4); new DataView(b.buffer).setInt32(0, n, true); return b; };
+const u16le = (n) => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, n, true); return b; };
 const cat = (...parts) => {
   const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0));
   let o = 0;
@@ -294,7 +295,10 @@ export class Env {
   }
 
   /** create_round: tag 0, the 16 accounts the program documents. */
-  async createRound({ ladder, roundId, offsetBps, name = 'rung', fund = 50_000_000n, payer = this.payer }) {
+  async createRound({ ladder, roundId, offsetBps, initPriceBps = 5000, name = 'rung', fund = 50_000_000n, payer = this.payer }) {
+    // initPriceBps: a number sends the trailing u16; null sends the old layout with no trailing
+    // field at all, which is what a client built before the field existed still sends.
+    const tail = initPriceBps === null ? [] : [u16le(initPriceBps)];
     const round = await roundPda(roundId);
     const auth = await authPda(roundId);
     const market = await marketPda(roundId);
@@ -311,7 +315,7 @@ export class Env {
         readonly(METADATA_PROGRAM), readonly(SYSTEM_PROGRAM), readonly(TOKEN_PROGRAM), readonly(RENT_SYSVAR),
       ],
       data: cat(bytes(0), u64le(roundId), u64le(ladder.ladderId), i64le(ladder.endTs), u64le(fund),
-        i32le(offsetBps), bytes(nameBytes.length), nameBytes),
+        i32le(offsetBps), bytes(nameBytes.length), nameBytes, ...tail),
     }], `create_round(${roundId})`);
     return { roundId, round, auth, market, yesMint, noMint, vault, offsetBps };
   }

@@ -84,6 +84,12 @@ pub const MAX_PYTH_AGE: i64 = 60;
 pub const MAX_LADDER_AGE: i64 = 600; // S0 must have been published at most 10 min before a rung is created
 pub const MAX_CONF_BPS: u64 = 100; // 1%
 pub const MAX_OFFSET_BPS: i32 = 9000;
+/// Bounds on the opening probability a caller may set for a rung, in basis points.
+/// 100 bps = 1c, 9900 bps = 99c. Absent means PARITY_DEFAULT_BPS, which is what this
+/// instruction did before the field existed, so an old client keeps working.
+pub const MIN_INIT_PRICE_BPS: u16 = 100;
+pub const MAX_INIT_PRICE_BPS: u16 = 9900;
+pub const PARITY_DEFAULT_BPS: u16 = 5000;
 pub const ROUND_TAG: u8 = 8;
 pub const LADDER_TAG: u8 = 9;
 pub const TICKET_TAG: u8 = 10;
@@ -293,6 +299,11 @@ fn rd_u64(d: &[u8], o: &mut usize) -> Result<u64, ProgramError> {
     *o += 8;
     Ok(u64::from_le_bytes(s.try_into().unwrap()))
 }
+fn rd_u16(d: &[u8], o: &mut usize) -> Result<u16, ProgramError> {
+    let s = d.get(*o..*o + 2).ok_or(e(RErr::BadInstruction))?;
+    *o += 2;
+    Ok(u16::from_le_bytes(s.try_into().unwrap()))
+}
 fn rd_i32(d: &[u8], o: &mut usize) -> Result<i32, ProgramError> {
     let s = d.get(*o..*o + 4).ok_or(e(RErr::BadInstruction))?;
     *o += 4;
@@ -362,7 +373,9 @@ fn create_ladder(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult 
 /// accounts: 0 payer(s,w) 1 round(w) 2 auth(w) 3 ladder 4 pmamm 5 market(w)
 ///           6 collateral_mint(ro) 7 yes_mint(w) 8 no_mint(w) 9 vault(w) 10 yes_meta(w) 11 no_meta(w)
 ///           12 token_metadata_prog(ro) 13 system(ro) 14 token(ro) 15 rent(ro)
-/// data: round_id u64, ladder_id u64, end_ts i64, fund_lamports u64, offset_bps i32, name_len u8, name
+/// data: round_id u64, ladder_id u64, end_ts i64, fund_lamports u64, offset_bps i32, name_len u8, name,
+///       init_price_bps u16 (optional trailing; the rung's opening probability in bps of $1,
+///       absent means PARITY_DEFAULT_BPS 5000, so a client that predates the field still works)
 fn create_round(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult {
     let mut o = 0;
     let round_id = rd_u64(d, &mut o)?;
@@ -373,6 +386,11 @@ fn create_round(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult {
     let nl = *d.get(o).ok_or(e(RErr::BadInstruction))? as usize;
     o += 1;
     let name = d.get(o..o + nl).ok_or(e(RErr::BadInstruction))?;
+    o += nl;
+    // Optional, backward compatible: the u16 is read only when the instruction actually carries
+    // it. Absent means parity, which is exactly what this instruction passed before the field
+    // existed, so the old client keeps working and nothing has to be redeployed in step with it.
+    let init_price_bps = if d.len() >= o + 2 { rd_u16(d, &mut o)? } else { PARITY_DEFAULT_BPS };
 
     let it = &mut accs.iter();
     let payer = next_account_info(it)?;
@@ -417,6 +435,14 @@ fn create_round(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult {
         return Err(e(RErr::LadderStale));
     }
     let strike = strike_for(l.base_sol, offset)?;
+    if init_price_bps < MIN_INIT_PRICE_BPS || init_price_bps > MAX_INIT_PRICE_BPS {
+        return Err(e(RErr::BadParams));
+    }
+    // Direction guard: a strike above spot cannot open at or above 50c, and a strike below spot
+    // cannot open at or below it. Catches a caller that passes a price unrelated to the rung.
+    if (offset > 0 && init_price_bps > PARITY_DEFAULT_BPS) || (offset < 0 && init_price_bps < PARITY_DEFAULT_BPS) {
+        return Err(e(RErr::BadParams));
+    }
 
     // Round PDA (program-owned state)
     let rent = Rent::get()?;
@@ -435,7 +461,7 @@ fn create_round(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult {
     idata.extend_from_slice(&end_ts.to_le_bytes());
     idata.extend_from_slice(&(nl as u32).to_le_bytes());
     idata.extend_from_slice(name);
-    idata.extend_from_slice(&0u16.to_le_bytes());
+    idata.extend_from_slice(&init_price_bps.to_le_bytes());
     let mut metas = vec![AccountMeta::new(*auth.key, true), AccountMeta::new(*market.key, false)];
     let tail = &accs[6..16];
     let w = [false, true, true, true, true, true, false, false, false, false];
@@ -466,7 +492,7 @@ fn create_round(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult {
         resolved_at: 0,
     };
     r.serialize(&mut &mut round.try_borrow_mut_data()?[..]).map_err(|_| e(RErr::BadAccount))?;
-    msg!("round created id={} ladder={} end={} offset_bps={} strike={}", round_id, ladder_id, end_ts, offset, strike);
+    msg!("round created id={} ladder={} end={} offset_bps={} strike={} init_price_bps={}", round_id, ladder_id, end_ts, offset, strike, init_price_bps);
     Ok(())
 }
 
