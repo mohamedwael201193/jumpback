@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Jumpback is a devnet-only demonstration: the tokens involved have no value.
+# The live counts a crawler may want are at /api/stats and /api/health.

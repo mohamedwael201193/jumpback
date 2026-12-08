@@ -25,6 +25,22 @@
       "createdAt": "2026-12-08T09:57:49Z",
       "note": "round-5 blind review purchase on the live app, through the no-wallet route with a cleared browser",
       "keyHeld": false
+    },
+    {
+      "wallet": "A466kyiw9UMVp35i3L7zAq3ETomRPbytoVBNVudr3EEX",
+      "ticket": "6wULa3cu5NcWcM3E6jiu2fBTLndZ2rosC2U9SCXTXR7F",
+      "createdSlot": 530821436,
+      "createdAt": "2026-12-08T12:24:02Z",
+      "note": "round-6 fix-pass purchase on the live app, same browser wallet as the blind review",
+      "keyHeld": false
+    },
+    {
+      "wallet": "A466kyiw9UMVp35i3L7zAq3ETomRPbytoVBNVudr3EEX",
+      "ticket": "H6SBqKo9EKoQa9PUz8GVAPPrC7aoj5nR4f13DZ5Nj4HJ",
+      "createdSlot": 530825775,
+      "createdAt": "2026-12-08T12:41:23Z",
+      "note": "purchase made to render the post-purchase receipt panel and check it on screen",
+      "keyHeld": false
     }
   ]
 }

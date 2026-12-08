@@ -140,7 +140,7 @@ The two landed claims paid 1848646 raw mUSDC each against 1848646 raw YES redeem
 
 The proof page prints a counter over the program account's own signature history. It counts every transaction in that history that returned an error, so it is not a failure rate and it is not the list in §4.
 
-Read at 07:15 EET on 2026-12-08 with `getSignaturesForAddress` on `9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa`, three pages of 1,000: 2,730 signatures, 2,627 of them carrying an error.
+Read at 13:39 UTC on 2026-12-08 with `getSignaturesForAddress` on `9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa`, three pages of 1,000: 2,744 signatures, 2,627 of them carrying an error. The signature count rises with every purchase; the error count does not, because it counts the refusals this section is about. Re-run the command below for the figure at the moment you read this.
 
 | Code | Meaning | Count |
 |---|---|---|
