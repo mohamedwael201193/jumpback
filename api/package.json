@@ -14,6 +14,8 @@
   "main": "src/server.js",
   "name": "jumpback-api",
   "scripts": {
+    "chain:build": "node scripts/read-build.mjs",
+    "chain:index": "node scripts/read-chain.mjs",
     "migrate": "node src/migrate.js",
     "seed": "node src/seed.js",
     "snapshot": "node src/snapshot.js",

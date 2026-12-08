@@ -40,28 +40,27 @@ function feesFor(buyVolumeRaw) {
 const FEES_METHOD = 'computed from recorded buy volume at the protocol rate: 2% on the USDC leg (SWAP_FEE_BPS=200), split 50% creator / 50% DAO (1% each). Not measured per trade on-chain.';
 
 // The resolver is upgraded in place under the BPF loader, so the binary on
-// chain is whatever the last upgrade installed. The hash a judge can check is
-// the chain's, not ours: /health and `npm run verify:chain` both re-derive it
-// from the ProgramData account (45-byte loader header skipped, sha256 of the
-// ELF). Re-verified against devnet on 2026-12-08 00:08 EET: ProgramData
-// 72D71Mj58V5AuDtwswX2K6GWWjUvXbWu5A4q9YCQ8jRm (110,949 B = 45 + 110,904),
-// ELF sha256 3d543a8a..., loader last-deploy slot 530462592, upgrade tx
-// qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb
-// (err null).
-//
-// The strict unique-print rule this build enforces is proven by the Custom-27
-// refusal tx
-// 5t6KDWPSyZNRD1WcdfxK6wLFoZWAs7ttPbHoQP6awoqdHLHgnCgynaBRUeu1rFfo6x3A5K1rA3AFRdfCCYdcfW5k
-// (slot 530468862, InstructionError Custom 27, empty v3 rung, round stayed empty).
+// chain is whatever the last upgrade installed. The published build is not a
+// constant in this file: it is api/src/program-build.json, written by
+// `npm run chain:build` from a live read of the ProgramData account. /health
+// compares the live hash against that file and `npm run verify:chain` fails
+// when they differ, so there is exactly one place a build identity can be
+// wrong and it is regenerated from chain, never edited by hand.
+const BUILD = require('./program-build.json');
 const PUBLISHED_PROGRAM_BUILD = {
-  hash: '651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23',
-  bytes: 111472,
-  sbpf: 'v3',
-  upgradeTx: '38czjBrvim1BVqDzG9abysP1N3zwXcJhtRuKkqGwMekXQs1jx2tHK5oKp9hGn7HUxNgZEz82bLSkQCeW9QXXXbFA',
-  upgradeTxSlot: 530702670,
+  hash: BUILD.elfSha256,
+  bytes: BUILD.elfBytes,
+  programData: BUILD.programData,
+  lastDeploySlot: BUILD.lastDeploySlot,
+  upgradeTx: BUILD.upgradeTx,
+  upgradeAuthority: BUILD.upgradeAuthority,
+  readAt: BUILD.readAt,
+  readCommand: BUILD.readCommand,
 };
 // Superseded builds, newest first. They stay listed because the evidence txs
 // recorded against them belong to those builds only and do not carry over.
+// Nothing compares against these: the only build that counts is the one in
+// program-build.json.
 const SUPERSEDED_PROGRAM_BUILDS = [
   {
     hash: '3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25',
@@ -85,11 +84,6 @@ const SUPERSEDED_PROGRAM_BUILDS = [
     rule: 'legacy-write-once-earliest',
   },
 ];
-// Deprecated alias, kept because the health monitor keys on the field built
-// from it. It names the superseded pre-fix build, so that field reads false on
-// a healthy deployment: read programHashMatchesPublishedBuild instead.
-const PREFIX_PROGRAM_HASH = SUPERSEDED_PROGRAM_BUILDS[1].hash;
-const UPGRADED_PROGRAM_HASH = PUBLISHED_PROGRAM_BUILD.hash;
 
 function srcLive() { return { source: 'live', network: cfg.SOLANA_NETWORK, at: nowIso() }; }
 function srcRecorded() { return { source: 'recorded', network: cfg.SOLANA_NETWORK, at: nowIso() }; }
@@ -142,21 +136,23 @@ app.get('/health', async (req, res) => {
     const ph = await sol.programHash();
     out.programExists = ph.exists === true;
     out.programExecutable = ph.executable === true;
+    out.programData = ph.programData || null;
     out.programHash = ph.hash || null;
-    // One truthful answer to "is the binary on chain the one we publish".
-    out.programHashMatchesPublishedBuild = ph.hash === PUBLISHED_PROGRAM_BUILD.hash;
+    out.programBytes = typeof ph.dataLength === 'number' ? ph.dataLength : null;
+    // One question, one answer: is the binary on chain the build this repo
+    // publishes? The published build is api/src/program-build.json, regenerated
+    // from this same ProgramData account by `npm run chain:build`.
+    out.programHashMatchesPublishedBuild = !!ph.hash && ph.hash === PUBLISHED_PROGRAM_BUILD.hash;
     out.programHashStatus = !ph.hash ? 'unavailable'
       : ph.hash === PUBLISHED_PROGRAM_BUILD.hash ? 'current'
         : SUPERSEDED_PROGRAM_BUILDS.some((b) => b.hash === ph.hash) ? 'superseded'
           : 'unrecognised';
     out.programBuild = { ...PUBLISHED_PROGRAM_BUILD };
+    out.programBuildSource = 'api/src/program-build.json, written by `npm run chain:build` from this ProgramData account';
     out.programBuildSuperseded = SUPERSEDED_PROGRAM_BUILDS.map((b) => ({ hash: b.hash, bytes: b.bytes, upgradeTx: b.upgradeTx, slot: b.slot }));
-    // Kept for the health monitor and truthful as named: the live hash is not
-    // the superseded pre-fix build, so this is false and should be on a healthy
-    // deployment. programHashMatchesUpgradedBuild is the older name for the
-    // published-build comparison and now carries the same value.
-    out.programHashMatchesPrefixedBuild = ph.hash === PREFIX_PROGRAM_HASH;
-    out.programHashMatchesUpgradedBuild = ph.hash === PUBLISHED_PROGRAM_BUILD.hash;
+    // Legacy name kept so an existing monitor that reads it still gets the
+    // truthful answer. It is the same comparison, not a second one.
+    out.programHashMatchesUpgradedBuild = out.programHashMatchesPublishedBuild;
     if (!ph.exists) out.programError = 'program account not found on devnet RPC';
     if (ph.reason) out.programNote = ph.reason;
   } catch (e) {
@@ -174,9 +170,14 @@ app.get('/health', async (req, res) => {
   } catch (e) {
     out.pythFeedExists = false; out.pythFeedError = `RPC error: ${e.message}`;
   }
+  // The Postgres index is optional now: every count and every amount on
+  // /stats and /receipts is a chain read. /health still reports the DB so a
+  // dead index is visible, but a dead index no longer takes the counters down
+  // with it.
   const db = await dbPing();
   out.db = db;
-  const ok = out.programExists === true && db.ok === true;
+  const ok = out.programExists === true && out.programHashMatchesPublishedBuild === true;
+  out.ok = ok;
   res.status(ok ? 200 : 503).json(out);
 });
 
