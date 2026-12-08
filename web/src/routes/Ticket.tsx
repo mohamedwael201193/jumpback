@@ -52,6 +52,15 @@ function humanize(e: unknown): Shown {
   return { s: first ? (first.length > 200 ? `${first.slice(0, 197)}…` : first) : 'That step did not go through.', d: blob ? raw : undefined };
 }
 
+// No chain read may hold a control down: a hung balance read used to leave the buy
+// button disabled for the whole session because its finally never ran.
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    p,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error('the balance read timed out')), ms)),
+  ]);
+}
+
 export default function TicketRoute() {
   const { connection } = useConnection();
   const { publicKey: walletPk, connected, sendTransaction } = useWallet();
@@ -85,10 +94,10 @@ export default function TicketRoute() {
     if (!publicKey) { setBalances({ usdc: null, sol: null }); setRebalancing(false); return; }
     (async () => {
       try {
-        const [sol, tok] = await Promise.all([
+        const [sol, tok] = await withTimeout(Promise.all([
           connection.getBalance(publicKey),
           connection.getTokenAccountBalance(ata(USDC_MINT, publicKey)).catch(() => null),
-        ]);
+        ]), 8000);
         if (alive) setBalances({ sol: sol / 1e9, usdc: tok ? Number(tok.value.amount) : 0 });
       } catch {
         if (alive) setBalances({ usdc: null, sol: null });
@@ -532,7 +541,7 @@ export default function TicketRoute() {
                     burner wallet is waiting behind the wallet prompt. */}
                 <button
                   className="jb-btn jb-btn--primary jb-btn--block"
-                  disabled={!q || busy || rebalancing || (!!walletPk && enough === false) || repayable === false}
+                  disabled={!q || busy || (!!walletPk && enough === false) || repayable === false}
                   onClick={() => setOpen(true)}
                 >
                   {busy ? 'Sending…' : 'Try it now, no wallet'}
