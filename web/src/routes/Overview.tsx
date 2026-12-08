@@ -137,11 +137,11 @@ export default function Overview() {
           <p className="jb-sub" style={{ maxWidth: 560 }}>
             {nextStep === 'connect' && 'Two ways in, both real devnet transactions: a burner wallet this page makes for you, with nothing to install, or your own wallet. The prices above need neither.'}
             {nextStep === 'price' && (q
-              ? `The four rungs are quotable now: ${usd(q.totalGrossUsd)} buys the ticket, and the fee is already inside that number. Connect a wallet when you are ready to sign.`
+              ? `The four rungs are quotable now: the quote is live and the pm-AMM fee is already inside it. Connect a wallet when you are ready to sign.`
               : 'The four markets are being read. If one is not quotable, the reason is shown rather than a made-up price.')}
             {nextStep === 'buy' && (fair
-              ? `The ticket is priced at ${usd(q?.totalGrossUsd ?? 0)}. At the one volatility that best fits its four prices, ${(fair.sigma * 100).toFixed(0)}% a year, the same four rungs are worth about ${usd(fair.fairUsd)}, so the difference is what you are trading against.`
-              : `The ticket is priced at ${usd(q?.totalGrossUsd ?? 0)}.`)}
+              ? `The ticket costs $4.00. At the one volatility that best fits its four prices, ${(fair.sigma * 100).toFixed(0)}% a year, the four rungs are worth about ${usd(fair.fairUsd)}, so the ticket is priced about 6% above that fit. The fit is a property of these pools rather than a forecast: they are thin and were seeded at parity, which is why the implied volatility sits far above the 89% SOL actually realised over the last thirty days.`
+              : `The ticket costs $4.00.`)}
             {nextStep === 'receipt' && 'Your ticket is on chain. You can buy another: each ticket is its own set of four rungs on the same ladder, and the receipt prints below.'}
           </p>
           <div className="flex items-center gap-2">

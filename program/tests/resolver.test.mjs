@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   makeEnv, makeLadder, ladderPda, decodeLadder, decodeMarket,
-  ataOf, T0, MIN_DURATION, MAX_SETTLE_LAG, ERR, USDC_MINT, PMAMM,
+  ataOf, T0, MIN_DURATION, MAX_SETTLE_LAG, ERR, USDC_MINT, PMAMM, DAO,
 } from './harness.mjs';
 
 const BASE = 6_000_000_000n; // S0 = $60.00000000 at expo -8
@@ -289,4 +289,76 @@ test('record_print is refused with NotOpen once the round is resolved', async ()
     () => env.recordPrint(rung, { price: 6_600_000_000n, publishTime: ladder.endTs + 1n }),
     'record_print after settlement');
   assert.equal(env.round(rung).printPrice, PRINT, 'the stored print is unchanged');
+});
+
+// ------------------------------------------------ settlement guards and the fee
+test('resolve is refused with TooEarly until the recording window has closed', async () => {
+  const env = await makeEnv();
+  const { ladder, rungs } = await makeLadder(env);
+  const rung = rungs[0];
+  await env.recordPrint(rung, { price: PRINT, publishTime: ladder.endTs + 10n });
+  env.setClock(ladder.endTs + MAX_SETTLE_LAG - 1n);
+  await env.expectError(ERR.TooEarly,
+    () => env.resolve(rung), 'resolve one second before end + MAX_SETTLE_LAG');
+  assert.equal(env.round(rung).state, 0, 'the round is still open');
+  env.setClock(ladder.endTs + MAX_SETTLE_LAG);
+  await env.resolve(rung);
+  assert.equal(env.round(rung).state, 1, 'the same call lands one second later');
+});
+
+test('a claim closes the position, so the same winnings cannot be claimed twice', async () => {
+  const env = await makeEnv();
+  const { ladder, rungs } = await makeLadder(env, { offsets: [300, 600, 900, 1200] });
+  const buyerUsdc = await ataOf(USDC_MINT, env.buyer.address);
+  const preUsdc = env.tokenAmount(buyerUsdc);
+  const buys = [];
+  for (const rung of rungs) buys.push(await env.buyYes(rung, { amountIn: 1_000_000n }));
+  const { ticket } = await env.createTicket({
+    ladderId: ladder.ladderId, rounds: rungs, plannedAmount: 4_000_000n,
+    tokensPerRung: buys.map((b) => b.yesBalance), preUsdc, maxCost: 4_050_000n,
+  });
+  const t = env.ticket(ticket);
+  for (const rung of rungs) await env.recordPrint(rung, { price: PRINT, publishTime: ladder.endTs + 20n });
+  env.setClock(ladder.endTs + 20n + MAX_SETTLE_LAG);
+  for (const rung of rungs) await env.resolve(rung);
+
+  const first = await env.claim(rungs[0], t.tokensPerRung[0]);
+  assert.equal(first.paid, t.tokensPerRung[0], 'the winning position pays its tokens');
+  const yesAta = await ataOf(rungs[0].yesMint, env.buyer.address);
+  const noAta = await ataOf(rungs[0].noMint, env.buyer.address);
+  assert.equal(env.tokenAmount(yesAta), 0n, 'the YES position is closed by the claim');
+  assert.equal(env.tokenAmount(noAta), 0n, 'the NO position is closed by the claim');
+  await assert.rejects(() => env.claim(rungs[0], t.tokensPerRung[0]),
+    'a second claim on the same closed position is refused');
+});
+
+test('the pm-AMM takes its 2% fee out of the buy and splits it DAO, creator, pool', async () => {
+  const env = await makeEnv();
+  const { rungs } = await makeLadder(env);
+  const rung = rungs[0];
+  const daoAta = await ataOf(USDC_MINT, DAO);
+  const authAta = await ataOf(USDC_MINT, rung.auth);
+  const userAta = await ataOf(USDC_MINT, env.buyer.address);
+  const read = () => ({
+    dao: env.tokenAmount(daoAta), auth: env.tokenAmount(authAta),
+    vault: env.tokenAmount(rung.vault), user: env.tokenAmount(userAta),
+  });
+  const before = read();
+  const buy = await env.buyYes(rung, { amountIn: 1_000_000n });
+  const after = read();
+
+  // SWAP_FEE_BPS = 200 in the pm-AMM program: 2% of the USDC leg. This test pins the
+  // split, which is the part a reader would otherwise have to trust: 1% to the DAO, 1%
+  // to the round's creator account (the balance sweep_creator_fee later moves), and the
+  // remaining 98% into the pool. Measured against the deployed pm-AMM.
+  const fee = 1_000_000n * 200n / 10_000n;
+  const daoShare = after.dao - before.dao;
+  const creatorShare = after.auth - before.auth;
+  const poolShare = after.vault - before.vault;
+  assert.equal(before.user - after.user, 1_000_000n, 'the buyer pays the full amount');
+  assert.equal(buy.spent, 1_000_000n);
+  assert.equal(daoShare, fee / 2n, 'the DAO takes half the fee');
+  assert.equal(creatorShare, fee / 2n, 'the creator account takes the other half');
+  assert.equal(poolShare, 1_000_000n - fee, 'the pool keeps the input less the fee');
+  assert.equal(daoShare + creatorShare + poolShare, 1_000_000n, 'the three legs are exactly what the buyer paid');
 });

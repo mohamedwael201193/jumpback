@@ -1,12 +1,12 @@
 # Resolver program tests
 
-Fifteen tests for the on-chain program in `program/src/lib.rs`, run against the
+Twenty tests for the on-chain program in `program/src/lib.rs`, run against the
 binaries that are actually deployed on devnet. Nothing here re-implements the
 program: the tests build real instructions, send them through a real SBF runtime,
 and read the accounts back.
 
 **Evidence, in one line:** every test runs the deployed program binary, pinned by
-sha256 (`651f5a23…`, 111,472 B, read from `9Gcq1Fxx…` at a recorded slot), the
+sha256 (`9077f825…`, 113,168 B, read from `9Gcq1Fxx…` at a recorded slot), the
 first run needs network to `api.devnet.solana.com` to fetch those bytes, and a
 green run prints the build, the slot and the hash it tested.
 
@@ -73,6 +73,11 @@ Staged, because a devnet wallet would otherwise have to provide it:
 | a buy above `max_cost` is refused with `MaxCostExceeded` | 13 |
 | a ticket whose rung holds fewer tokens than it records is refused | 14 |
 | `record_print` after settlement is refused with `NotOpen` | 15 |
+| `create_round` carries an explicit opening price and the four prices are monotone in the strike | 16 (`initial-price.test.mjs`) |
+| `create_round` still accepts the old instruction layout, with no trailing price | 17 (`initial-price.test.mjs`) |
+| `resolve` before `end + 600` is refused with `TooEarly`, and the same call lands one second later | 18 |
+| a claim closes the position, so the winnings cannot be claimed twice | 19 |
+| the pm-AMM's 2% fee splits 1% DAO, 1% creator, 98% pool, and the three legs equal what the buyer paid | 20 |
 
 ## Limits
 
