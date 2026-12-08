@@ -73,7 +73,7 @@ Nothing on this page is photographed or generated imagery. Every illustration is
 
 ## Figures
 
-**Invariant, print freely:** $4.00 ticket with the $0.08 fee inside it; on-chain cap $4.05; strikes 61.97, 63.77, 65.58, 67.38; base $60.1639 fixed at the ladder open; settlement Friday 11 December, 20:00 UTC, on the Pyth print; each YES pays $1.00 if its strike clears; a rung pays whether or not the others do.
+**Invariant, print freely:** $4.00 ticket with the $0.08 fee inside it; app cap $4.05; strikes 61.97, 63.77, 65.58, 67.38; base $60.1639 fixed at the ladder open; settlement Friday 11 December, 20:00 UTC, on the Pyth print; each YES pays $1.00 if its strike clears; a rung pays whether or not the others do.
 
 **Live, must be fetched and stamped:** YES per ticket, per-rung payout, the all-four total, spot. The prototype shows a 19:31 UTC read ($1.06 / $1.10 / $1.10 / $1.10, all four $4.36) and the card is stamped with that time. The build must replace both the numbers and the stamp with the real fetch time on every render.
 

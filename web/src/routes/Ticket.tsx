@@ -505,7 +505,7 @@ export default function TicketRoute() {
               <span className="jb-row__val">{q && ceiling !== null ? usd(ceiling) : '—'}</span>
             </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
-              <span className="jb-row__key">Most you can lose (the on-chain cap)</span>
+              <span className="jb-row__key">Most you can lose (the app's cap)</span>
               <span className="jb-row__val">{q ? usd(q.maxPayUsd) : '—'}</span>
             </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
@@ -654,7 +654,7 @@ export default function TicketRoute() {
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Ticket, quoted</span><span className="jb-row__val">{usd(q.totalGrossUsd)} mUSDC</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Fee included</span><span className="jb-row__val">{usd(q.totalFeeUsd)}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Four legs can pay at most, at the live quotes</span><span className="jb-row__val">{ceiling !== null ? usd(ceiling) : '—'}</span></div>
-              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Most you can lose, the on-chain cap</span><span className="jb-row__val">{usd(q.maxPayUsd)}</span></div>
+              <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Most you can lose, the app's cap</span><span className="jb-row__val">{usd(q.maxPayUsd)}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Quoted at</span><span className="jb-row__val">{quotedAt ?? '—'}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Your mUSDC</span><span className="jb-row__val">{balances.usdc === null ? '—' : usd(balances.usdc / 1e6)}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Wallet</span><span className="jb-row__val">{publicKey?.toBase58().slice(0, 6)}…{publicKey?.toBase58().slice(-4)}</span></div>

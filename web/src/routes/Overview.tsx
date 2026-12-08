@@ -226,7 +226,7 @@ export default function Overview() {
               <div className="jb-receipt__sep" />
               <div className="jb-receipt__line"><span>Ticket, all four rungs, as quoted</span><b>{usd(q.totalGrossUsd)}</b></div>
               <div className="jb-receipt__line"><span>pm-AMM fee, inside that</span><span>{usd(q.totalFeeUsd)}</span></div>
-              <div className="jb-receipt__line"><span>Most you can lose, the on-chain cap</span><b>{usd(q.maxPayUsd)}</b></div>
+              <div className="jb-receipt__line"><span>Most you can lose, the app's cap</span><b>{usd(q.maxPayUsd)}</b></div>
               <div className="jb-receipt__line"><span>All four landing pays this, each rung on its own</span><b>{usd(q.maxPayoutUsd)}</b></div>
               <div className="flex items-center justify-between" style={{ marginTop: 12 }}>
                 <span className="jb-tiny">read at slot {q.rungs.length ? quote?.slot : '—'}</span>
@@ -263,7 +263,7 @@ export default function Overview() {
             <div className="jb-kpi">
               <span className="jb-kpi__label">Ticket, quoted</span>
               <span className="jb-kpi__value">{q ? usd(q.totalGrossUsd) : '—'}</span>
-              <span className="jb-kpi__note">the quoted price. The only maximum is the on-chain cap, $4.05.</span>
+              <span className="jb-kpi__note">the quoted price. The app refuses to sign a purchase above $4.05. That guard is the app's own: the program's cost check reads a pre-buy balance the client supplies, so there is no cap the chain enforces.</span>
             </div>
             <div className="jb-kpi">
               <span className="jb-kpi__label">It pays if SOL jumps</span>
