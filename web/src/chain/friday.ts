@@ -318,6 +318,10 @@ export function buildSwapIx(owner: PublicKey, rung: number, amountInRaw: number,
  */
 export function buildPrepIx(owner: PublicKey): TransactionInstruction[] {
   const ixs: TransactionInstruction[] = [];
+  // The buyer's own mUSDC account first. It used to be left out on the assumption that the
+  // drip could create it, but a token transfer cannot land in an account that does not exist:
+  // the mUSDC half was refused and the first swap died on a missing account.
+  ixs.push(createAssociatedTokenAccountIdempotentInstruction(owner, ata(USDC_MINT, owner), owner, USDC_MINT));
   FRIDAY.rungs.forEach((r, k) => {
     const yesMint = new PublicKey(r.yes);
     const noMint = new PublicKey(r.no);
