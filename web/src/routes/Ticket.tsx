@@ -114,6 +114,11 @@ export default function TicketRoute() {
     // second later) left the card on "Reading the chain…" with the button disabled and no
     // request in flight: observed live at 09:21 UTC on 2026-12-08, still stuck after a
     // reload. The read itself is now bounded, like the balance read above it.
+    //
+    // `connection` is deliberately not a dependency: setting `checking` re-renders, the
+    // provider hands back a new Connection object, and the effect re-armed itself before
+    // the read it had started could ever finish. The connection is read from the ref, the
+    // way the balance effect above does it.
     const stop = () => { if (alive) setChecking(false); };
     if (!publicKey) { setRec(null); setLanded(null); stop(); return () => { alive = false; }; }
     const stored = readPurchase(publicKey.toBase58());
@@ -122,7 +127,7 @@ export default function TicketRoute() {
     setLanded(null);
     if (!r) { stop(); return () => { alive = false; }; }
     setChecking(true);
-    withTimeout(reconcile(connection, publicKey, r), 15_000, 'the chain read timed out')
+    withTimeout(reconcile(connRef.current, publicKey, r), 15_000, 'the chain read timed out')
       .then((l) => {
         if (!alive) return;
         setLanded(l);
@@ -135,7 +140,7 @@ export default function TicketRoute() {
       .catch(() => { if (alive) setLanded(null); })
       .finally(stop);
     return () => { alive = false; };
-  }, [publicKey, connection]);
+  }, [publicKey?.toBase58()]);
 
   // After a refusal the record changes but the chain read does not re-run on its own, which
   // left the card on "Reading the chain…" with a dead button until a reload. This reads it again.
