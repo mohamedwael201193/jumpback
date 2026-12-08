@@ -71,9 +71,17 @@ export const CU_PREP = 400_000;
 export const CU_TICKET = 300_000;
 /** Slippage guard on each swap: 95% of the quoted YES (r6). */
 export const MIN_OUT_BPS = 9500;
-/** The buy needs 4 mUSDC + ~0.05 SOL for fees and ATA rent. */
+/** The buy needs 4 mUSDC and enough SOL for the rent and the fees it actually pays. */
 export const NEED_USDC_RAW = 4_000_000;
-export const NEED_SOL_LAMPORTS = 50_000_000;
+/**
+ * SOL a wallet must hold before the first prompt. The setup step creates nine token
+ * accounts for a wallet that has none (its own mUSDC account, four YES and four NO), at
+ * 2,039,280 lamports of rent each: 18,353,520. A full purchase then measures 0.000993 SOL
+ * of fees across its eight transactions. That is 19,346,520, so the guard is 20,000,000
+ * (0.02 SOL), the same amount the demo drip pays a visitor. It was 0.005 SOL, which passed
+ * a wallet that could not pay the rent and died on the first prompt.
+ */
+export const NEED_SOL_LAMPORTS = 20_000_000;
 
 const RPC_PUBLIC = typeof window !== 'undefined' ? `${window.location.origin}/api/rpc` : 'https://api.devnet.solana.com';
 const enc = new TextEncoder();

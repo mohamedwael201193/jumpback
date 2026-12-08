@@ -14,7 +14,7 @@ import {
 import Receipt, { Stamp } from '../ui/Receipt';
 import { useFridayQuote } from '../ui/useLive';
 import {
-  BUY_RAW_PER_RUNG, CU_PREP, CU_TICKET, FRIDAY, MIN_OUT_BPS, USDC_MINT,
+  BUY_RAW_PER_RUNG, CU_PREP, CU_TICKET, FRIDAY, MIN_OUT_BPS, NEED_SOL_LAMPORTS, USDC_MINT,
   ata, buildPrepIx, buildSwapIx, buildTicketIx, cuIx, findFreeTicketId, ticketPda,
 } from '../chain/friday';
 import { PROGRAM_ID } from '../chain/friday';
@@ -155,8 +155,8 @@ export default function TicketRoute() {
 
   const enough = useMemo(() => {
     if (balances.usdc === null || balances.sol === null) return null;
-    // A full eight-prompt purchase measured 0.000993 SOL of fees; 0.005 is five purchases of headroom.
-    return balances.usdc >= BUY_RAW_PER_RUNG * 4 && balances.sol >= 0.005;
+    // Nine token accounts of rent plus a full purchase's fees: see NEED_SOL_LAMPORTS.
+    return balances.usdc >= BUY_RAW_PER_RUNG * 4 && balances.sol >= NEED_SOL_LAMPORTS / 1e9;
   }, [balances]);
 
   // Mark-to-market is not the test: priceYes x yesOut is just the money in minus the fee, so it
@@ -187,9 +187,9 @@ export default function TicketRoute() {
     ? (demo.funded === false ? false : null)
     : balances.usdc === null || balances.sol === null
       ? null
-      : balances.usdc >= resumeNeedRaw && balances.sol >= 0.005;
+      : balances.usdc >= resumeNeedRaw && balances.sol >= NEED_SOL_LAMPORTS / 1e9;
   const shortUsdc = Math.max(0, resumeNeedRaw - (balances.usdc ?? 0)) / 1e6;
-  const shortSol = Math.max(0, 0.005 - (balances.sol ?? 0));
+  const shortSol = Math.max(0, NEED_SOL_LAMPORTS / 1e9 - (balances.sol ?? 0));
   const printAt = new Date(FRIDAY.endTs * 1000);
   const printLabel = `${printAt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${String(printAt.getUTCHours()).padStart(2, '0')}:${String(printAt.getUTCMinutes()).padStart(2, '0')} UTC`;
   const quotedAt = q ? `${new Date(q.fetchedAt).toISOString().slice(11, 16)} UTC` : null;
@@ -566,7 +566,10 @@ export default function TicketRoute() {
             </div>
           </div>
 
-          {publicKey && balances.sol === 0 && (
+          {/* Only a connected wallet is told to switch networks. The demo wallet is generated in
+              this page and funded at purchase time, so it reads 0 SOL on devnet by design, and
+              telling a visitor their wallet is on Mainnet when there is no wallet is wrong. */}
+          {walletPk && balances.sol === 0 && (
             <p className="jb-tiny" style={{ marginTop: 10 }}>
               This wallet holds nothing on devnet. If your wallet app is set to Mainnet, switch it to Devnet and reload:
               this app only ever reads and writes devnet, so a mainnet wallet will look empty and cannot sign here.
