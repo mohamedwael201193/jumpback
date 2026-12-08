@@ -165,7 +165,7 @@ export default function Proof() {
         <p className="jb-sub" style={{ marginTop: 8 }}>
           The program refuses to settle on a print it cannot verify, so a rung whose ten-minute settlement window passed
           with nobody recording a print stays open until someone posts a price update for it from outside the program.
-          That is a real failure and it happened here. <b>Every rung whose window has closed is settled:
+          That is a real failure and it happened here. <b>Every rung whose window has closed is settled:{' '}
           {c ? `${c.settled} of ${c.rungs}` : 'all of them'}</b>. The {c ? c.rungs - c.settled : 'few'} that are not settled are
           the live ladder&apos;s rungs, whose windows have not opened yet: they open on {utcTime(FRIDAY.endTs)}, and the count
           of rungs past their end and still open in the block above is the number to check that against. The three ladders
