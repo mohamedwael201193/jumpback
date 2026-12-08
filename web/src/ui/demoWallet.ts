@@ -77,7 +77,12 @@ export function useDemoWallet(): DemoWallet {
 
   // One attempt: a fresh blockhash, a fresh signature, one send.
   const sendOnce = async (tx: Transaction, conn: Connection) => {
-    const { blockhash } = await conn.getLatestBlockhash("confirmed");
+    // "finalized", not "confirmed". The app sends through a proxy in front of the public devnet
+    // endpoint, which is a load balancer over nodes that do not all have the same head: a
+    // blockhash one node has just produced can be unknown to the node that simulates the send,
+    // and that is exactly what "Blockhash not found" means. A finalized blockhash is older than
+    // every node's head, so any node can validate it, and it is still good for a minute.
+    const { blockhash } = await conn.getLatestBlockhash("finalized");
     tx.recentBlockhash = blockhash;
     tx.feePayer = keypair.publicKey;
     // A retry re-signs the same instructions, so the earlier signature has to go first:
@@ -92,18 +97,24 @@ export function useDemoWallet(): DemoWallet {
   // 2026-12-08: setup confirmed, swap 1 confirmed, swap 2 refused with "Blockhash not found",
   // which reached the visitor as "Simulation failed" with one rung bought and no ticket.
   // The fix is to re-sign the same instructions against a fresh blockhash and send again,
-  // at most twice, and only for that class of error: a refusal by the program is not retried.
+  // and only for that class of error: a refusal by the program is not retried.
+  //
+  // The first version of this retried three times, 400 ms apart, and still failed on the same
+  // swap: the proxy caches getLatestBlockhash for a second, so a retry that quick asks again for
+  // the blockhash that just failed and the loop is three identical attempts. The wait now clears
+  // that cache and backs off further each time, and the blockhash is fetched finalized, so a
+  // node that is behind can still validate it.
   const STALE = /blockhash not found|block height exceeded|blockhash.*expired|transaction expired/i;
   const signAndSend = async (tx: Transaction, conn: Connection) => {
     let sig = "";
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
       try {
         sig = await sendOnce(tx, conn);
         break;
       } catch (e: any) {
         const raw = `${e?.message ?? e} ${Array.isArray(e?.logs) ? e.logs.join(" ") : ""}`;
-        if (attempt === 2 || !STALE.test(raw)) throw e;
-        await new Promise((r) => setTimeout(r, 400));
+        if (attempt === 3 || !STALE.test(raw)) throw e;
+        await new Promise((r) => setTimeout(r, 1300 * (attempt + 1)));
       }
     }
     // Not conn.confirmTransaction: it subscribes over a websocket the proxy does not serve.

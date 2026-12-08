@@ -158,6 +158,54 @@ export default function TicketRoute() {
     }
   };
 
+  // A chain read that does not come back used to leave the card with a dead Finish button: the
+  // button is disabled without a landed read, and only a reload re-ran it. This tries three
+  // times with a short backoff and returns null rather than hanging, and the card turns the
+  // Finish button into the retry.
+  const readChain = async () => {
+    if (!publicKey) return null;
+    const r0 = readPurchase(publicKey.toBase58());
+    if (!r0) return null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await withTimeout(reconcile(connRef.current, publicKey, r0), 12_000, 'the chain read timed out');
+      } catch {
+        if (attempt === 2) return null;
+        await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
+      }
+    }
+    return null;
+  };
+
+  // What Finish does when the card has no chain read: read the chain, then finish from what it
+  // finds. Nothing is sent on a failed read, so the button is never a dead end and never a way to
+  // spend twice.
+  const finishAfterRead = async () => {
+    if (!publicKey) return;
+    setChecking(true);
+    setError(null);
+    try {
+      const l = await readChain();
+      if (!l) {
+        setError({ s: 'The chain read did not come back, so nothing was sent and nothing was spent. What the app recorded before any money moved is on this card; press the button again in a moment.' });
+        return;
+      }
+      setLanded(l);
+      const r0 = readPurchase(publicKey.toBase58());
+      if (l.next === 'done') {
+        if (r0) {
+          const done = { ...r0, status: 'done' as const, ticketId: l.ticketId ?? undefined };
+          writePurchase(done);
+          setRec(done);
+        }
+        return;
+      }
+      await run(l.next);
+    } finally {
+      setChecking(false);
+    }
+  };
+
   const enough = useMemo(() => {
     if (balances.usdc === null || balances.sol === null) return null;
     // Nine token accounts of rent plus a full purchase's fees: see NEED_SOL_LAMPORTS.
@@ -188,11 +236,19 @@ export default function TicketRoute() {
   // and the app funds it at purchase time, so its balance is zero by construction. Guarding that
   // path on it refused every first purchase before a single request was sent. What the guard can
   // still refuse is a funder with no budget left. A connected wallet is still checked as before.
-  const canFinish = !walletPk
-    ? (demo.funded === false ? false : null)
-    : balances.usdc === null || balances.sol === null
+  const balanceOk = balances.usdc === null || balances.sol === null
+    ? null
+    : balances.usdc >= resumeNeedRaw && balances.sol >= NEED_SOL_LAMPORTS / 1e9;
+  // A first demo purchase starts from an empty burner the app funds, so the funder's budget is the
+  // only thing there is to check. A resumed one is different: the money is already in the wallet,
+  // and checking the funder's budget instead left a half-finished purchase with Finish disabled
+  // for good once that budget ran out. A resumed demo purchase is therefore never blocked here;
+  // if a step really is short of funds, the step itself says so, with the amount.
+  const canFinish = walletPk
+    ? balanceOk
+    : landed
       ? null
-      : balances.usdc >= resumeNeedRaw && balances.sol >= NEED_SOL_LAMPORTS / 1e9;
+      : (demo.funded === false ? false : null);
   const shortUsdc = Math.max(0, resumeNeedRaw - (balances.usdc ?? 0)) / 1e6;
   const shortSol = Math.max(0, NEED_SOL_LAMPORTS / 1e9 - (balances.sol ?? 0));
   const printAt = new Date(FRIDAY.endTs * 1000);
@@ -443,10 +499,17 @@ export default function TicketRoute() {
           <div className="flex gap-2" style={{ marginTop: 12, flexWrap: 'wrap' }}>
             <button
               className="jb-btn jb-btn--primary"
-              disabled={busy || !landed || landed.next === 'done' || canFinish === false}
-              onClick={() => { if (landed && landed.next !== 'done') void run(landed.next); }}
+              disabled={busy || checking || landed?.next === 'done' || canFinish === false}
+              onClick={() => {
+                if (landed && landed.next !== 'done') void run(landed.next);
+                else if (!landed) void finishAfterRead();
+              }}
             >
-              {busy ? 'Sending…' : landed?.next === 'ticket' ? 'Finish the ticket' : 'Finish the purchase'}
+              {busy
+                ? 'Sending…'
+                : !landed
+                  ? (checking ? 'Reading the chain…' : 'Read the chain, then finish')
+                  : landed.next === 'ticket' ? 'Finish the ticket' : 'Finish the purchase'}
             </button>
             {canFinish === false && (
               <p className="jb-tiny jb-bad" style={{ flexBasis: '100%', marginTop: 6 }}>
