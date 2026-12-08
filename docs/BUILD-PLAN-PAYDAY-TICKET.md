@@ -15,7 +15,7 @@ Rules carried from the user (do not break them):
 
 The idea is **the Payday Ticket**. It merges our Payday line with Weekback's ticket form. Here is why it won over both parents:
 
-- **Two blind sentence picks with fresh readers** (Payday, Weekback and control sentences in random orders): `r6/pick-orders.json`; tallies are in this section.
+- **Two blind sentence picks with fresh readers** (Payday, Weekback and control sentences in random orders); the tallies are in this section.
   - **Round 1 (5 readers):**
     - Weekback's commute sentence hit hardest for 5 of 5 readers.
     - Weekback's $3.20 ticket was the one readers would pay for, 3 of 5.
@@ -28,7 +28,7 @@ The idea is **the Payday Ticket**. It merges our Payday line with Weekback's tic
     - Print dollar numbers.
     - Make "no form, the proof is public" the hook.
     - Never claim a market pattern.
-- **The audit** (`r6/AUDIT-WEEKBACK-PAYDAY.md`) found three problems:
+- **The audit** of the earlier designs found three problems:
   - The commute leg has no trust-free oracle; only a trusted committee could settle it.
   - The weekly-shop payout (SOL holding its price) is not causally linked to shop prices.
   - Weekback's $6 full-path bonus is unfunded: $3.20 = 4 × $0.80, and the book loses about $0.14 per ticket at q = 0.7.
@@ -58,7 +58,7 @@ The idea is **the Payday Ticket**. It merges our Payday line with Weekback's tic
 - **Payout shape:** four cliffs above Monday's opening print (+3%, +6%, +9%, +12%). A rung pays only if the Friday print is strictly above its strike, so +2.9% pays nothing and a print exactly on a strike settles NO.
 - **If SOL does not jump or falls:** the ticket pays $0, and the user buys cheaper on Friday. This is the honest hedge: the user's real exposure is a planned buy, and the ticket only pays when that exposure hurts.
 - **Price:** quoted live from the pm-AMM pools before signing.
-  - Fair cost at 7 days is about **2.4% of the planned buy at 60% vol and about 2.9% at 75% vol**, plus the 2% pm-AMM fee on the USDC spent (≈ +0.05% of planned). Source: `scratchpad/shield.py`, reproduced in §7.
+  - Fair cost at 7 days is about **2.4% of the planned buy at 60% vol and about 2.9% at 75% vol**, plus the 2% pm-AMM fee on the USDC spent (≈ +0.05% of planned). The arithmetic is reproduced in §7.
   - Never hard-code "$2.40". Show the live quote and use $2.40 only as the worked example, labelled as an example.
 - **Worst case:** the ticket price. There is no liquidation, deposit, debt or margin.
 - **Settlement:** after Friday 20:00 anyone can press "Settle". The program reads Pyth on-chain and resolves each rung through CPI, signed by a keyless PDA. The user taps "Collect" (one tap per ticket, rungs batched 2 per tx).
@@ -67,7 +67,6 @@ The idea is **the Payday Ticket**. It merges our Payday line with Weekback's tic
 ## 3. What this build claims, and what it does not
 
 Every claim here is one a chain read backs, and the numbers live in §4 and in `docs/TICKET-EVIDENCE.md` rather than in this plan. Nothing in this document is a claim about another product, and no part of it is written for a particular judge.
-
 
 **Honest limits to state in the submission (do not hide):**
 - **Liquidity is seeded by us.** pm-AMM LPs earn no fee and lose to LVR. Our creator PDA earns the 1% creator share, which offsets part of the seed's LVR. Seed sizes are disclosed.
@@ -78,7 +77,7 @@ Every claim here is one a chain read backs, and the numbers live in §4 and in `
 ## 4. What is already LIVE (re-verified by RPC; cite in the submission)
 
 ### Keyless resolver program
-- Program `9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa`, upgraded in place. Source is `fresh-round/r6/resolver/src/lib.rs`.
+- Program `9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa`, upgraded in place. Source is [`program/src/lib.rs`](../program/src/lib.rs).
 - The live `.so` sha256 is `651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23` (111,472 B of ELF; the ProgramData account is 111,517 B), upgrade tx `38czjBr…`, slot 530,702,670 (2026-12-08 04:29:05 UTC), read from devnet at RPC slot 530,712,540. `3d543a8a…` (110,904 B) and `8283d69d…` (96,416 B) are superseded.
 - The upgrade authority is a burner. This must change; see §6 step 7.
 
@@ -89,7 +88,7 @@ Every claim here is one a chain read backs, and the numbers live in §4 and in `
 - `resolve (1)` is permissionless and has no outcome argument.
 
 ### Ladder run, 2026-12-07
-39 signatures, re-fetched by the coordinator. Every success has err null, and every failure is an intended negative test. Full list: `fresh-round/r6/TICKET-EVIDENCE.md`.
+39 signatures, re-fetched by the coordinator. Every success has err null, and every failure is an intended negative test. Full list: [`docs/TICKET-EVIDENCE.md`](TICKET-EVIDENCE.md).
 - 4 markets created (`InitializeMarket` × 4) and seeded (`DepositLiquidity` × 4).
 - **Buyer swaps:** the buyer bought 2 rungs per tx: `2yPDLmexbP…` (911,693 CU) and `3FveYQ1aSX…` (912,644 CU).
 - **Resolves:**
@@ -110,11 +109,11 @@ Every claim here is one a chain read backs, and the numbers live in §4 and in `
 - The demo strikes were −20/−10/+10/+300 bps around spot, labelled DEMO.
 
 ### Earlier proofs you may reuse (own work)
-- **Layaway program** `3F4j1P4R4SvfwzveQjA7dz7D5obN1eQTvz5dZUBrC1K7` (`fresh-round/layaway/EVIDENCE.md`):
+- **Layaway program** `3F4j1P4R4SvfwzveQjA7dz7D5obN1eQTvz5dZUBrC1K7`:
   - pm-AMM swap and reservation in one tx;
   - claim via CPI signed by the vault PDA;
   - admission revert.
-- **First PDA-authority spike** (`fresh-round/r4/SPIKE-EVIDENCE.md`): resolve `4tnoPyNbwQ…`.
+- **First PDA-authority spike**: resolve `4tnoPyNbwQ…`.
 
 ## 5. What must be fixed or built (the gaps, exactly)
 
