@@ -42,6 +42,7 @@ export default function Overview() {
       prints: rounds.filter((r) => r.hasPrint).length,
       settled: rounds.filter((r) => r.state === 1).length,
       late: rounds.filter((r) => r.state === 0 && r.endTs < now).length,
+      wallets: new Set((census?.tickets ?? []).map((t) => t.owner)).size,
     };
   }, [census]);
 
@@ -286,7 +287,7 @@ export default function Overview() {
                   : `${counts.tickets} tickets bought · ${counts.rungs} rungs created · ${counts.prints} prints recorded · ${counts.settled} settled · ${counts.late} open past their end`}
               </span>
               <span className="jb-kpi__note">
-                read from the program at page load; every one bought by a team test wallet. Every rung is an account you can open in the{' '}
+                read from the program at page load: {counts.tickets} tickets from {counts.wallets} wallets. Which wallet is ours and which is a visitor's is classified on the proof page against the recorded list in api/src/team-wallets.json, and that page prints the split with the slot it was read at. Every rung is an account you can open in the{' '}
                 <a className="jb-link" href="https://explorer.solana.com/address/9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa?cluster=devnet" target="_blank" rel="noreferrer">devnet explorer</a>.
                 The rungs past their end are the settlement defect, stated rather than hidden.
               </span>
