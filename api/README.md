@@ -66,16 +66,27 @@ resolved Round outcome and says so.
 
 ## Wallet classification: proof, not default
 
-A wallet is `team` only if `src/team-wallets.json` records it with the evidence
-(which transaction funded it, or that the chain names it as a ladder creator).
-It is `independent-tester` only when the demo drip funded it at the drip amount,
-which is the shape of a wallet created in a visitor's browser. Everything else is
-`unknown`. There is no default of `independent`, so a number that cannot be
-replayed from chain is never published as traction.
+`src/team-wallets.json` is the record. Every wallet on it names its class and the
+evidence, and anything not on it is classified only by what the chain shows:
 
-Read at 2026-12-08T05:12Z: 19 tickets across 5 buyer wallets, every one of them
-on the recorded team list or funded by the team funder, so independent testers
-are 0 and `/stats` says exactly that.
+- `team` - a key we hold, or a wallet we demonstrably operate (it created our
+  ladders or upgraded the program).
+- `team-not-held` - a wallet we used but whose key we do not hold.
+- `team-funded` - funded from one of our wallets, with nothing else known. A
+  weaker claim than team, and not traction either way.
+- `independent-tester` - not on the record, and funded by the demo drip at the
+  drip amount, which is the shape of a wallet created in a visitor's browser.
+- `unknown` - no evidence either way. This is the default for anything unproven.
+
+The drip amount is part of that definition: change `DRIP_SOL` or `DRIP_USDC` in
+the drip function and the `drip` block here has to change in the same commit, or
+every wallet funded at the old amount is classified by a rule that no longer
+matches the drip.
+
+Read at 2026-12-08T05:14Z: 19 tickets across 5 buyer wallets - 1 wallet on the
+record as team (10 tickets), 1 as team-not-held (1 ticket), 3 as team-funded
+(8 tickets), 0 independent, 0 unknown. The independent count is 0 and `/stats`
+says exactly that.
 
 ## Keeper seam
 

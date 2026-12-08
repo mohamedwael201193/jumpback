@@ -10,57 +10,66 @@
   "wallets": [
     {
       "pubkey": "CpTxsgPjvaaPSaBKkijvB1h3hzgJmPiTsWNhuS7tRkgX",
-      "role": "team faucet wallet (funded the deployer, the LP and the buyer in one transaction)",
+      "role": "team faucet wallet: funded the deployer burner, the LP and the drip funder in one transaction",
       "source": "chain: first transaction 3nCVAoLkL7Vntpua4PKe3ALq74d4dYxptu6aZNsQBs6i3F3ATkYAiBsmLRSZBEnpseRK28YJeX1FNDcz6SiJBnWh at 2026-12-06 18:36 UTC sent 500,000,000 lamports to BRP1rUz, 120,000,000 to HyBaar and 30,000,000 to 2rmj1bz",
-      "added": "2026-12-08"
+      "added": "2026-12-08",
+      "class": "team"
     },
     {
       "pubkey": "BRP1rUzFFc36Y3zDYZqX8niqModUtcTrgpZDmATSxynK",
-      "role": "deployer burner, upgrade authority on ProgramData 72D71Mj58V5AuDtwswX2K6GWWjUvXbWu5A4q9YCQ8jRm",
+      "role": "deployer burner and upgrade authority on ProgramData; we upgraded the program with it",
       "source": "chain: ProgramData upgrade authority (npm run chain:build) and the first funding transaction above",
-      "added": "2026-12-08"
+      "added": "2026-12-08",
+      "class": "team"
     },
     {
       "pubkey": "HyBaarLfFkepktK9sGrFqadZjA1N4257pq8mfMRN1GwZ",
-      "role": "ladder creator and liquidity provider (created 9 of the 14 ladders)",
+      "role": "ladder creator and liquidity provider for 9 of the 14 ladders; funded in the same first transaction as the deployer burner and the drip funder",
       "source": "chain: Ladder PDAs name it as creator; funded in the same first transaction above",
-      "added": "2026-12-08"
+      "added": "2026-12-08",
+      "class": "team"
     },
     {
       "pubkey": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
-      "role": "primary test buyer (10 of 19 tickets) and the demo drip funder",
+      "role": "key held: DEMO_FUNDER_KEYPAIR for the drip, and the primary test buyer",
       "source": "chain: funded in the same first transaction above; DEMO_FUNDER_KEYPAIR for web/api/drip.ts",
-      "added": "2026-12-08"
+      "added": "2026-12-08",
+      "class": "team"
     },
     {
       "pubkey": "EfKnv8WmQf4Fsaqf8UXXzVFLeHipJUmkoUXZoyW6Ev4T",
-      "role": "working wallet named in the handoff prose",
+      "role": "working wallet named in the handoff, funded by the team faucet",
       "source": "handoff.json prose plus chain: funded 1,000,000,000 lamports by CpTxsgPj in 5BVs4Uvy3c5Bo5YreiKudMVKENoy6LLG7Ta3V2YmNVxQsDgM7xzSeDSUe6RBH1yL8aprxi6BeRSLfBLkTUxXZTLJ",
-      "added": "2026-12-08"
+      "added": "2026-12-08",
+      "class": "team"
     },
     {
       "pubkey": "7KXHKSfGSGL3Y8jRnSFaMhfkkFHcJJDCDuSWtMXKzinA",
-      "role": "test buyer (3 tickets)",
+      "role": "funded from 2rmj1bz with 0.15 SOL before its first purchase; no other evidence that we operate it",
       "source": "chain: first funding 150,000,000 lamports from 2rmj1bz in yy88MNoN4nyA3cLnGSUL1yuAZmWrBay3p5XMWf7x8HGqr8fZYsj4idSv2mPHyYTaqVrPnjjuJCMviDXoNne5hEd at 2026-12-07 21:14 UTC",
-      "added": "2026-12-08"
+      "added": "2026-12-08",
+      "class": "team-funded"
     },
     {
       "pubkey": "9WoQkZ1W5rtFq4xPjs6BXoxVPdSy8uNrWTaevgWorYmq",
-      "role": "test buyer (2 tickets)",
+      "role": "funded from 2rmj1bz with 0.05 SOL before its first purchase; no other evidence that we operate it",
       "source": "chain: first funding 50,000,000 lamports from 2rmj1bz in 3Mhx4vnS8qAqPMDKtrMczdtrRsf3FBBVTr4RtwxqJQVDxiDpySuW3jwgEnJHhmbnLYj52iQQrpueQCcJU1CHcyQM at 2026-12-07 21:18 UTC",
-      "added": "2026-12-08"
+      "added": "2026-12-08",
+      "class": "team-funded"
     },
     {
       "pubkey": "9nb5V8My4SG88qrq4Eym5RwMiqMEehpXLjBwpFsyyRV9",
-      "role": "test buyer (3 tickets)",
+      "role": "funded from 2rmj1bz with 0.02 SOL before its first purchase; no other evidence that we operate it",
       "source": "chain: first funding 20,000,000 lamports from 2rmj1bz in 4bNd8F8wRhDS4ZCpkvBbsWoVgkhZfw2dZz25iEkvtFS15HgNeXSKicstjuRkS6gJyZCP6W72dTnqLc8nZ4xGjra8 at 2026-12-08 02:27 UTC",
-      "added": "2026-12-08"
+      "added": "2026-12-08",
+      "class": "team-funded"
     },
     {
       "pubkey": "9tYGruzkAVEYUFp3iEAwdQH12F1uK3Nu7umRbnWENToz",
-      "role": "test buyer (1 ticket) and ladder creator (4 ladders)",
+      "role": "ours, used to create ladder 1796704174 and record its print, but we do not hold this key",
       "source": "chain: Ladder PDAs name it as creator; first funding from 2rmj1bz before its first purchase",
-      "added": "2026-12-08"
+      "added": "2026-12-08",
+      "class": "team-not-held"
     }
   ],
   "rule": [
@@ -68,5 +77,12 @@
     "independent-tester: not on the list, and funded by the drip funder at exactly the drip amount, which is the shape of a wallet created in a visitor's browser.",
     "unknown: anything else. There is no default of 'independent'.",
     "THE DRIP AMOUNT IS PART OF THE DEFINITION. If DRIP_SOL (0.01 SOL) or DRIP_USDC (5 mUSDC) changes in web/api/drip.ts, update the drip block here in the same commit: every wallet funded at the old amount, and every future visitor, would otherwise be classified by a rule that no longer matches the drip. If the drip ever pays in the same shape we use to fund our own test wallets, the two cannot be told apart from chain and both must be reported as 'unknown'."
-  ]
+  ],
+  "classes": {
+    "team": "a key the team holds, or a wallet the team demonstrably operates (it created our ladders or upgraded the program).",
+    "team-not-held": "a wallet the team used but whose key it does not hold.",
+    "team-funded": "funded from a team wallet with no other evidence that we operate it. A weaker claim than team and never counted as traction either way.",
+    "unknown": "no evidence either way. This is the default for anything not recorded here.",
+    "independent-tester": "not recorded here, and funded by the demo drip at the drip amount, which is the shape of a wallet created in a visitor's browser."
+  }
 }

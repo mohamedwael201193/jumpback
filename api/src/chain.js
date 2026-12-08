@@ -175,7 +175,10 @@ async function fundingEvidence(pubkey) {
 function classifyFrom(pubkey, evidence) {
   const recorded = TEAM.get(pubkey);
   if (recorded) {
-    return { walletClass: 'team', basis: recorded.role, evidence: recorded.source };
+    // The recorded class is what the team can prove: 'team' (a key we hold, or a
+    // wallet we demonstrably operate), 'team-not-held' (we used it, we do not
+    // hold the key) or 'team-funded' (funded from our wallet, nothing more).
+    return { walletClass: recorded.class || 'team', basis: recorded.role, evidence: recorded.source };
   }
   if (!evidence || !evidence.funded) {
     return { walletClass: 'unknown', basis: 'no recorded identity and no readable funding history', evidence: evidence ? evidence.reason : null };
@@ -190,9 +193,11 @@ function classifyFrom(pubkey, evidence) {
     };
   }
   if (DRIP_FUNDER && evidence.source === DRIP_FUNDER) {
+    // Funded from our wallet, but that is all it shows. Not team (we may not
+    // operate it) and not independent (it is our money that created it).
     return {
-      walletClass: 'team',
-      basis: 'funded directly by the team funder wallet at a non-drip amount, before the demo drip existed',
+      walletClass: 'team-funded',
+      basis: 'funded directly by the team funder wallet at a non-drip amount, before the demo drip existed; nothing else is known about who operates it',
       evidence: `${evidence.lamports} lamports from ${evidence.source} in tx ${evidence.sig} at ${evidence.blockTime ? new Date(evidence.blockTime * 1000).toISOString() : 'unknown time'}`,
     };
   }

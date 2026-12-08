@@ -218,7 +218,7 @@ app.get('/stats', async (req, res) => {
     });
   }
   const empty = () => ({ wallets: 0, tickets: 0, buyMusdcRaw: '0', claimableMusdcRaw: '0' });
-  const byClass = { team: empty(), 'independent-tester': empty(), unknown: empty() };
+  const byClass = { team: empty(), 'team-not-held': empty(), 'team-funded': empty(), 'independent-tester': empty(), unknown: empty() };
   for (const w of wallets) {
     const b = byClass[w.walletClass];
     b.wallets += 1;
@@ -245,9 +245,11 @@ app.get('/stats', async (req, res) => {
           .map((w) => ({ wallet: w.pubkey, sig: w.firstPurchase.sig, url: w.firstPurchase.url, at: w.firstPurchase.blockTime, ladderId: w.firstPurchase.ladderId })),
       },
       team: byClass.team,
+      teamNotHeld: byClass['team-not-held'],
+      teamFunded: byClass['team-funded'],
       unknown: byClass.unknown,
       statement: ind.wallets === 0
-        ? 'No independent tester has used the product yet: every wallet that has bought a ticket is either the team\'s own or cannot be proven either way, and both are counted above as such. This is stated plainly, not hidden.'
+        ? 'No independent tester has used the product yet. Every wallet that has bought a ticket is on the recorded list (a key we hold, a wallet we used without holding its key, or a wallet funded from ours), or it is unknown; all of those are counted above and none of them is traction. This is stated plainly, not hidden.'
         : `${ind.wallets} independent tester wallet(s) bought ${ind.tickets} ticket(s) on devnet, each with the signature behind it in independentTesters.signatures.`,
     },
     method: {
@@ -267,7 +269,7 @@ app.get('/stats', async (req, res) => {
 // because those numbers came from a hand-written seed, not from the chain.
 app.get('/receipts', async (req, res) => {
   const parsed = z.object({
-    wallet_class: z.enum(['team', 'independent-tester', 'unknown']).optional(),
+    wallet_class: z.enum(['team', 'team-not-held', 'team-funded', 'independent-tester', 'unknown']).optional(),
     ladder_id: z.coerce.number().int().optional(),
     limit: z.coerce.number().int().min(1).max(400).default(120),
   }).safeParse(req.query);
