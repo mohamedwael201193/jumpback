@@ -10,6 +10,7 @@ const txLink = (sig: string) => `https://solscan.io/tx/${sig}?cluster=devnet`;
 const TEAM_LIST_URL = 'https://raw.githubusercontent.com/mohamedwael201193/jumpback/main/api/src/team-wallets.json';
 const TEAM_LIST_HREF = 'https://github.com/mohamedwael201193/jumpback/blob/main/api/src/team-wallets.json';
 const AUDIT_LIST_URL = 'https://raw.githubusercontent.com/mohamedwael201193/jumpback/main/api/src/audit-purchases.json';
+const BACKTEST_HREF = 'https://github.com/mohamedwael201193/jumpback/blob/main/backtest/README.md';
 const AUDIT_LIST_HREF = 'https://github.com/mohamedwael201193/jumpback/blob/main/api/src/audit-purchases.json';
 
 type AuditPurchase = { wallet: string; ticket: string; createdAt: string; note?: string };
@@ -232,6 +233,33 @@ export default function Proof() {
           account owner&apos;s signature, so we did not sign it. We simulated it from that wallet&apos;s own accounts
           instead; the pm-AMM returned <span className="jb-mono">&quot;Settled: 1607420 USDC paid&quot;</span> and the
           same for the other two rungs. A simulation is not a payment, and this page does not claim one.
+        </p>
+      </section>
+
+      <section className="jb-card">
+        <div className="jb-eyebrow">The rule, run over 52 weeks of real prices</div>
+        <p className="jb-sub" style={{ marginTop: 8 }}>
+          Over the 52 weeks from 12 December 2025 to 4 December 2026, the resolution rule settled 208 rung-rounds on
+          real Pyth SOL/USD prices: 34 YES and 174 NO. The +3% rung cleared 17 times in 52 weeks, +6% nine times, +9%
+          five and +12% three. Every week produced a print inside its ten-minute window, so the rule never failed for
+          want of data; the devnet rounds that went unsettled did so because nobody recorded a print, which is an
+          operator failure and not a property of the rule. Twenty-six of the 52 weeks settle on the exact signed update
+          the program would consume; the other twenty-six predate Pyth&apos;s historical update store and use
+          Pyth&apos;s own one-minute bar open instead, which at the minute boundaries these ladders use matches the
+          signed print exactly in every case where both exist. This is a backtest of the rule, not a record of trading:
+          it contains no positions, no payouts and no counterparties, and it is not evidence that anyone used the
+          product.
+        </p>
+        <p className="jb-sub" style={{ marginTop: 8 }}>
+          One difference between the backtest and the shipped product, stated rather than left out: the backtest opens
+          each ladder at the moment the previous one settled, so each ladder runs a full week, while the shipped
+          product opens ladders by hand a few days before expiry and so gives the strike a shorter runway.
+        </p>
+        <p className="jb-tiny" style={{ marginTop: 8 }}>
+          The script and its output are in the repo:{' '}
+          <a className="jb-tiny jb-link" href={BACKTEST_HREF} target="_blank" rel="noreferrer">backtest/README.md</a>, with{' '}
+          <a className="jb-tiny jb-link" href="https://github.com/mohamedwael201193/jumpback/blob/main/backtest/resolve-backtest.json" target="_blank" rel="noreferrer">the row-by-row JSON</a>{' '}
+          it produces. Every row can be checked without a key; the script only needs PYTH_API_KEY to re-fetch.
         </p>
       </section>
 
