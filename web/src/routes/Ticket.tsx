@@ -15,7 +15,7 @@ import Receipt, { Stamp } from '../ui/Receipt';
 import { useFridayQuote } from '../ui/useLive';
 import {
   BUY_RAW_PER_RUNG, CU_PREP, CU_TICKET, FRIDAY, MIN_OUT_BPS, NEED_SOL_LAMPORTS, USDC_MINT,
-  ata, buildPrepIx, buildSwapIx, buildTicketIx, cuIx, findFreeTicketId, ticketPda,
+  ata, buildPrepIx, buildSwapIx, buildTicketIx, cuIx, endClock, endLabel, findFreeTicketId, ticketPda,
 } from '../chain/friday';
 import { PROGRAM_ID } from '../chain/friday';
 
@@ -678,7 +678,7 @@ export default function TicketRoute() {
               { k: 'Paid', v: usd(done.paidRaw / 1e6), strong: true },
               { k: 'Rungs', v: '4' },
               { k: 'YES received', v: done.yesRaw.map((n) => (n / 1e6).toFixed(6)).join(' / ') },
-              { k: 'Settles', v: 'Fri 11 Dec · 20:00 UTC' },
+              { k: 'Settles', v: `${endLabel} · ${endClock}` },
               { k: 'Ticket PDA', v: ticketAddr ? `${ticketAddr.toBase58().slice(0, 6)}…${ticketAddr.toBase58().slice(-4)}` : '—' },
             ]}
             stamp={<Stamp>On chain</Stamp>}

@@ -1,7 +1,9 @@
 // The risk disclosure and terms page. Content is docs/RISK.md in this repo, rendered as
-// plain text with no markdown dependency and no data reads: a static page a judge can find
-// from the rail. Links out to the repo are absolute because this page is served from the app.
+// plain text with no markdown dependency and no network reads: the ladder's end date comes from
+// the ladder config, so the page cannot name a Friday that has already passed. A static page a
+// judge can find from the rail. Links out to the repo are absolute because this page is served from the app.
 import { Link } from 'react-router-dom';
+import { endClock, endDateLabel } from '../chain/friday';
 
 const REPO = 'https://github.com/mohamedwael201193/jumpback';
 
@@ -46,7 +48,7 @@ export default function RiskPage() {
         <p className="jb-sub" style={{ marginTop: 6 }}>
           A devnet-only demonstration of a weekly payoff ticket on SOL/USD. No mainnet transaction has ever been sent from
           this repo, and none will be. The mUSDC and SOL involved are devnet tokens with no value. The product ladder open
-          now settles on 2026-12-11 at 20:00 UTC, and the payout, if any, is paid in devnet mUSDC.
+          now settles on {endDateLabel} at {endClock}, and the payout, if any, is paid in devnet mUSDC.
         </p>
         <div className="jb-eyebrow" style={{ marginTop: 14 }}>Who it is not for</div>
         <p className="jb-sub" style={{ marginTop: 6 }}>

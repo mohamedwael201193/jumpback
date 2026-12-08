@@ -53,6 +53,19 @@ export interface FridayLadder {
 }
 export const FRIDAY = FRIDAY_JSON as unknown as FridayLadder;
 
+// The end time, formatted once from the ladder config instead of typed into each page. A date
+// typed into a page is right until the ladder rolls, and this ladder is weekly: every label
+// below used to say "Fri 11 Dec" or "2026-12-11" as a literal.
+const END = new Date(FRIDAY.endTs * 1000);
+const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+  'September', 'October', 'November', 'December'];
+const pad = (n: number) => String(n).padStart(2, '0');
+export const endLabel = `${WEEKDAY[END.getUTCDay()]} ${END.getUTCDate()} ${MONTH[END.getUTCMonth()]}`;
+export const endClock = `${pad(END.getUTCHours())}:${pad(END.getUTCMinutes())} UTC`;
+export const endDateLabel = `${END.getUTCDate()} ${MONTH_LONG[END.getUTCMonth()]} ${END.getUTCFullYear()}`;
+
 export const PROGRAM_ID = new PublicKey(FRIDAY.programId);
 export const PMAMM = new PublicKey(FRIDAY.pmAmm);
 export const USDC_MINT = new PublicKey(FRIDAY.usdcMint);

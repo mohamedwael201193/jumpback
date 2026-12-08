@@ -10,7 +10,7 @@ import DemoBudget from '../ui/DemoBudget';
 import { impliedFair } from '../landing/card';
 import Journey, { type Step } from '../ui/Journey';
 import { useCountdown, useFridayQuote, useLivePrice } from '../ui/useLive';
-import { FRIDAY, ticketPda } from '../chain/friday';
+import { FRIDAY, endClock, endLabel, ticketPda } from '../chain/friday';
 import { fetchCensus, type Census } from '../chain/census';
 
 const usd = (n: number, d = 2) => `$${n.toFixed(d)}`;
@@ -76,7 +76,7 @@ export default function Overview() {
       { label: 'Price', hint: priced ? 'Live from the pm-AMM' : 'Read the four markets', state: priced && connected ? 'done' : connected ? 'now' : 'todo' },
       { label: 'Sign', hint: bought ? 'Signed' : 'Eight approvals, one ticket', state: bought ? 'done' : priced && connected ? 'now' : 'todo' },
       { label: 'Receipt', hint: bought ? 'Held on chain' : 'Prints when the ticket lands', state: bought ? 'done' : 'todo' },
-      { label: 'Settle', hint: 'Fri 11 Dec, 20:00 UTC', state: 'todo' },
+      { label: 'Settle', hint: `${endLabel}, ${endClock}`, state: 'todo' },
     ];
   }, [connected, q, ticketOnChain]);
 
@@ -306,7 +306,7 @@ export default function Overview() {
             </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
               <span className="jb-row__key">Ends</span>
-              <span className="jb-row__val">Fri 11 Dec · 20:00 UTC</span>
+              <span className="jb-row__val">{endLabel} · {endClock}</span>
             </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
               <span className="jb-row__key">Ladder PDA</span>
