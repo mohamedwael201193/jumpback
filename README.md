@@ -211,7 +211,6 @@ jumpback/
 │   ├── src/                  # server, RPC reads, account decoders, seed
 │   └── scripts/verify-chain.mjs   # the keyless verifier below
 ├── keeper/                   # settlement keeper: specification and runbook, not deployed
-├── frontend/                 # earlier prototype of the app, superseded by web/
 ├── design/                   # design documents and the prototype sandbox
 └── docs/
     ├── BUILD-PLAN-PAYDAY-TICKET.md   # the full product spec and build order
