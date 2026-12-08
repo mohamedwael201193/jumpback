@@ -233,7 +233,7 @@ The program deploys on devnet only, SBPF v3 (SIMD-0500 rejects v0/v1/v2). What a
 - Build: `cargo build-sbf --arch v3` (from `program/`)
 - Host unit tests: `cargo test` (checks the serialized `Round`/`Ladder` sizes and strike math)
 - Deploy/upgrade: `solana program deploy --program-id 9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa --upgrade-authority <deployer-keypair> program/target/deploy/resolver.so --url devnet`
-- pm-AMM swaps cost about 0.45–0.64M compute units, so at most 2 swaps fit in one transaction (cap 1.4M). Markets need at least 300 s duration.
+- pm-AMM swaps cost about 456k compute units each, measured rather than estimated: the two buy transactions in the demo run consumed 911,693 CU and 912,644 CU, two swaps each (`docs/TICKET-EVIDENCE.md` §5, re-fetched with `getTransaction`). Two swaps fit one transaction under the 1.4M cap; four would be about 1.82M and do not. Markets need at least 300 s duration.
 
 ## Demo
 
