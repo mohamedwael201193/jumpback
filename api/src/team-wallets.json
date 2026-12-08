@@ -110,6 +110,13 @@
       "source": "chain: first transaction 2tGrDZnzJvC2cUbJFvEKVDP4FKMcaPTPJ2gqLDd2JiUR6Rpr2BYHFFHrCgrSpcGw49WQRJ5fib67MzkfQ1p48qPa at 2026-12-08T13:47:33Z, slot 530842340, took 0.020000 SOL from the drip funder 7D6eq5DupJVyYxPiEBHGzhyLDnEqcccLmkYpZSGp3dp8 at the drip amount; bought ticket 6fmLHq6LBkenfxTGAnLw37bL8hD6d3Un7N4cvvJu8ztL 33 seconds later at 13:48:06Z, slot 530842480, signature 431VCjPhUpvGDeUFvbqyQ5cqMQfY9pfcDynpDdLAJ4b5pQ68fdkeYB9h1yY78cxGnRTW7M441wTzTj9NkjBezYFF. No on-chain marker separates this from a visitor wallet created by someone else: it is recorded as ours on our own account of the test we ran, and the chain facts above are what anyone can check.",
       "added": "2026-12-08",
       "class": "team-not-held"
+    },
+    {
+      "pubkey": "9T8NcYZW9EFjYKMvbyn4cqpYkSuGiLgrenAHwXZxX8jF",
+      "role": "README screenshot run: the no-wallet CTA walked end to end on the live site to capture the ticket receipt, 2026-12-08 15:51-15:53 UTC",
+      "source": "chain + our own record. chain: first tx 67AhusC4bgvWJP6WoSgP at slot 530873720, 2026-12-08T15:52:54Z, 20,000,000 lamports from the drip funder 7D6eq5DupJVyYxPiEBHGzhyLDnEqcccLmkYpZSGp3dp8 at the drip amount; ticket 3NRHQsdFUd… created 15:53:33Z, paid 4.000000 mUSDC, ticket tx 5QiUv5n3o8…, YES 2.185584/2.722283/3.277342/3.982020. our record: agent agent-01M9B59JWJSDNFDN2EXKD2V56V held browser lease L-n5fofe6624ccgfabehcw475o3remfqwf from 15:48:09Z for 'capture Jumpback README screenshots', clicked FINISH THE PURCHASE on https://jumpback-rho.vercel.app/app/ticket at 15:51:35Z, and logged the same wallet, the drip, the eight transactions and the ticket PDA afterwards. No on-chain marker separates it from a visitor wallet; the identification rests on that transcript.",
+      "added": "2026-12-08",
+      "class": "team-not-held"
     }
   ],
   "rule": [
