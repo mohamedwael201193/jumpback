@@ -576,7 +576,7 @@ export default function TicketRoute() {
             <div className="jb-eyebrow">Your ticket</div>
             <h1 className="jb-h2">Buy the jump before payday</h1>
           </div>
-          <a className="jb-btn jb-btn--sm jb-btn--ghost" href="%s" target="_blank" rel="noreferrer">The demo film &#8599;</a>
+          <a className="jb-btn jb-btn--sm jb-btn--ghost" href="https://www.youtube.com/watch?v=0w5yLN9CYOU" target="_blank" rel="noreferrer">The demo film &#8599;</a>
           <Link className="jb-btn jb-btn--sm jb-btn--ghost" to="/app">Back to overview</Link>
         </div>
         <p className="jb-sub" style={{ maxWidth: 680 }}>
