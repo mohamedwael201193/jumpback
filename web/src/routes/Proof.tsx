@@ -162,6 +162,76 @@ export default function Proof() {
       </section>
 
       <section className="jb-card">
+        <div className="jb-eyebrow">Read live from the program, at page load</div>
+        {c ? (
+          <>
+            <div className="jb-kpi" style={{ marginTop: 10 }}>
+              <div><div className="jb-kpi__value">{c.tickets}</div><div className="jb-kpi__label">Tickets bought</div></div>
+              <div><div className="jb-kpi__value">{c.wallets}</div><div className="jb-kpi__label">Buying wallets</div></div>
+              <div><div className="jb-kpi__value">{c.ladders}</div><div className="jb-kpi__label">Ladders created</div></div>
+              <div><div className="jb-kpi__value">{c.rungs}</div><div className="jb-kpi__label">Rungs</div></div>
+              <div><div className="jb-kpi__value">{c.prints}</div><div className="jb-kpi__label">Prints recorded</div></div>
+              <div><div className="jb-kpi__value">{c.settled}</div><div className="jb-kpi__label">Settled</div></div>
+              <div><div className="jb-kpi__value">{c.late}</div><div className="jb-kpi__label">Past end, still open</div></div>
+            </div>
+            <p className="jb-tiny" style={{ marginTop: 10 }}>
+              One read of <a className="jb-tiny jb-link" href="/api/stats" target="_blank" rel="noreferrer">/api/stats</a> at
+              page load, decoded from the program&apos;s own accounts at finalized slot {stats?.readSlot} at {stats?.readAt}.
+              Every count on this page comes from that one object, so the numbers cannot disagree with each other.
+            </p>
+            <p className="jb-tiny" style={{ marginTop: 6 }}>{stats?.statement}</p>
+            {split ? (
+              <>
+                <div className="jb-mono" style={{ fontSize: 13, marginTop: 10 }}>
+                  Buying wallets on this read: {split.ours} ours · {split.funded} funded by us, not operated by us ·{' '}
+                  {split.mine} {split.mine === 1 ? 'audit purchase' : 'audit purchases'} of ours · {split.unclassified} unclassified
+                </div>
+                <div className="jb-mono" style={{ fontSize: 13, marginTop: 4 }}>
+                  Independent users: unknown · {split.unclassified} unclassified
+                </div>
+                <p className="jb-tiny" style={{ marginTop: 6 }}>
+                  A wallet counts as ours only if{' '}
+                  <a className="jb-tiny jb-link" href={TEAM_LIST_HREF} target="_blank" rel="noreferrer">api/src/team-wallets.json</a>{' '}
+                  lists it as a key we hold or a wallet we demonstrably operate. The {split.mine === 1 ? 'wallet' : `${split.mine} wallets`} in
+                  the audit bucket {split.mine === 1 ? 'is' : 'are'} off that list because we do not hold the key: ours to
+                  account for, not ours to sign, each made by a reviewer through the app&apos;s own burner, and none an
+                  independent user of the product:
+                </p>
+                <div className="jb-mono" style={{ fontSize: 13, marginTop: 4, lineHeight: 1.9 }}>
+                  {split.auditPurchases.map((a) => (
+                    <div key={a.ticket}>
+                      ticket <a href={explorer(a.ticket)} target="_blank" rel="noreferrer">{a.ticket}</a> bought by{' '}
+                      <span className="jb-nowrap">{a.wallet.slice(0, 8)}…</span> at {a.createdAt.replace('T', ' ').replace('Z', ' UTC')}
+                      {a.note ? ` (${a.note})` : ''}
+                    </div>
+                  ))}
+                </div>
+                <p className="jb-tiny" style={{ marginTop: 6 }}>
+                  They are recorded, with the slot that created each ticket, in{' '}
+                  <a className="jb-tiny jb-link" href={AUDIT_LIST_HREF} target="_blank" rel="noreferrer">api/src/audit-purchases.json</a>.
+                  A wallet in neither file prints as unclassified above, never as a user, and the independent-user count
+                  stays unknown rather than zero: the classifier is an address list, so a wallet we funded but do not operate
+                  could have been driven by anyone, and zero unclassified proves only that every wallet is accounted for.
+                </p>
+              </>
+            ) : (
+              <p className="jb-tiny" style={{ marginTop: 6 }}>
+                Each buying wallet is classified, with how it is known, in{' '}
+                <a className="jb-tiny jb-link" href={TEAM_LIST_HREF} target="_blank" rel="noreferrer">api/src/team-wallets.json</a>;
+                we claim only the wallets listed there.
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="jb-sub" style={{ marginTop: 8 }}>
+            {statsFailed
+              ? 'The devnet read did not answer, so these counts are unknown rather than zero. Reload to try again.'
+              : 'Reading the program\u2019s accounts\u2026'}
+          </p>
+        )}
+      </section>
+
+      <section className="jb-card">
         <div className="jb-eyebrow">Recovery: frozen rungs, settled on chain</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
           The program refuses to settle on a print it cannot verify, so a rung whose ten-minute settlement window passed
@@ -271,76 +341,6 @@ export default function Proof() {
           <a className="jb-tiny jb-link" href="https://github.com/mohamedwael201193/jumpback/blob/main/backtest/resolve-backtest.json" target="_blank" rel="noreferrer">the row-by-row JSON</a>{' '}
           it produces. Every row can be checked without a key; the script only needs PYTH_API_KEY to re-fetch.
         </p>
-      </section>
-
-      <section className="jb-card">
-        <div className="jb-eyebrow">Read live from the program, at page load</div>
-        {c ? (
-          <>
-            <div className="jb-kpi" style={{ marginTop: 10 }}>
-              <div><div className="jb-kpi__value">{c.tickets}</div><div className="jb-kpi__label">Tickets bought</div></div>
-              <div><div className="jb-kpi__value">{c.wallets}</div><div className="jb-kpi__label">Buying wallets</div></div>
-              <div><div className="jb-kpi__value">{c.ladders}</div><div className="jb-kpi__label">Ladders created</div></div>
-              <div><div className="jb-kpi__value">{c.rungs}</div><div className="jb-kpi__label">Rungs</div></div>
-              <div><div className="jb-kpi__value">{c.prints}</div><div className="jb-kpi__label">Prints recorded</div></div>
-              <div><div className="jb-kpi__value">{c.settled}</div><div className="jb-kpi__label">Settled</div></div>
-              <div><div className="jb-kpi__value">{c.late}</div><div className="jb-kpi__label">Past end, still open</div></div>
-            </div>
-            <p className="jb-tiny" style={{ marginTop: 10 }}>
-              One read of <a className="jb-tiny jb-link" href="/api/stats" target="_blank" rel="noreferrer">/api/stats</a> at
-              page load, decoded from the program&apos;s own accounts at finalized slot {stats?.readSlot} at {stats?.readAt}.
-              Every count on this page comes from that one object, so the numbers cannot disagree with each other.
-            </p>
-            <p className="jb-tiny" style={{ marginTop: 6 }}>{stats?.statement}</p>
-            {split ? (
-              <>
-                <div className="jb-mono" style={{ fontSize: 13, marginTop: 10 }}>
-                  Buying wallets on this read: {split.ours} ours · {split.funded} funded by us, not operated by us ·{' '}
-                  {split.mine} {split.mine === 1 ? 'audit purchase' : 'audit purchases'} of ours · {split.unclassified} unclassified
-                </div>
-                <div className="jb-mono" style={{ fontSize: 13, marginTop: 4 }}>
-                  Independent users: unknown · {split.unclassified} unclassified
-                </div>
-                <p className="jb-tiny" style={{ marginTop: 6 }}>
-                  A wallet counts as ours only if{' '}
-                  <a className="jb-tiny jb-link" href={TEAM_LIST_HREF} target="_blank" rel="noreferrer">api/src/team-wallets.json</a>{' '}
-                  lists it as a key we hold or a wallet we demonstrably operate. The {split.mine === 1 ? 'wallet' : `${split.mine} wallets`} in
-                  the audit bucket {split.mine === 1 ? 'is' : 'are'} off that list because we do not hold the key: ours to
-                  account for, not ours to sign, each made by a reviewer through the app&apos;s own burner, and none an
-                  independent user of the product:
-                </p>
-                <div className="jb-mono" style={{ fontSize: 13, marginTop: 4, lineHeight: 1.9 }}>
-                  {split.auditPurchases.map((a) => (
-                    <div key={a.ticket}>
-                      ticket <a href={explorer(a.ticket)} target="_blank" rel="noreferrer">{a.ticket}</a> bought by{' '}
-                      <span className="jb-nowrap">{a.wallet.slice(0, 8)}…</span> at {a.createdAt.replace('T', ' ').replace('Z', ' UTC')}
-                      {a.note ? ` (${a.note})` : ''}
-                    </div>
-                  ))}
-                </div>
-                <p className="jb-tiny" style={{ marginTop: 6 }}>
-                  They are recorded, with the slot that created each ticket, in{' '}
-                  <a className="jb-tiny jb-link" href={AUDIT_LIST_HREF} target="_blank" rel="noreferrer">api/src/audit-purchases.json</a>.
-                  A wallet in neither file prints as unclassified above, never as a user, and the independent-user count
-                  stays unknown rather than zero: the classifier is an address list, so a wallet we funded but do not operate
-                  could have been driven by anyone, and zero unclassified proves only that every wallet is accounted for.
-                </p>
-              </>
-            ) : (
-              <p className="jb-tiny" style={{ marginTop: 6 }}>
-                Each buying wallet is classified, with how it is known, in{' '}
-                <a className="jb-tiny jb-link" href={TEAM_LIST_HREF} target="_blank" rel="noreferrer">api/src/team-wallets.json</a>;
-                we claim only the wallets listed there.
-              </p>
-            )}
-          </>
-        ) : (
-          <p className="jb-sub" style={{ marginTop: 8 }}>
-            {statsFailed
-              ? 'The devnet read did not answer, so these counts are unknown rather than zero. Reload to try again.'
-              : 'Reading the program\u2019s accounts\u2026'}
-          </p>
-        )}
       </section>
 
       <section className="jb-card">
