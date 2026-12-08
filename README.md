@@ -4,7 +4,7 @@
 
 **Live on devnet: [jumpback-rho.vercel.app](https://jumpback-rho.vercel.app)** · API: [jumpback-api.onrender.com/health](https://jumpback-api.onrender.com/health)
 
-Open the app, connect a devnet wallet (Phantom or any injected wallet, network set to Devnet), and buy the ticket: the buy control, then confirm in the wallet. Nothing to install, no account, no sign-up, and no API key to read the proofs. Every figure on the page is read live from devnet RPC and stamped with the time it was read, and the app will not sign a purchase above its $4.05 cap. That cap is the app's guard, not one the chain enforces: `create_ticket` measures what was spent as a balance the buyer's own client supplies before the first buy, so the program cannot verify it.
+Open the app, connect a devnet wallet (Phantom or any injected wallet, network set to Devnet), and buy the ticket: the buy control, then confirm in the wallet. Nothing to install, no account, no sign-up, and no API key to read the proofs. Every live figure on the page is read from devnet RPC at page load and stamped with the time it was read, and the two numbers the proof page prints as recorded measurements are labelled as records rather than reads. The app will not sign a purchase above its $4.05 cap. That cap is the app's guard, not one the chain enforces: `create_ticket` measures what was spent as a balance the buyer's own client supplies before the first buy, so the program cannot verify it.
 
 > Your pay lands Friday but SOL can jump before then. A four-rung ticket on the Friday ladder costs $4.00, with the pm-AMM's $0.08 fee inside that, and the app will not sign a purchase above $4.05. Each YES pays $1.00 if its strike clears at Friday 20:00 UTC, and a rung pays whether or not the others do. What each rung pays moves with the pools, so the app prints it live and stamps the slot it read it at.
 
@@ -189,7 +189,7 @@ From `docs/BUILD-PLAN-PAYDAY-TICKET.md` §9. Checked means proven live on devnet
 - [x] `max_cost` slippage guard, proven: a ticket whose cap is too low reverts with Custom 28, and one with too few tokens reverts with Custom 29.
 - [x] Creator-fee sweep proven on chain, once: 10,000 raw mUSDC swept to the creator by a PDA-signed instruction on rung 1 (`3pDhaMn9QNR6gmhd31qxpT1eUjjsg6aYq8sQsL7aJgpgK2AUH6fH9gAPNdyKBmPWqP2vYWTyS4f7NFJSg17raSET`, slot 530474904, `err: null`). That was before the 2026-12-08 04:29 UTC upgrade, so it is not re-proven on the current build, and the fees accrued on rungs 2-4 have not been swept.
 - [x] A real-strike Friday ladder open: ladder 1797019200, +3/+6/+9/+12%, ends Fri 2026-12-11 20:00 UTC. Its rungs are quoted live by the app. Every wallet that has bought is ours and the roles are listed in this repo.
-- [~] Public site live at https://jumpback-rho.vercel.app, reading SOL/USD and the four pm-AMM markets from devnet RPC in the browser, with the wallet path wired. A dedicated `/verify` page is in progress; the proof page carries the transactions today.
+- [~] Public site live at https://jumpback-rho.vercel.app, reading SOL/USD and the four pm-AMM markets from devnet RPC in the browser, with the wallet path wired. A dedicated `/verify` page is in progress. The proof page counts tickets and ladders from the program's own accounts and states the settle rule; the transaction-by-transaction record is in `docs/TICKET-EVIDENCE.md`, not on the page.
 - [x] Upgrade authority disclosed: it is a single devnet key (BRP1rUzF…), stated plainly here rather than moved to a multisig.
 - [ ] **No other team's name in this repo.** No other team's name appears in any file this README asks you to read, and the three internal notes files that carried other entries' names and program ids are deleted at HEAD. They remain in the commit history a clone still fetches, so the box stays unticked until that history is rewritten, which is a force-push and has not been done.
 - [x] No secrets in this repo.
@@ -250,7 +250,7 @@ The program deploys on devnet only, SBPF v3 (SIMD-0500 rejects v0/v1/v2). What a
 5. Re-derive the whole thing yourself: `node api/scripts/verify-chain.mjs` prints PASS or FAIL for every claim with no wallet and no API key.
 6. To sign a purchase, connect a devnet wallet (Phantom, network set to Devnet). Devnet mUSDC comes from a faucet. The app never asks for a seed phrase or a private key, and nothing in it can move mainnet funds.
 
-**Walkthrough video: pending.** This line will carry the link to the 90-second demo as soon as it is filmed; it is the one unfinished sentence in this README.
+**Walkthrough video: pending.** This line will carry the link to the 90-second demo as soon as it is filmed.
 
 ## Verify it yourself, no wallet and no API key
 
@@ -268,7 +268,7 @@ What it checks:
 - each recorded buy transaction is on chain with `err: null`, moved the recorded mUSDC, and delivered the recorded YES into the buyer's YES mint (the mint is matched to its rung by its mint authority, the rung's market account)
 - each claim transaction is on chain with `err: null` and paid the recorded amount
 
-Exit code is 0 only when every claim holds, so it drops straight into CI. `SOLANA_RPC_URL` overrides the endpoint; a mainnet URL is refused outright, because this repo is devnet only. Last run at 2026-12-08 00:13 EET: 60 claims, 60 PASS, 0 FAIL.
+Exit code is 0 only when every claim holds, so it drops straight into CI. `SOLANA_RPC_URL` overrides the endpoint; a mainnet URL is refused outright, because this repo is devnet only. Last run at 2026-12-08 07:12 EET from a fresh clone: 60 claims, 60 PASS, 0 FAIL.
 
 ## Docs
 
