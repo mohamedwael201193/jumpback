@@ -271,25 +271,28 @@ jumpback/
 ├── README.md                 # this file: the product, the proof, the limits
 ├── package.json              # root scripts only: `npm run verify:chain`
 ├── program/                  # the resolver program (Rust, SBPF v3, devnet only)
-│   ├── Cargo.toml
-│   ├── Cargo.lock
-│   └── src/lib.rs            # create_ladder / create_round / record_print / resolve
+│   ├── src/lib.rs            # create_ladder / create_round / record_print / resolve
+│   └── tests/                # LiteSVM tests against the binaries deployed on devnet
 ├── web/                      # the app and the landing page (Vite + TypeScript), deployed
 │   ├── src/chain/            # pm-AMM quote, swap and ticket builders, RPC reads
+│   ├── src/ui/               # the purchase flow, the wallet path, the guards
+│   ├── src/routes/           # the app's screens
 │   ├── src/landing/          # the landing page's live writer
+│   ├── src/public/           # the recorded capture the app ships, and the traction snapshot
 │   └── scripts/              # build steps, including the landing hook checker
-├── api/                      # the API (Express), deployed: receipts index, ladder state, /verify
+├── api/                      # the API (Express): receipts index, ladder state, /verify data
 │   ├── src/                  # server, RPC reads, account decoders, quote math, seed
 │   ├── snapshot.json         # the recorded devnet capture the verifier checks against
-│   ├── README.md             # what the service serves and how to run it
-│   └── scripts/verify-chain.mjs   # the keyless verifier below
-├── archiver/                 # saves the Pyth update bytes seen inside the settle window as evidence
+│   ├── scripts/verify-chain.mjs   # the keyless verifier below
+│   └── README.md             # what the service serves and how to run it
 ├── crank/                    # the settlement crank: records the print and resolves (service.mjs)
+├── archiver/                 # stores the Pyth update bytes seen inside the settle window, as evidence
 ├── keeper/                   # the settlement keeper: specification and runbook, not deployed
-├── .github/workflows/        # program-build.yml: builds the program, deploys nothing
+├── .github/workflows/        # program-build.yml: builds the program, runs its tests, deploys nothing
 └── docs/
     ├── BUILD-PLAN-PAYDAY-TICKET.md   # the product spec, the pricing model and the build order
     ├── TICKET-EVIDENCE.md            # every devnet transaction, re-fetched
+    ├── RISK.md                       # the risks, each tied to the mechanism that creates it
     └── WHAT-IS-NEW.md                # what was written here, and what was not
 ```
 
