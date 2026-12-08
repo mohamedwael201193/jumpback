@@ -1,0 +1,22 @@
+{
+  "note": "Purchases made by us, or by a reviewer running our app, while testing the live product end to end. A wallet here is not an independent user and is never counted as one. Every entry names the ticket PDA and the slot that created it, so the claim is checkable on chain; the wallet's key is not held by us, which is why it is not on the team list either.",
+  "rule": "A wallet that bought a ticket is counted as an independent user only if it is absent from both this file and api/src/team-wallets.json. Anything else is unclassified and prints as such, never as a user.",
+  "purchases": [
+    {
+      "wallet": "2nVmhk9DmNXvymrAExdEvG6h8LQmQQ3XmtNZdWajhveo",
+      "ticket": "6wn5DbLmaVK1MJVDeomGVXB8qzYY2hLUxme7GRHUmdCy",
+      "createdSlot": 530776103,
+      "createdAt": "2026-12-08T09:22:51Z",
+      "note": "round-4 review purchase on the live app",
+      "keyHeld": false
+    },
+    {
+      "wallet": "5cxQdFccwbVnx8CgS2YAMKi1WKC7g6q53Smm77XCDCw",
+      "ticket": "7Ymdbwq4ffN7wH9iiBwjXbzYD1LQpLUXNyQK72XfWhvD",
+      "createdSlot": 530779543,
+      "createdAt": "2026-12-08T09:36:35Z",
+      "note": "our own fix-pass purchase on the live app",
+      "keyHeld": false
+    }
+  ]
+}

@@ -7,6 +7,10 @@ const PYTH = '7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE';
 const txLink = (sig: string) => `https://solscan.io/tx/${sig}?cluster=devnet`;
 const TEAM_LIST_URL = 'https://raw.githubusercontent.com/mohamedwael201193/jumpback/main/api/src/team-wallets.json';
 const TEAM_LIST_HREF = 'https://github.com/mohamedwael201193/jumpback/blob/main/api/src/team-wallets.json';
+const AUDIT_LIST_URL = 'https://raw.githubusercontent.com/mohamedwael201193/jumpback/main/api/src/audit-purchases.json';
+const AUDIT_LIST_HREF = 'https://github.com/mohamedwael201193/jumpback/blob/main/api/src/audit-purchases.json';
+
+type AuditPurchase = { wallet: string; ticket: string; createdAt: string; note?: string };
 
 // One live read of the API, which reads the program's own accounts on every request.
 // Every count on this page comes from this object; nothing is typed in.
@@ -82,6 +86,22 @@ export default function Proof() {
       .catch(() => {});
     return () => { live = false; };
   }, []);
+  // The purchases we made ourselves, so a wallet off the team list is not read as a stranger.
+  // Same file the README points at; nothing about it is typed into this page.
+  const [audit, setAudit] = useState<Record<string, AuditPurchase> | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch(AUDIT_LIST_URL)
+      .then((r) => r.json())
+      .then((j: { purchases?: AuditPurchase[] }) => {
+        if (!live || !j || !Array.isArray(j.purchases)) return;
+        const m: Record<string, AuditPurchase> = {};
+        for (const x of j.purchases) if (x && x.wallet) m[x.wallet] = x;
+        setAudit(m);
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
   useEffect(() => {
     let live = true;
     const url = `${window.location.origin}/api/stats`;
@@ -99,14 +119,17 @@ export default function Proof() {
     if (!teamClass || !list || list.length === 0) return null;
     let ours = 0;
     let funded = 0;
-    let other = 0;
+    let mine = 0;
+    let unclassified = 0;
+    const auditPurchases: AuditPurchase[] = [];
     for (const w of list) {
       const k = teamClass[w];
       if (k === 'team' || k === 'team-not-held') ours += 1;
       else if (k === 'team-funded') funded += 1;
-      else other += 1;
+      else if (audit && audit[w]) { mine += 1; auditPurchases.push(audit[w]); }
+      else unclassified += 1;
     }
-    return { ours, funded, other, total: list.length };
+    return { ours, funded, mine, unclassified, auditPurchases, total: list.length };
   })();
 
   return (
@@ -189,12 +212,31 @@ export default function Proof() {
               <>
                 <div className="jb-mono" style={{ fontSize: 13, marginTop: 10 }}>
                   Buying wallets on this read: {split.ours} ours · {split.funded} funded by us, not operated by us ·{' '}
-                  {split.other} not on our list
+                  {split.mine} our own audit purchases · {split.unclassified} unclassified
+                </div>
+                <div className="jb-mono" style={{ fontSize: 13, marginTop: 4 }}>
+                  Independent users: {split.unclassified}
                 </div>
                 <p className="jb-tiny" style={{ marginTop: 6 }}>
                   A wallet counts as ours only if{' '}
                   <a className="jb-tiny jb-link" href={TEAM_LIST_HREF} target="_blank" rel="noreferrer">api/src/team-wallets.json</a>{' '}
-                  lists it as a key we hold or a wallet we demonstrably operate. Anything else is not claimed, whatever it is.
+                  lists it as a key we hold or a wallet we demonstrably operate. The {split.mine === 1 ? 'wallet' : `${split.mine} wallets`} in
+                  the audit bucket {split.mine === 1 ? 'is' : 'are'} off that list because we do not hold the key, and {split.mine === 1 ? 'it is' : 'they are'} ours all the same:
+                </p>
+                <div className="jb-mono" style={{ fontSize: 13, marginTop: 4, lineHeight: 1.9 }}>
+                  {split.auditPurchases.map((a) => (
+                    <div key={a.ticket}>
+                      ticket <a href={explorer(a.ticket)} target="_blank" rel="noreferrer">{a.ticket}</a> bought by{' '}
+                      <span className="jb-nowrap">{a.wallet.slice(0, 8)}…</span> at {a.createdAt.replace('T', ' ').replace('Z', ' UTC')}
+                      {a.note ? ` (${a.note})` : ''}
+                    </div>
+                  ))}
+                </div>
+                <p className="jb-tiny" style={{ marginTop: 6 }}>
+                  They are recorded, with the slot that created each ticket, in{' '}
+                  <a className="jb-tiny jb-link" href={AUDIT_LIST_HREF} target="_blank" rel="noreferrer">api/src/audit-purchases.json</a>.
+                  A wallet in neither file prints as unclassified above, never as a user: that number is the only one we call
+                  independent users, and it is counted here rather than asserted.
                 </p>
               </>
             ) : (
