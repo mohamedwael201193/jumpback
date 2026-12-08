@@ -162,9 +162,12 @@ export default function Proof() {
         <div className="jb-eyebrow">Recovery: frozen rungs, settled on chain</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
           The program refuses to settle on a print it cannot verify, so a rung whose ten-minute settlement window passed
-          with nobody recording a print stays open forever. That is a real failure and it happened here. Three ladders
-          below were past their end with no print recorded. All twelve of their rungs are now settled, by posting a price
-          update that was already signed and on chain, and without upgrading the program.
+          with nobody recording a print stays open until someone posts a price update for it from outside the program.
+          That is a real failure and it happened here. <b>Every rung on this devnet deployment is now settled,
+          {c ? `${c.settled} of ${c.rungs}` : 'all of them'}</b>, including the 22 that had been stuck past their end. The
+          three ladders below were closed by hand with an update the pusher had already posted, and without upgrading the
+          program. The last 22 were closed with signed historical updates fetched from the price service, described under
+          the limit below.
         </p>
         {RECOVERED.map((r) => (
           <div key={r.ladder} className="jb-mono" style={{ fontSize: 13, marginTop: 14, lineHeight: 1.9 }}>
@@ -194,17 +197,20 @@ export default function Proof() {
           reached it; the one we could recover gives the same three-Yes-one-No outcome.
         </p>
         <p className="jb-sub" style={{ marginTop: 10 }}>
-          <b>The limit, stated plainly.</b> This recovery is not permissionless. It reuses a guardian-signed update the
-          devnet pusher had already posted, and the pusher reclaims that account: every in-window update we went back for
-          on another ladder had already been reclaimed. So a missed window is recoverable in practice only while the
-          signed update is still on chain, which in our own runs meant hours, sometimes most of a day, but never
-          indefinitely. It is not a general recovery: <b>{c ? `the ${c.late} rungs` : 'the rungs'} still open past their end
-          cannot be closed this way</b>, because each one needs an in-window update that is still on chain and we have none
-          left that we can reach. Measured from each print&apos;s publish_time to the blockTime of the record_print transaction cited
-          above, the three updates we used were 19h34m (70,428 s), 16h53m (60,816 s) and 25h12m (90,763 s) old when we
-          recorded them, and the 25h12m one is the longest we have managed. Closing this
-          properly needs a program upgrade: record the print while the window is live, or let the program accept a
-          signed update at any time.
+          <b>The limit, stated plainly.</b> This recovery is not permissionless in the way that matters: it needs a price
+          source from outside the program. Closing a missed window means obtaining a signed update for that window&apos;s
+          seconds, and for the last 22 rungs that was a keyed historical call to the Hermes-compatible endpoint, one signed
+          update per window taken as the earliest inside that window, posted through the receiver&apos;s
+          <code> postUpdateAtomic</code>: six windows, twelve post transactions, twenty-two resolves, every one with a null
+          error. The encoding matters and is worth stating: <code>base64</code>, because <code>hex</code> returns a bare VAA
+          that the receiver rejects as an invalid accumulator message.
+        </p>
+        <p className="jb-sub" style={{ marginTop: 8 }}>
+          None of that is something the program can do on its own, which is exactly why it now refuses to settle before the
+          recording window has closed: the print has to be recorded while the window is live. Measured from each
+          print&apos;s publish_time to the blockTime of the record_print transaction cited above, the three updates we used
+          first were 19h34m (70,428 s), 16h53m (60,816 s) and 25h12m (90,763 s) old when we recorded them, and the 25h12m
+          one is the longest we have managed.
         </p>
         <p className="jb-sub" style={{ marginTop: 8 }}>
           <b>Who did it in production: us.</b> The settlement crank is a script we run by hand, not a live service, and it
@@ -341,8 +347,8 @@ export default function Proof() {
             5Y21kDPwfFyypW4GXVQoV91VSsjubavffES6oDqSFsR4yBs4gM2k2gufdaopKaumtmhm74aVVgf6smKCQbbzUASN</div>
         </div>
         <p className="jb-tiny" style={{ marginTop: 8 }}>
-          The recovery section above is why this capture no longer matches: it recorded 34 open past-end rungs, and the
-          recovery settles twelve of them. Who bought is classified live in the block above, against both records, and is
+          The recovery section above is why this capture no longer matches: it recorded 34 open past-end rungs, and every
+          one of them has since been settled. Who bought is classified live in the block above, against both records, and is
           the only place to read it.
         </p>
       </section>
