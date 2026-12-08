@@ -109,14 +109,20 @@ export default function TicketRoute() {
   // chain decides what already happened, not the record.
   useEffect(() => {
     let alive = true;
-    if (!publicKey) { setRec(null); setLanded(null); return; }
+    // Every exit from this effect clears the flag. It used to be cleared only in a .finally
+    // guarded by `alive`, so a re-run (a new connection object, a wallet that connects a
+    // second later) left the card on "Reading the chain…" with the button disabled and no
+    // request in flight: observed live at 09:21 UTC on 2026-12-08, still stuck after a
+    // reload. The read itself is now bounded, like the balance read above it.
+    const stop = () => { if (alive) setChecking(false); };
+    if (!publicKey) { setRec(null); setLanded(null); stop(); return () => { alive = false; }; }
     const stored = readPurchase(publicKey.toBase58());
     const r = isResumable(stored) ? stored : null;
     setRec(stored && !r ? null : r);
     setLanded(null);
-    if (!r) return;
+    if (!r) { stop(); return () => { alive = false; }; }
     setChecking(true);
-    reconcile(connection, publicKey, r)
+    withTimeout(reconcile(connection, publicKey, r), 15_000, 'the chain read timed out')
       .then((l) => {
         if (!alive) return;
         setLanded(l);
@@ -127,7 +133,7 @@ export default function TicketRoute() {
         }
       })
       .catch(() => { if (alive) setLanded(null); })
-      .finally(() => { if (alive) setChecking(false); });
+      .finally(stop);
     return () => { alive = false; };
   }, [publicKey, connection]);
 
