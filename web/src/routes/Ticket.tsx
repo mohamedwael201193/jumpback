@@ -306,6 +306,8 @@ export default function TicketRoute() {
           ? 'The devnet drip that funds the in-page burner has no budget left, so this purchase cannot be paid for. Nothing has been sent.'
           : null;
   const canSign = blockReason === null;
+  // The button says which step it is on, so the one label a person stares at is never still.
+  const runningIdx = lines.findIndex((l) => l.status === 'run');
 
   const printAt = new Date(FRIDAY.endTs * 1000);
   const printLabel = `${printAt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${String(printAt.getUTCHours()).padStart(2, '0')}:${String(printAt.getUTCMinutes()).padStart(2, '0')} UTC`;
@@ -939,7 +941,7 @@ export default function TicketRoute() {
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Wallet</span><span className="jb-row__val">{publicKey?.toBase58().slice(0, 6)}…{publicKey?.toBase58().slice(-4)}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr' }}><span className="jb-row__sub">{walletPk
                 ? 'Signed by your connected wallet, one prompt per step below.'
-                : 'No wallet is connected. This page made a burner key inside itself and signs with it, funded from the devnet drip when you press send: that is why it reads 0.00 mUSDC now.'}</span></div>
+                : 'No wallet is connected. This page made a burner key inside itself and signs with it; the devnet drip tops it up when you press send.'}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Program</span><span className="jb-row__val">{PROGRAM_ID.toBase58().slice(0, 6)}…</span></div>
             </div>
             <p className="jb-tiny" style={{ marginTop: 8 }}>
@@ -981,7 +983,7 @@ export default function TicketRoute() {
             <div className="flex gap-2" style={{ marginTop: 16, flexWrap: 'wrap' }}>
               <button className="jb-btn jb-btn--primary" disabled={busy || !canSign} onClick={() => void run('prep')}>
                 {busy
-                  ? 'Sending…'
+                  ? (runningIdx >= 0 ? `Step ${runningIdx + 1} of ${lines.length}` : 'Sending…')
                   : !publicKey
                     ? 'Connect a wallet to send'
                     : !canSign
