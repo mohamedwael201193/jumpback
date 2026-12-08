@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
+import { useDemoWallet } from "../ui/demoWallet";
 import { PublicKey } from '@solana/web3.js';
 
 import Chart from '../ui/Chart';
@@ -16,7 +17,12 @@ const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 export default function Overview() {
   const { price, series, error: priceError } = useLivePrice();
   const { quote, error: quoteError } = useFridayQuote();
-  const { publicKey, connected } = useWallet();
+  const { publicKey: walletPk } = useWallet();
+  // Same rule as the ticket screen: an extension when there is one, a keypair generated
+  // in the page when there is not, so the journey describes the path a stranger takes.
+  const demo = useDemoWallet();
+  const publicKey = walletPk ?? demo.publicKey;
+  const connected = Boolean(publicKey);
   const { connection } = useConnection();
   const cd = useCountdown(FRIDAY.endTs);
   const [census, setCensus] = useState<Census | null>(null);
@@ -63,7 +69,7 @@ export default function Overview() {
     const priced = !!q;
     const bought = ticketOnChain === true;
     return [
-      { label: 'Connect', hint: connected ? 'Wallet linked' : 'Your wallet', state: connected ? 'done' : 'now' },
+      { label: 'Wallet', hint: walletPk ? 'Your wallet' : 'Demo wallet, made in this page', state: connected ? 'done' : 'now' },
       { label: 'Price', hint: priced ? 'Live from the pm-AMM' : 'Read the four markets', state: priced && connected ? 'done' : connected ? 'now' : 'todo' },
       { label: 'Sign', hint: bought ? 'Signed' : 'Eight approvals, one ticket', state: bought ? 'done' : priced && connected ? 'now' : 'todo' },
       { label: 'Receipt', hint: bought ? 'Held on chain' : 'Prints when the ticket lands', state: bought ? 'done' : 'todo' },
