@@ -1,11 +1,16 @@
 {
   "note": "Recorded team wallets (devnet). A wallet is classified 'team' only if it is on this list, and every entry names how we know. Wallets funded directly by the funder key below are team; wallets funded by the demo drip at the drip amount are visitor wallets created in a browser. Anything else is 'unknown', never 'independent'. Regenerate/verify the funding evidence with `npm run chain:index`.",
   "drip": {
-    "funder": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
-    "solLamports": 10000000,
+    "funder": "7D6eq5DupJVyYxPiEBHGzhyLDnEqcccLmkYpZSGp3dp8",
+    "solLamports": 20000000,
     "usdcRaw": 5000000,
-    "source": "web/api/drip.ts defaults DRIP_SOL=0.01 SOL and DRIP_USDC=5 mUSDC; the funder pubkey is the DEMO_FUNDER_KEYPAIR the service reports from GET /api/drip",
-    "why": "A visitor wallet is created in the visitor's browser and funded by this key at exactly these amounts. A plain transfer from the same key in any other amount is one of ours. That is the only on-chain difference between the two."
+    "source": "web/api/drip.ts defaults DRIP_SOL and DRIP_USDC; the funder is the DEMO_FUNDER_KEYPAIR the service reports from GET /api/drip. Read from chain: 7D6eq5DupJVyYxPiEBHGzhyLDnEqcccLmkYpZSGp3dp8 pays 20,000,000 lamports to each new visitor wallet.",
+    "why": "A visitor wallet is created in the visitor's browser and funded by this key at exactly these amounts, so funding from it at this amount means the key was created in a browser, not by the team. Funding is evidence, not classification: the classifier is the address list below.",
+    "previous": {
+      "funder": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
+      "solLamports": 10000000,
+      "note": "earlier drip funder at 0.01 SOL; the drip moved to 7D6eq5Du... at 0.02 SOL"
+    }
   },
   "wallets": [
     {

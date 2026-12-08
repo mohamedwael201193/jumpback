@@ -18,13 +18,30 @@ const chain = chainModule.default || chainModule;
 const { finalizedSlot } = tractionModule.default || tractionModule;
 
 const dest = process.argv[2] || '/downloads/wallets-table.md';
-const idx = await chain.index();
+
+// The public devnet RPC rate-limits, and this script makes one call per owner
+// plus one per funding history. A 429 is a busy endpoint, not a failed row, so
+// it is retried with backoff instead of killing the table.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function withRetry(fn, tries = 5) {
+  for (let i = 0; i < tries; i += 1) {
+    try {
+      return await fn();
+    } catch (e) {
+      const busy = /429|Too Many Requests|fetch failed|timed out/i.test(String(e && e.message));
+      if (!busy || i === tries - 1) throw e;
+      await sleep(800 * 2 ** i);
+    }
+  }
+  return null;
+}
+const idx = await withRetry(() => chain.index());
 const slot = await finalizedSlot();
 
 const owners = [...new Set(idx.tickets.map((t) => t.owner))].sort();
 const rows = [];
 for (const owner of owners) {
-  const cls = await chain.classify(owner);
+  const cls = await withRetry(() => chain.classify(owner));
   const mine = idx.tickets.filter((t) => t.owner === owner);
   rows.push({
     owner,
@@ -37,7 +54,7 @@ for (const owner of owners) {
     fundingSig: cls.funding && cls.funding.sig ? cls.funding.sig : null,
     fundingFrom: cls.funding && cls.funding.source ? cls.funding.source : null,
     fundingLamports: cls.funding && cls.funding.lamports ? cls.funding.lamports : null,
-    firstPurchase: await chain.firstPurchase(owner, idx.tickets),
+    firstPurchase: await withRetry(() => chain.firstPurchase(owner, idx.tickets)),
   });
 }
 

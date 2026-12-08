@@ -216,17 +216,10 @@ function classifyFrom(pubkey, evidence) {
       evidence: `drip tx ${evidence.sig} at ${evidence.blockTime ? new Date(evidence.blockTime * 1000).toISOString() : 'unknown time'}`,
     };
   }
-  // Any recorded team wallet that funded this one makes it ours by funding. The
-  // funder does not have to be the drip funder: the team has more than one, and
-  // hard-coding a single address is what let two funded buyers read as unknown.
-  const recordedFunder = evidence.source ? TEAM.get(evidence.source) : null;
-  if (recordedFunder) {
-    return {
-      walletClass: 'team-funded',
-      basis: `funded directly by recorded team wallet ${evidence.source}${recordedFunder.role ? ` (${recordedFunder.role.split(':')[0]})` : ''} before its first purchase; nothing else is known about who operates it`,
-      evidence: `${evidence.lamports} lamports from ${evidence.source} in tx ${evidence.sig} at ${evidence.blockTime ? new Date(evidence.blockTime * 1000).toISOString() : 'unknown time'}`,
-    };
-  }
+  // Funding is a note, never the classifier. Team is an address allowlist: a
+  // wallet is ours because a person recorded that address with a reason, not
+  // because of who paid its rent. Inferring team from the funding trail is how a
+  // visitor funded by the demo drip would end up counted as one of ours.
   if (DRIP_FUNDER && evidence.source === DRIP_FUNDER) {
     // Funded from our wallet, but that is all it shows. Not team (we may not
     // operate it) and not independent (it is our money that created it).

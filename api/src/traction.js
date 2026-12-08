@@ -67,12 +67,14 @@ async function finalizedSlot() {
 // branches rather than a nullable field, because a null here reads as "no
 // statement to make", which is the opposite of what it means: nobody outside
 // the team has used the product yet.
+const DRIP_SENTENCE = 'The demo drip funds visitor wallets from the same address, so a visitor who buys appears as a new owner funded by it and is counted as a visitor, not as ours.';
+
 function statementFor(totals) {
   const ext = (totals && totals.externalWallets) || { wallets: 0, tickets: 0 };
   if (!ext.wallets) {
-    return 'No independent tester has used the product yet. Every wallet that has bought a ticket is on the recorded list (a key we hold, a wallet we used without holding its key, or a wallet funded from ours), or it is unknown; all of those are counted above and none of them is traction. This is stated plainly, not hidden.';
+    return `No independent tester has used the product yet. Every wallet that has bought a ticket is on the recorded address list (a key we hold, a wallet we used without holding its key, or a wallet we funded ourselves); none of them is traction. ${DRIP_SENTENCE} This is stated plainly, not hidden.`;
   }
-  return `${ext.wallets} independent tester wallet(s) bought ${ext.tickets} ticket(s) on devnet, each with the signature behind it in independentTesters.signatures.`;
+  return `${ext.wallets} independent tester wallet(s) bought ${ext.tickets} ticket(s) on devnet, each with the signature behind it in independentTesters.signatures. ${DRIP_SENTENCE}`;
 }
 
 
