@@ -549,6 +549,13 @@ export default function TicketRoute() {
                 {busy ? 'Sending…' : 'Review and sign'}
               </button>
             )}
+            {!q && !busy && (
+              <p className="jb-tiny" style={{ marginTop: 8 }}>
+                The button is disabled because the quote has not loaded yet: the four prices come from a live read of the
+                pm-AMM pools on devnet, and the button enables the moment they arrive. If it stays disabled, the read
+                failed rather than being slow, and reloading is the only thing that helps.
+              </p>
+            )}
             {repayable === false && (
               <p className="jb-tiny jb-bad" style={{ marginTop: 8 }}>
                 At this quote the four legs can pay at most {usd(ceiling ?? 0)} and the ticket costs {usd(ticketCost)}.
