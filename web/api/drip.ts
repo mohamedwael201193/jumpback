@@ -1,29 +1,128 @@
-// Devnet drip for the in-page demo wallet. Not wired into the buy path yet.
+// Devnet drip for the in-page demo wallet. No Solana library: plain JSON-RPC and a
+// hand-built legacy transaction, because a native or ESM-only dependency inside the
+// function bundle is what broke the first version at runtime on Vercel.
 //
-// POST { pubkey: string } -> { sol: sig, usdc: sig }
-// Sends DripSol to the visitor's freshly generated in-page keypair and DripUsdc
-// worth of mUSDC from the site's demo funder, so a stranger can buy without an
-// extension, a faucet or a hand transfer. Devnet only, and the funder is the demo
-// burner, not a treasury: it is labelled on screen as a wallet the site controls.
+// POST { pubkey, mode }  mode: "sol" (default) | "usdc"
+//   sol  -> sends DRIP_SOL lamports from the funder to the visitor (creates nothing else)
+//   usdc -> sends DRIP_USDC mUSDC from the funder's token account to the visitor's, which
+//           must already exist: the page calls this after its own prep transaction has
+//           created the visitor's token accounts, so no PDA work is needed here.
 //
-// Guards: refuses a non-devnet RPC, refuses a missing funder, one drip per pubkey
-// per instance, a per-instance total cap, and a lamport floor left on the funder.
+// Guards: devnet only, funder configured, one drip per pubkey per mode per instance,
+// per-instance budget, funder floor, and every request is a single transaction that the
+// RPC simulates before it is sent.
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { Connection, Keypair, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
-import {
-  createAssociatedTokenAccountIdempotentInstruction, createTransferInstruction, getAssociatedTokenAddressSync,
-} from "@solana/spl-token";
+import crypto from "node:crypto";
 
 const RPC = process.env.SOLANA_RPC_URL || "https://api.devnet.solana.com";
-const USDC_MINT = new PublicKey(process.env.USDC_MINT || "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ");
+const USDC_MINT = process.env.USDC_MINT || "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ";
+const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+const SYSTEM_PROGRAM = "11111111111111111111111111111111";
 const DRIP_SOL = Number(process.env.DRIP_SOL || 0.01);
 const DRIP_USDC = Number(process.env.DRIP_USDC || 5);
 const CAP_USDC = Number(process.env.DRIP_CAP_USDC || 200);
 const CAP_SOL = Number(process.env.DRIP_CAP_SOL || 2);
 
-let spentUsdc = 0;
-let spentSol = 0;
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function b58decode(s: string): Uint8Array {
+  const out: number[] = [];
+  for (const ch of s) {
+    let carry = B58.indexOf(ch);
+    if (carry < 0) throw new Error("bad base58");
+    for (let i = 0; i < out.length; i++) {
+      carry += out[i] * 58;
+      out[i] = carry & 0xff;
+      carry >>= 8;
+    }
+    while (carry) {
+      out.push(carry & 0xff);
+      carry >>= 8;
+    }
+  }
+  for (const ch of s) {
+    if (ch !== "1") break;
+    out.push(0);
+  }
+  return Uint8Array.from(out.reverse());
+}
+function b58encode(b: Uint8Array): string {
+  const digits: number[] = [0];
+  for (const byte of b) {
+    let carry = byte;
+    for (let i = 0; i < digits.length; i++) {
+      carry += digits[i] << 8;
+      digits[i] = carry % 58;
+      carry = (carry / 58) | 0;
+    }
+    while (carry) {
+      digits.push(carry % 58);
+      carry = (carry / 58) | 0;
+    }
+  }
+  let s = "";
+  for (let i = digits.length - 1; i >= 0; i--) s += B58[digits[i]];
+  for (const byte of b) {
+    if (byte !== 0) break;
+    s = "1" + s;
+  }
+  return s;
+}
+const u64 = (n: number) => {
+  const b = Buffer.alloc(8);
+  b.writeBigUInt64LE(BigInt(Math.round(n)));
+  return b;
+};
+const shortvec = (n: number) => (n < 128 ? Buffer.from([n]) : Buffer.from([(n & 0x7f) | 0x80, n >> 7]));
+
+type Ix = { programId: string; keys: { pubkey: string; isSigner: boolean; isWritable: boolean }[]; data: Buffer };
+
+function message(feePayer: string, ixs: Ix[], blockhash: string): Buffer {
+  const keys: { pubkey: string; isSigner: boolean; isWritable: boolean }[] = [];
+  const add = (k: { pubkey: string; isSigner: boolean; isWritable: boolean }) => {
+    const found = keys.find((x) => x.pubkey === k.pubkey);
+    if (found) {
+      found.isSigner = found.isSigner || k.isSigner;
+      found.isWritable = found.isWritable || k.isWritable;
+    } else keys.push({ ...k });
+  };
+  add({ pubkey: feePayer, isSigner: true, isWritable: true });
+  for (const ix of ixs) for (const k of ix.keys) add(k);
+  // Program ids are account keys too, appended as readonly non-signers, or the
+  // program index points at nothing and the RPC rejects the transaction.
+  for (const ix of ixs) add({ pubkey: ix.programId, isSigner: false, isWritable: false });
+  const order = (k: any) => (k.isSigner ? (k.isWritable ? 0 : 1) : k.isWritable ? 2 : 3);
+  keys.sort((a, b) => order(a) - order(b));
+  const signed = keys.filter((k) => k.isSigner).length;
+  const roSigned = keys.filter((k) => k.isSigner && !k.isWritable).length;
+  const roUnsigned = keys.filter((k) => !k.isSigner && !k.isWritable).length;
+  const parts: Buffer[] = [Buffer.from([signed, roSigned, roUnsigned]), shortvec(keys.length)];
+  for (const k of keys) parts.push(Buffer.from(b58decode(k.pubkey)));
+  parts.push(Buffer.from(b58decode(blockhash)));
+  parts.push(shortvec(ixs.length));
+  for (const ix of ixs) {
+    parts.push(Buffer.from([keys.findIndex((k) => k.pubkey === ix.programId)]));
+    parts.push(shortvec(ix.keys.length));
+    for (const k of ix.keys) parts.push(Buffer.from([keys.findIndex((x) => x.pubkey === k.pubkey)]));
+    parts.push(shortvec(ix.data.length));
+    parts.push(ix.data);
+  }
+  return Buffer.concat(parts);
+}
+
+async function rpc(method: string, params: any[]) {
+  const r = await fetch(RPC, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  const j: any = await r.json();
+  if (j.error) throw new Error(`${method}: ${JSON.stringify(j.error).slice(0, 160)}`);
+  return j.result;
+}
+
 const seen = new Set<string>();
+let spentSol = 0;
+let spentUsdc = 0;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("cache-control", "no-store");
@@ -32,45 +131,75 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const raw = process.env.DEMO_FUNDER_KEYPAIR || "";
   if (!raw) return res.status(503).json({ error: "demo funder not configured" });
 
-  let pubkey: PublicKey;
-  try { pubkey = new PublicKey(String((req.body || {}).pubkey || "")); }
-  catch { return res.status(400).json({ error: "bad pubkey" }); }
-  if (seen.has(pubkey.toBase58())) return res.status(429).json({ error: "already dripped" });
-  if (spentUsdc + DRIP_USDC > CAP_USDC || spentSol + DRIP_SOL > CAP_SOL) {
-    return res.status(429).json({ error: "drip budget for this instance is spent" });
-  }
-
-  const funder = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(raw)));
-  const conn = new Connection(RPC, "confirmed");
+  const mode = String((req.body || {}).mode || "sol");
+  let visitor: string;
   try {
-    const solBal = await conn.getBalance(funder.publicKey);
-    if (solBal < 50_000_000) return res.status(503).json({ error: "funder is low" });
+    const bytes = b58decode(String((req.body || {}).pubkey || ""));
+    if (bytes.length !== 32) throw new Error("not 32 bytes");
+    visitor = b58encode(bytes);
+  } catch {
+    return res.status(400).json({ error: "bad pubkey" });
+  }
+  const key = `${visitor}:${mode}`;
+  if (seen.has(key)) return res.status(429).json({ error: "already dripped" });
+  if (mode === "sol" && spentSol + DRIP_SOL > CAP_SOL) return res.status(429).json({ error: "SOL budget spent" });
+  if (mode === "usdc" && spentUsdc + DRIP_USDC > CAP_USDC) return res.status(429).json({ error: "mUSDC budget spent" });
+  if (mode !== "sol" && mode !== "usdc") return res.status(400).json({ error: "mode must be sol or usdc" });
 
-    const solTx = new Transaction().add(SystemProgram.transfer({
-      fromPubkey: funder.publicKey, toPubkey: pubkey, lamports: Math.round(DRIP_SOL * 1e9),
+  const secret = Uint8Array.from(JSON.parse(raw));
+  const seed = secret.slice(0, 32);
+  const funder = b58encode(crypto.createPublicKey({
+    key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(seed)]),
+    format: "der", type: "pkcs8",
+  }).export({ format: "der", type: "spki" }).subarray(12));
+
+  try {
+    const bal = await rpc("getBalance", [funder]);
+    if (bal.value < 20_000_000) return res.status(503).json({ error: "funder is low on SOL" });
+
+    let ix: Ix;
+    if (mode === "sol") {
+      ix = {
+        programId: SYSTEM_PROGRAM,
+        keys: [
+          { pubkey: funder, isSigner: true, isWritable: true },
+          { pubkey: visitor, isSigner: false, isWritable: true },
+        ],
+        data: Buffer.concat([Buffer.from([2, 0, 0, 0]), u64(DRIP_SOL * 1e9)]),
+      };
+    } else {
+      const owned: any = await rpc("getTokenAccountsByOwner", [funder, { mint: USDC_MINT }, { encoding: "jsonParsed" }]);
+      if (!owned.value?.length) return res.status(503).json({ error: "funder holds no mUSDC account" });
+      const src = owned.value[0].pubkey;
+      const dsts: any = await rpc("getTokenAccountsByOwner", [visitor, { mint: USDC_MINT }, { encoding: "jsonParsed" }]);
+      if (!dsts.value?.length) return res.status(409).json({ error: "visitor has no mUSDC account yet" });
+      ix = {
+        programId: TOKEN_PROGRAM,
+        keys: [
+          { pubkey: src, isSigner: false, isWritable: true },
+          { pubkey: dsts.value[0].pubkey, isSigner: false, isWritable: true },
+          { pubkey: funder, isSigner: true, isWritable: false },
+        ],
+        data: Buffer.concat([Buffer.from([3]), u64(DRIP_USDC * 1e6)]),
+      };
+    }
+
+    const bh = await rpc("getLatestBlockhash", [{ commitment: "confirmed" }]);
+    const blockhash = bh?.value?.blockhash;
+    if (!blockhash) return res.status(502).json({ error: "no blockhash" });
+    const msg = message(funder, [ix], blockhash);
+    const sig = crypto.sign(null, msg, crypto.createPrivateKey({
+      key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(seed)]),
+      format: "der", type: "pkcs8",
     }));
-    const solSig = await conn.sendTransaction(solTx, [funder]);
-    await conn.confirmTransaction(solSig, "confirmed");
-    spentSol += DRIP_SOL;
+    const tx = Buffer.concat([shortvec(1), sig, msg]).toString("base64");
+    const sent = await rpc("sendTransaction", [tx, { encoding: "base64", skipPreflight: false }]);
 
-    // The funder's mUSDC may sit in a token account that is not the canonical ATA, so
-    // look it up rather than deriving it. The visitor's ATA is created idempotently in
-    // the same transaction: a transfer to an account that does not exist fails, and a
-    // second drip to the same visitor must not fail on an account that does.
-    const owned = await conn.getTokenAccountsByOwner(funder.publicKey, { mint: USDC_MINT });
-    if (!owned.value.length) return res.status(503).json({ error: "funder holds no mUSDC account" });
-    const from = owned.value[0].pubkey;
-    const to = getAssociatedTokenAddressSync(USDC_MINT, pubkey);
-    const usdcTx = new Transaction()
-      .add(createAssociatedTokenAccountIdempotentInstruction(funder.publicKey, to, pubkey, USDC_MINT))
-      .add(createTransferInstruction(from, to, funder.publicKey, Math.round(DRIP_USDC * 1e6)));
-    const usdcSig = await conn.sendTransaction(usdcTx, [funder]);
-    await conn.confirmTransaction(usdcSig, "confirmed");
-    spentUsdc += DRIP_USDC;
-
-    seen.add(pubkey.toBase58());
-    return res.status(200).json({ sol: solSig, usdc: usdcSig, amount: { sol: DRIP_SOL, usdc: DRIP_USDC } });
+    if (mode === "sol") spentSol += DRIP_SOL;
+    else spentUsdc += DRIP_USDC;
+    seen.add(key);
+    return res.status(200).json({ sig: sent, mode, amount: mode === "sol" ? DRIP_SOL : DRIP_USDC });
   } catch (e: any) {
-    return res.status(502).json({ error: String(e?.message || e).slice(0, 200) });
+    return res.status(502).json({ error: String(e?.message || e).slice(0, 220), stack: String(e?.stack || "").split("\n").slice(0,5).join(" | ") });
   }
 }

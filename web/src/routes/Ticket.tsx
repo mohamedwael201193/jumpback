@@ -276,6 +276,8 @@ export default function TicketRoute() {
             writePurchase(r);
           }
           setLine(i, { status: 'ok', sig: last });
+          // Demo mode: the token accounts exist now, so the mUSDC half of the drip can land.
+          if (!walletPk) await demo.dripUsdc();
         } else if (step !== 'ticket') {
           // One swap per transaction. A pm-AMM swap costs 700k-750k compute and a transaction
           // caps at 1.4M, so pairing two rungs per transaction ran out of budget on the second

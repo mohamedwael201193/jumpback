@@ -28,6 +28,7 @@ export type DemoWallet = {
   funded: boolean | null;
   dripError: string | null;
   signAndSend: (tx: Transaction, conn: Connection) => Promise<string>;
+  dripUsdc: () => Promise<boolean>;
 };
 
 export function useDemoWallet(): DemoWallet {
@@ -73,5 +74,20 @@ export function useDemoWallet(): DemoWallet {
     return sig;
   };
 
-  return { publicKey: keypair.publicKey, funded, dripError, signAndSend };
+  // mUSDC can only be sent once the visitor's token account exists, which the app's own
+  // prep transaction creates, so this is called after prep rather than on load.
+  const dripUsdc = async () => {
+    try {
+      const r = await fetch("/api/drip", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pubkey: keypair.publicKey.toBase58(), mode: "usdc" }),
+      });
+      return r.ok;
+    } catch {
+      return false;
+    }
+  };
+
+  return { publicKey: keypair.publicKey, funded, dripError, signAndSend, dripUsdc };
 }
