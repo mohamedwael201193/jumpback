@@ -841,12 +841,12 @@ html.shot #ledger{opacity:1!important;transform:none!important}
 
   <div class="record">
     <div class="rec-in">
-      <div class="num rv"><div class="n" data-count="2698">2,698</div><div class="k">Instructions attempted</div></div>
-      <div class="num rv d1"><div class="n" data-count="74">74</div><div class="k">Succeeded</div></div>
+      <div class="num rv"><div class="n" data-count="2705">2,705</div><div class="k">Transactions attempted</div></div>
+      <div class="num rv d1"><div class="n" data-count="81">81</div><div class="k">Succeeded</div></div>
       <div class="num rv d2"><div class="n" data-count="2624">2,624</div><div class="k">Refused on chain</div></div>
       <div class="num rv d3"><div class="n" data-count="33">33</div><div class="k">Rounds left open past their end</div></div>
     </div>
-    <p class="foot-note rv">Counted by replaying the program's own transaction history on 7 December 2026. No wallet outside this team has ever held a ticket: the only buyer in that run was funded from the sponsors' own devnet faucet, 1,000 mUSDC in one transaction, <b>5Y21kDPwfFyypW4GXVQoV91VSsjubavffES6oDqSFsR4yBs4gM2k2gufdaopKaumtmhm74aVVgf6smKCQbbzUASN</b>.</p>
+    <p class="foot-note rv">Counted by replaying the program's own transaction history from devnet at <span data-jb-record>03:49 UTC on 8 December 2026</span>. No wallet outside this team has ever held a ticket: the only buyer in that run was funded from the sponsors' own devnet faucet, 1,000 mUSDC in one transaction, <b>5Y21kDPwfFyypW4GXVQoV91VSsjubavffES6oDqSFsR4yBs4gM2k2gufdaopKaumtmhm74aVVgf6smKCQbbzUASN</b>.</p>
   </div>
 </section>
 
@@ -888,15 +888,18 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   if(mq.addEventListener)mq.addEventListener('change',sync);
   var base=1440;
   // The phone document is a fluid column and needs no shrink-to-fit. The desktop document is a
-  // fixed 1440 sheet, so it is scaled down when the window is narrower than that - and when the
-  // window is shorter than the fold, which is the nav plus the hero, because a laptop at 733
-  // has to be able to see the whole ticket and its Buy button without scrolling.
-  var fold=900;
+  // fixed 1440 sheet, so it is scaled down when the window is narrower than that, and centred on
+  // the stock when the window is wider. The margin is computed from the zoomed layout width, not
+  // left to auto margins: once the sheet is scaled the body can be wider than the layout viewport,
+  // and auto margins then resolve to zero and pin the sheet to the left with a band on the right.
   function fit(){
     if(base<900){document.documentElement.style.zoom='1';return;}
     var vw=document.documentElement.clientWidth||innerWidth;
-    var vh=document.documentElement.clientHeight||innerHeight;
-    document.documentElement.style.zoom=String(Math.min(1,vw/base,vh/fold));
+    var z=Math.min(1,vw/base);
+    document.documentElement.style.zoom=String(z);
+    var m=Math.max(0,(vw/z-base)/2);
+    document.body.style.marginLeft=m+'px';
+    document.body.style.marginRight=m+'px';
   }
   fit();addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,400);
 })();
