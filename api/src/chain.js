@@ -153,10 +153,10 @@ async function fundingEvidence(pubkey) {
       const info = ix.parsed && ix.parsed.info ? ix.parsed.info : null;
       if (!info) continue;
       if (ix.program === 'system' && info.destination === pubkey && info.source) {
-        source = info.source; lamports = Number(info.lamports); break;
+        source = String(info.source); lamports = Number(info.lamports); break;
       }
       if (ix.program === 'spl-token' && (info.destination === pubkey || (info.account === pubkey)) && info.source) {
-        source = info.source; mint = info.mint || null; amount = info.amount || null; break;
+        source = String(info.source); mint = info.mint || null; amount = info.amount || null; break;
       }
     }
     // Fallback: some funding transactions carry no parsed instruction for the
@@ -164,7 +164,12 @@ async function fundingEvidence(pubkey) {
     // own balance delta is read instead. The funder is then the account whose
     // balance fell by at least that amount in the same transaction.
     if (!source && tx && tx.meta && keys) {
-      const i = keys.findIndex((k) => (k && k.pubkey ? k.pubkey : k) === pubkey);
+      // accountKeys are PublicKey objects on the default encoding and strings on
+      // jsonParsed, so compare base58 either way. Comparing the object to the
+      // address string silently found nothing, which made every drip-funded
+      // wallet read as 'no readable funding history'.
+      const as58 = (k) => (typeof k === 'string' ? k : (k && k.pubkey ? k.pubkey : (k && k.toBase58 ? k.toBase58() : k)));
+      const i = keys.findIndex((k) => as58(k) === pubkey);
       if (i >= 0) {
         const pre = tx.meta.preBalances[i] || 0;
         const post = tx.meta.postBalances[i] || 0;
@@ -174,8 +179,7 @@ async function fundingEvidence(pubkey) {
             if (j === i) continue;
             const fell = (tx.meta.preBalances[j] || 0) - (tx.meta.postBalances[j] || 0);
             if (fell >= delta - 5000) {
-              const k = keys[j];
-              source = k && k.pubkey ? k.pubkey : k;
+              source = String(as58(keys[j]));
               lamports = delta;
               break;
             }

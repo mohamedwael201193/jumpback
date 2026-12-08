@@ -23,7 +23,8 @@
     "verify:chain": "node scripts/verify-chain.mjs",
     "traction:table": "node scripts/traction.mjs",
     "traction:measure": "node scripts/measure-swaps.mjs",
-    "wallets:table": "node scripts/wallets-table.mjs"
+    "wallets:table": "node scripts/wallets-table.mjs",
+    "drip:visits": "node scripts/drip-visits.mjs"
   },
   "version": "1.0.0"
 }
