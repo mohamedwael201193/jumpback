@@ -75,12 +75,37 @@ export function useDemoWallet(): DemoWallet {
     };
   }, [keypair]);
 
-  const signAndSend = async (tx: Transaction, conn: Connection) => {
+  // One attempt: a fresh blockhash, a fresh signature, one send.
+  const sendOnce = async (tx: Transaction, conn: Connection) => {
     const { blockhash } = await conn.getLatestBlockhash("confirmed");
     tx.recentBlockhash = blockhash;
     tx.feePayer = keypair.publicKey;
+    // A retry re-signs the same instructions, so the earlier signature has to go first:
+    // signing a transaction twice leaves two signatures on it and the cluster rejects it.
+    tx.signatures = [];
     tx.sign(keypair);
-    const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: false });
+    return conn.sendRawTransaction(tx.serialize(), { skipPreflight: false });
+  };
+
+  // A purchase is five or six sends in a row, and the blockhash of a transaction that was
+  // signed a minute ago is gone by the time it is submitted. Observed live at 09:21 UTC on
+  // 2026-12-08: setup confirmed, swap 1 confirmed, swap 2 refused with "Blockhash not found",
+  // which reached the visitor as "Simulation failed" with one rung bought and no ticket.
+  // The fix is to re-sign the same instructions against a fresh blockhash and send again,
+  // at most twice, and only for that class of error: a refusal by the program is not retried.
+  const STALE = /blockhash not found|block height exceeded|blockhash.*expired|transaction expired/i;
+  const signAndSend = async (tx: Transaction, conn: Connection) => {
+    let sig = "";
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        sig = await sendOnce(tx, conn);
+        break;
+      } catch (e: any) {
+        const raw = `${e?.message ?? e} ${Array.isArray(e?.logs) ? e.logs.join(" ") : ""}`;
+        if (attempt === 2 || !STALE.test(raw)) throw e;
+        await new Promise((r) => setTimeout(r, 400));
+      }
+    }
     // Not conn.confirmTransaction: it subscribes over a websocket the proxy does not serve.
     await confirmSig(conn, sig);
     return sig;
