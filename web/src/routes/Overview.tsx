@@ -12,6 +12,7 @@ import Journey, { type Step } from '../ui/Journey';
 import { useCountdown, useFridayQuote, useLivePrice } from '../ui/useLive';
 import { FRIDAY, endClock, endLabel, ticketPda } from '../chain/friday';
 import { fetchCensus, type Census } from '../chain/census';
+import TractionSplit from '../ui/TractionSplit';
 
 const usd = (n: number, d = 2) => `$${n.toFixed(d)}`;
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
@@ -254,6 +255,10 @@ export default function Overview() {
             </div>
           )}
         </section>
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <TractionSplit />
       </div>
 
       {/* ---------- facts ---------- */}
