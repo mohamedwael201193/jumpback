@@ -117,11 +117,7 @@ Every claim here is one a chain read backs, and the numbers live in §4 and in `
 
 ## 5. What must be fixed or built (the gaps, exactly)
 
-1. **Unique-print settlement (the last trust hole).**
-   - **The hole:** today a cranker could wait and record a later post-end print.
-   - **Fix:** read the Pyth push account's previous-timestamp field (legacy price account `prev_timestamp`; verify the offset against the account layout) and accept a print only if `prev_timestamp < end ≤ publish_time`. That print is the unique first print after end.
-   - **Fallback (no void exists on official binaries):** if no such print is recorded before `end + 600 s`, accept the earliest recorded print after end. Disclose this rule in the UI.
-   - **Tests:** a later print is refused while the unique print is recordable; the fallback path works after timeout.
+1. **Print settlement.** Shipped, and described in the README's honest-limits section rather than here: `record_print` accepts a print published inside `[end, end + 600 s]` and refuses one stamped at or after the print already stored. The predecessor-term rule this section used to specify was not adopted - the devnet feed stamps `prev_publish_time` one second before `publish_time`, which reduced it to `publish == end` - so it is not part of this build and is not described as one.
 2. **Ticket account (receipts and one-tap UX).**
    - A `Ticket` PDA (owner, ladder, planned_amount, tokens_per_rung, rung market keys, quote paid, created_at) is written in the buy tx.
    - No custody change: tokens stay in the user's ATAs. The ticket is a receipt and index only.
