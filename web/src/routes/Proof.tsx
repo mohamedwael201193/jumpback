@@ -81,6 +81,69 @@ export default function Proof() {
       </section>
 
       <section className="jb-card">
+        <div className="jb-eyebrow">Traction, read from the program</div>
+        <div className="jb-kpi" style={{ marginTop: 10 }}>
+          <div>
+            <div className="jb-kpi__value">19</div>
+            <div className="jb-kpi__label">Tickets</div>
+          </div>
+          <div>
+            <div className="jb-kpi__value">5</div>
+            <div className="jb-kpi__label">Buyer wallets</div>
+          </div>
+          <div>
+            <div className="jb-kpi__value">76.000000</div>
+            <div className="jb-kpi__label">mUSDC swapped</div>
+          </div>
+          <div>
+            <div className="jb-kpi__value">1.520000</div>
+            <div className="jb-kpi__label">mUSDC fees, derived</div>
+          </div>
+          <div>
+            <div className="jb-kpi__value">0</div>
+            <div className="jb-kpi__label">External wallets</div>
+          </div>
+        </div>
+        <p className="jb-sub" style={{ marginTop: 10 }}>
+          One account read in a single pass at 2026-12-08 05:31:21 UTC, at finalized slot 530718240: the Ticket accounts,
+          their owners, and the mUSDC each ticket actually spent. Devnet mUSDC, no value.
+        </p>
+        <div className="jb-mono" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.9 }}>
+          <div>
+            76 rungs, four on each of the 19 tickets. Every ticket is <span className="jb-nowrap">4.000000 mUSDC</span>, so the
+            volume is one size repeated: 11 tickets on the still-open Friday ladder, and one each on the eight others.
+          </div>
+          <div style={{ marginTop: 8 }}>
+            The fee is derived, not measured. The pm-AMM holds reserves and cumulative distributions and no fee accumulator, so
+            the fee is the swapped amount times <span className="jb-nowrap">SWAP_FEE_BPS = 200</span>, which is
+            <span className="jb-nowrap"> 76.000000 x 2% = 1.520000 mUSDC</span>. It is arithmetic on the volume, not fee income
+            read off an account.
+          </div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginTop: 14 }}>
+          <div className="jb-mono" style={{ fontSize: 13 }}>
+            <div className="jb-tiny">Bought by team test wallets</div>
+            <b className="jb-nowrap">19 tickets from 5 wallets</b>
+            <div className="jb-tiny">76.000000 mUSDC</div>
+          </div>
+          <div className="jb-mono" style={{ fontSize: 13 }}>
+            <div className="jb-tiny">Bought by external wallets</div>
+            <b>0</b>
+            <div className="jb-tiny">no visitor has bought a ticket</div>
+          </div>
+          <div className="jb-mono" style={{ fontSize: 13 }}>
+            <div className="jb-tiny">Unclassified wallets</div>
+            <b>0</b>
+            <div className="jb-tiny">0 tickets</div>
+          </div>
+        </div>
+        <p className="jb-tiny" style={{ marginTop: 10 }}>
+          A wallet is never counted as external by default: each one is matched against the recorded team list first, then by
+          funding shape, and anything left over is unclassified rather than counted as a stranger.
+        </p>
+      </section>
+
+      <section className="jb-card">
         <div className="jb-eyebrow">Recorded measurements</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
           These numbers are not live reads. They come from replaying the program&apos;s own transaction history on
