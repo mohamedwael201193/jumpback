@@ -4,7 +4,7 @@
 // transaction is written into it, and what actually landed is read back from the chain
 // rather than trusted from the record. A record that says "two swaps confirmed" is not
 // evidence; a balance that is four dollars lighter is.
-import { PublicKey, type Connection } from '@solana/web3.js';
+import { PublicKey, Transaction, type Connection } from '@solana/web3.js';
 import { FRIDAY, ticketPda, ata, USDC_MINT } from '../chain/friday';
 
 export type Step = 'prep' | 'swap1' | 'swap2' | 'swap3' | 'swap4' | 'ticket';
@@ -216,4 +216,132 @@ export function withTimeout<T>(p: Promise<T>, ms = 90_000, what = 'The wallet di
       window.setTimeout(() => reject(new Error(`${what} within ${Math.round(ms / 1000)} seconds.`)), ms);
     }),
   ]);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sending a step so a stranger's purchase does not die on a stale block.
+//
+// A judge's buy is eight prompts in a row. If the wallet sits on one of them for a minute, the
+// blockhash the transaction was built against is gone by the time it is submitted, and the send
+// comes back "Blockhash not found": one rung bought, no ticket, an error card. The demo wallet
+// retried that class of error inside itself; a connected wallet did not, because the send went
+// straight to the adapter. This is the one place every step goes through now, for both.
+//
+// What is retried, and what is not:
+//   - retried: the chain says the blockhash is stale or expired, so the transaction could not
+//     have landed; or the confirmation window passed while the block height had already moved
+//     past the transaction's last valid block, and the signature is not on chain.
+//   - not retried: anything the program refused (that is an answer, not a hiccup), a wallet the
+//     person closed, and a send that timed out without a signature (it might be in flight; a
+//     second send could spend twice).
+// ---------------------------------------------------------------------------------------------
+
+const STALE = /blockhash not found|block height exceeded|blockhash.*expired|transaction expired/i;
+
+/** What the cluster says about a signature right now, asked over HTTP, never a websocket. */
+export async function statusOf(connection: Connection, sig: string): Promise<'landed' | 'failed' | 'unknown'> {
+  try {
+    const st = await connection.getSignatureStatuses([sig], { searchTransactionHistory: true });
+    const s = st?.value?.[0];
+    if (!s) return 'unknown';
+    if (s.err) return 'failed';
+    return s.confirmationStatus === 'confirmed' || s.confirmationStatus === 'finalized' ? 'landed' : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
+/** The block height, or null when the read itself failed. Used only to decide whether a retry is safe. */
+async function blockHeight(connection: Connection): Promise<number | null> {
+  try {
+    return await connection.getBlockHeight('confirmed');
+  } catch {
+    return null;
+  }
+}
+
+export interface SendStepOpts {
+  /** Builds the transaction. Called once per attempt so a retry carries a fresh blockhash. */
+  build: () => Transaction;
+  connection: Connection;
+  send: (tx: Transaction, conn: Connection) => Promise<string>;
+  /** Total attempts, retries included. Three is enough for a slow prompt plus one hiccup. */
+  attempts?: number;
+  /** Told what went wrong before each retry, so the step can say it is retrying rather than look stuck. */
+  onRetry?: (attempt: number, why: string) => void;
+}
+
+/** A send failure that carries the signature, when one exists, so a card can show what to check. */
+export class StepError extends Error {
+  sig?: string;
+  constructor(message: string, sig?: string) {
+    super(message);
+    this.name = 'StepError';
+    this.sig = sig;
+  }
+}
+
+/**
+ * Send one step and confirm it, retrying only the failures that prove nothing landed.
+ * Resolves with the confirmed signature.
+ */
+export async function sendStep(o: SendStepOpts): Promise<string> {
+  const attempts = o.attempts ?? 3;
+  let lastWhy = '';
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    // Fresh blockhash, fetched finalized and immediately before signing: the proxy caches this
+    // call for a second, which is why the retry waits longer than that before asking again.
+    let bh: Awaited<ReturnType<Connection['getLatestBlockhash']>>;
+    try {
+      bh = await withTimeout(o.connection.getLatestBlockhash('finalized'), 12_000, 'The blockhash read did not answer');
+    } catch (e) {
+      // No blockhash, no transaction: nothing was signed, so a retry costs nothing.
+      lastWhy = e instanceof Error ? e.message : String(e);
+      if (attempt < attempts) { await new Promise((r) => setTimeout(r, 1300 * attempt)); continue; }
+      throw new StepError(lastWhy);
+    }
+
+    const tx = o.build();
+    tx.recentBlockhash = bh.blockhash;
+
+    let sig: string;
+    try {
+      sig = await withTimeout(o.send(tx, o.connection), 90_000, 'The wallet did not answer');
+    } catch (e) {
+      const raw = e instanceof Error ? e.message : String(e);
+      if (STALE.test(raw) && attempt < attempts) {
+        lastWhy = raw;
+        o.onRetry?.(attempt, raw);
+        await new Promise((r) => setTimeout(r, 1300 * attempt));
+        continue;
+      }
+      // "The wallet did not answer" is ambiguous: the transaction may be in flight, so it is
+      // never sent again. Anything else here is the wallet or the node refusing it outright.
+      throw new StepError(raw);
+    }
+
+    try {
+      await withTimeout(confirmSig(o.connection, sig, 60_000), 70_000, 'The network did not confirm');
+      return sig;
+    } catch (e) {
+      const raw = e instanceof Error ? e.message : String(e);
+      if (raw.startsWith('the transaction failed on chain')) throw new StepError(raw, sig);
+      // Not confirmed in the window. Retry only if the chain has moved past the block this
+      // transaction was valid for and the signature is genuinely absent: then it cannot land
+      // later, so a second send cannot spend twice.
+      const seen = await statusOf(o.connection, sig);
+      if (seen === 'landed') return sig;
+      if (seen === 'failed') throw new StepError('the transaction failed on chain', sig);
+      const h = await blockHeight(o.connection);
+      const expired = h !== null && h > bh.lastValidBlockHeight;
+      if (expired && attempt < attempts) {
+        lastWhy = raw;
+        o.onRetry?.(attempt, raw);
+        await new Promise((r) => setTimeout(r, 1300 * attempt));
+        continue;
+      }
+      throw new StepError(raw, sig);
+    }
+  }
+  throw new StepError(lastWhy || 'That step did not go through.');
 }

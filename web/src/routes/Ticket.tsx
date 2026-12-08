@@ -7,7 +7,8 @@ import { PublicKey, Transaction } from '@solana/web3.js';
 import Connect from '../ui/Connect';
 import DemoBudget from '../ui/DemoBudget';
 import {
-  STEP_ORDER, chainNow, clearPurchase, confirmSig, isResumable, newPurchase, readPurchase, reconcile, withTimeout,
+  STEP_ORDER, chainNow, clearPurchase, confirmSig, isResumable, newPurchase, readPurchase, reconcile, sendStep,
+  statusOf, withTimeout, StepError,
   writePurchase,
   type Landed, type PurchaseRecord, type Step,
 } from '../ui/purchase';
@@ -42,8 +43,14 @@ function humanize(e: unknown): Shown {
   if (/AccountNotInitialized|account does not exist|could not find account/i.test(raw)) {
     return { s: 'The token accounts are not set up yet, so that step could not run. The setup step has to go first.', d: raw };
   }
+  if (/failed to fetch|fetch failed|network ?error|load failed|ERR_NETWORK|ECONNRESET|socket hang up|429|502|503|504/i.test(raw)) {
+    return { s: 'The page could not reach the RPC, so that step was not sent. Nothing after it ran and the steps above it did. The last transaction that went through is listed below with its signature, and it can be checked on chain.', d: blob ? raw : undefined };
+  }
+  if (/blockhash not found|block height exceeded|blockhash.*expired|transaction expired/i.test(raw)) {
+    return { s: 'That transaction was built against a block that had aged out while the wallet was signing, and the retry did not get through either. Nothing more was sent, and the steps above show what did land.', d: raw };
+  }
   if (/did not answer|did not confirm|timeout/i.test(raw)) {
-    return { s: raw.split('\n')[0].slice(0, 200), d: blob ? raw : undefined };
+    return { s: `${raw.split('\n')[0].slice(0, 200)} What that means: the page asked the chain for the result and did not get one. The steps above show what did land, and the signature below, if there is one, can be checked directly.`, d: blob ? raw : undefined };
   }
   if (/custom program error|ProgramFailedToComplete|exceeded CUs meter/i.test(raw)) {
     return { s: 'The program refused that step, so nothing in it was sent. The steps before it did go through.', d: raw };
@@ -76,6 +83,12 @@ export default function TicketRoute() {
   const [rec, setRec] = useState<PurchaseRecord | null>(null);
   const [landed, setLanded] = useState<Landed | null>(null);
   const [checking, setChecking] = useState(false);
+  // The last signature this page actually holds, and what the chain says about it when asked.
+  // A card that only says "something failed" leaves a stranger with no way to find out whether
+  // their money moved; these two make it a question with an answer.
+  const [lastSig, setLastSig] = useState<string | null>(null);
+  const [probe, setProbe] = useState<string | null>(null);
+  const [probing, setProbing] = useState(false);
 
   const q = quote?.tag === 'LIVE' ? quote.quote : null;
 
@@ -126,6 +139,7 @@ export default function TicketRoute() {
     setRec(stored && !r ? null : r);
     setLanded(null);
     if (!r) { stop(); return () => { alive = false; }; }
+    setLastSig(r.ticketSig ?? r.swapSigs[r.swapSigs.length - 1] ?? r.prepSigs[r.prepSigs.length - 1] ?? null);
     setChecking(true);
     withTimeout(reconcile(connRef.current, publicKey, r), 15_000, 'the chain read timed out')
       .then((l) => {
@@ -150,7 +164,7 @@ export default function TicketRoute() {
     if (!r0 || r0.status === 'done') { setLanded(null); return; }
     setChecking(true);
     try {
-      setLanded(await reconcile(connection, publicKey, r0));
+      setLanded(await withTimeout(reconcile(connRef.current, publicKey, r0), 15_000, 'the chain read timed out'));
     } catch {
       setLanded(null);
     } finally {
@@ -360,9 +374,14 @@ export default function TicketRoute() {
           const prepIxs = buildPrepIx(publicKey);
           let last = '';
           for (let b = 0; b < prepIxs.length; b += 6) {
-            const prep = new Transaction().add(cuIx(CU_PREP), ...prepIxs.slice(b, b + 6));
-            const sig = await withTimeout(sendTx(prep, connection));
-            await withTimeout(confirmSig(connection, sig), 90_000, 'The network did not confirm');
+            const sig = await sendStep({
+              build: () => new Transaction().add(cuIx(CU_PREP), ...prepIxs.slice(b, b + 6)),
+              connection,
+              send: sendTx,
+              onRetry: (_n, why) => setLine(i, { status: 'run', note: `Retrying that step: ${why.slice(0, 140)}` }),
+            });
+            setLastSig(sig);
+            setProbe(null);
             last = sig;
             r.prepSigs.push(sig);
             writePurchase(r);
@@ -386,10 +405,16 @@ export default function TicketRoute() {
           if (!q) throw new Error('The quote has not loaded, so no swap was sent. Reload and try again.');
           const rung = Number(step.slice(4));
           const rq = q.rungs[rung - 1];
-          const tx = new Transaction().add(cuIx(CU_SWAP));
-          tx.add(buildSwapIx(publicKey, rung, BUY_RAW_PER_RUNG, Math.floor(rq.yesOutRaw * (MIN_OUT_BPS / 10000))));
-          const sig = await withTimeout(sendTx(tx, connection));
-          await withTimeout(confirmSig(connection, sig), 90_000, 'The network did not confirm');
+          const sig = await sendStep({
+            build: () => new Transaction()
+              .add(cuIx(CU_SWAP))
+              .add(buildSwapIx(publicKey, rung, BUY_RAW_PER_RUNG, Math.floor(rq.yesOutRaw * (MIN_OUT_BPS / 10000)))),
+            connection,
+            send: sendTx,
+            onRetry: (_n, why) => setLine(i, { status: 'run', note: `Retrying that step: ${why.slice(0, 140)}` }),
+          });
+          setLastSig(sig);
+          setProbe(null);
           r.swapSigs.push(sig);
           writePurchase(r);
           setLine(i, { status: 'ok', sig });
@@ -406,9 +431,14 @@ export default function TicketRoute() {
           }
           const id = r.ticketId ?? (await findFreeTicketId(connection, publicKey));
           if (id === null) throw new Error('This wallet already holds three tickets on this ladder.');
-          const ttx = new Transaction().add(cuIx(CU_TICKET), buildTicketIx(publicKey, id, yesRaw, r.preUsdc));
-          const tSig = await withTimeout(sendTx(ttx, connection));
-          await withTimeout(confirmSig(connection, tSig), 90_000, 'The network did not confirm');
+          const tSig = await sendStep({
+            build: () => new Transaction().add(cuIx(CU_TICKET), buildTicketIx(publicKey, id, yesRaw, r.preUsdc)),
+            connection,
+            send: sendTx,
+            onRetry: (_n, why) => setLine(i, { status: 'run', note: `Retrying that step: ${why.slice(0, 140)}` }),
+          });
+          setLastSig(tSig);
+          setProbe(null);
           r.ticketSig = tSig;
           r.ticketId = id;
           r.status = 'done';
@@ -428,6 +458,7 @@ export default function TicketRoute() {
       setRec({ ...r });
       setOpen(false);
     } catch (e) {
+      if (e instanceof StepError && e.sig) setLastSig(e.sig);
       const base = humanize(e);
       // If every swap landed and only the ticket failed, say where the money went and that it
       // stops here. The swaps bought YES; the ticket is a record of it and buys nothing.
@@ -451,6 +482,26 @@ export default function TicketRoute() {
       setBusy(false);
     }
   }
+
+  // Ask the chain about the one signature this page holds. Bounded, and it always ends in a
+  // sentence: a card that leaves a stranger watching a spinner is the failure this replaces.
+  const checkLastSig = async () => {
+    if (!lastSig) return;
+    setProbing(true);
+    setProbe(null);
+    try {
+      const seen = await withTimeout(statusOf(connRef.current, lastSig), 10_000, 'the status read timed out');
+      setProbe(seen === 'landed'
+        ? 'The chain has this transaction, confirmed: whatever it was for did happen.'
+        : seen === 'failed'
+          ? 'The chain has this transaction and it failed, so nothing in it took effect. The steps above it still did.'
+          : 'The chain does not have this transaction yet. That usually means it never reached a node; it can also mean the node this page reads is behind. Reload in a minute and the card reads the chain again.');
+    } catch {
+      setProbe('The status read did not come back either, so this page cannot tell you whether it landed. The signature above opens in an explorer, which reads the chain directly.');
+    } finally {
+      setProbing(false);
+    }
+  };
 
   // The ticket this wallet's purchase actually wrote. Ticket id 1 used to be hardcoded here, so the
   // panel printed whichever ticket held that id: observed live on 2026-12-08 printing CrBHHj…bbvF,
@@ -721,6 +772,23 @@ export default function TicketRoute() {
           {error && (
             <div role="alert" style={{ marginTop: 10 }}>
               <p className="jb-tiny jb-bad" style={{ margin: 0 }}>{error.s}</p>
+              {lastSig && (
+                <div style={{ marginTop: 8 }}>
+                  <p className="jb-tiny" style={{ margin: 0 }}>
+                    The last transaction this page sent:{' '}
+                    <a className="jb-link" href={solscan(lastSig)} target="_blank" rel="noreferrer">{lastSig.slice(0, 10)}… ↗</a>
+                  </p>
+                  <button
+                    className="jb-btn jb-btn--ghost"
+                    style={{ marginTop: 6 }}
+                    disabled={probing}
+                    onClick={() => void checkLastSig()}
+                  >
+                    {probing ? 'Asking the chain…' : 'Check that transaction on chain'}
+                  </button>
+                  {probe && <p className="jb-tiny" style={{ marginTop: 6, marginBottom: 0 }}>{probe}</p>}
+                </div>
+              )}
               {error.d && (
                 <details style={{ marginTop: 6 }}>
                   <summary className="jb-tiny" style={{ cursor: 'pointer' }}>Developer detail</summary>
