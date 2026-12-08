@@ -988,7 +988,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
       </div>
       <div>
         <p class="js-lead">The print is a Pyth SOL/USD update published on chain. Our program reads that account directly: no oracle key of ours, no committee, no signature from us decides the number.</p>
-        <p class="js-lead">Anyone can record it. The print has to be published inside the ten minutes after expiry, and the earliest print in that window is the one that counts: a later caller carrying an earlier print replaces the one stored, and a print no earlier than the stored one is refused with code <b>24</b>, which is the refusal in the ledger below.</p>
+        <p class="js-lead">Anyone can record it. The print has to be published inside the ten minutes after expiry, and the earliest print in that window is the one that counts: a later caller carrying an earlier print replaces the one stored, and a print no earlier than the stored one is refused with code <b>24</b>, which is the refusal in the ledger below. A round cannot settle until that window has closed, so the print that decides it is the earliest one recorded by then.</p>
       </div>
     </div>
     <div class="js-fig">
@@ -1003,7 +1003,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
           <text x="450" y="62" font-size="10" letter-spacing="2" fill="#7A7062">OUR PROGRAM</text>
           <text x="450" y="88" font-size="14" letter-spacing="0" fill="#16110B">resolver PDA</text>
           <text x="450" y="110" font-size="10" letter-spacing="1.4" fill="#7A7062">no key of ours in the path</text>
-          <text x="450" y="132" font-size="10" letter-spacing="1.4" fill="#7A7062">first print inside the window wins</text>
+          <text x="450" y="132" font-size="10" letter-spacing="1.4" fill="#7A7062">earliest in-window print wins</text>
           <text x="450" y="154" font-size="10" letter-spacing="1.4" fill="#B3260F">a later print is refused: 24</text>
 
           <g>

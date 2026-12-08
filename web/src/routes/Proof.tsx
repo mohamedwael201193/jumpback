@@ -207,6 +207,14 @@ export default function Proof() {
           signed update at any time.
         </p>
         <p className="jb-sub" style={{ marginTop: 8 }}>
+          <b>Who did it in production: us.</b> The settlement crank we run recorded a print and resolved the round in the
+          same pass, the moment the window opened. The outcome was therefore whichever print it happened to see first,
+          and an earlier in-window print arriving a second later could not replace it. That is not a hypothetical
+          attacker racing the product; it was our own operation, on the rounds it settled. The fix is one clock check in
+          <code> resolve</code>: refuse to settle until the recording window has closed, so the earliest in-window print
+          has had its chance before an outcome is written.
+        </p>
+        <p className="jb-sub" style={{ marginTop: 8 }}>
           <b>The claim is the holder&apos;s to sign.</b> The three winning rungs of ladder 1796651749 pay 4.821625 mUSDC
           (1.607420 + 1.607705 + 1.606500) to the ticket holder, and <code>claim_winnings</code> requires the token
           account owner&apos;s signature, so we did not sign it. We simulated it from that wallet&apos;s own accounts
@@ -306,8 +314,9 @@ export default function Proof() {
           Each rung is a separate binary market with its own pools: it pays $1.00 per YES token if the settlement price
           printed after the ladder ends is above that rung&apos;s strike, and $0.00 if it is not. The four rungs do not
           share a pool and are not a spread, so one rung can pay while the others do not. A ticket holds YES on all four
-          and settles rung by rung; it never pays less than zero, and the program will not write a receipt past the
-          ticket&apos;s $4.05 maximum cost.
+          and settles rung by rung; it never pays less than zero. The $4.05 maximum cost is the app&apos;s own guard, not the
+          program&apos;s: the program compares the spend against a pre-buy balance the client supplies, so its check can only
+          be as accurate as that number, and there is no cap the chain enforces.
         </p>
         <p className="jb-tiny" style={{ marginTop: 8 }}>
           A binary market converges to 0 or 1 as the settlement print approaches, not to the strike. What the pm-AMM&apos;s
