@@ -25,7 +25,7 @@ The Postgres index is optional. `/health`, `/stats`, `/receipts`, `/ladders` and
 ```sh
 npm run chain:build   # writes src/program-build.json from the ProgramData account
 npm run chain:index   # prints the chain index: ladders, rounds, tickets, buyer wallets
-npm run verify:chain  # PASS/FAIL on the deployed build and every settled round
+npm run verify:chain  # PASS/FAIL on the deployed build, every settled round, and the cited ladder's lifecycle
 npm run snapshot      # rewrites snapshot.json from the endpoints above (no DB needed)
 ```
 
@@ -56,7 +56,7 @@ build hash that can go stale.
 | `GET /receipts` | One row per rung of every Ticket on chain, newest first; `?wallet_class=team\|independent-tester\|unknown`, `?ladder_id=`, `?limit=` |
 | `GET /ladders` | Every Ladder PDA on the program, with its round and ticket counts |
 | `GET /ladders/:id` | Ladder + rounds + live PDA re-read + live Pyth price + pm-AMM quotes |
-| `GET /verify-data/:roundId` | Round found on chain, print vs strike recomputed, holders and what each rung is worth, settlement rule of the deployed program |
+| `GET /verify-data/:roundId` | Round found on chain, print vs strike recomputed, holders and what each rung is worth, settlement rule of the deployed program, and a `lifecycle` block read from transactions: the print, the resolve, the claim that paid this round with its mUSDC delta, and every refusal that touched the round with its Custom code (cached five minutes, with `ageMs`) |
 | `GET /snapshot` | Committed snapshot of the endpoints above (frontend fallback when the API is cold) |
 
 `/receipts` states which fields it dropped and why: the Ticket PDA does not
