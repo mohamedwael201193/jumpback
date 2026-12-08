@@ -2,7 +2,7 @@
 
 **Devnet only. No mainnet transaction has ever been sent, and none will be from this repo.**
 
-**Live on devnet: [jumpback-rho.vercel.app](https://jumpback-rho.vercel.app)** · API: [jumpback-api.onrender.com/health](https://jumpback-api.onrender.com/health)
+**Live on devnet: [jumpback-rho.vercel.app](https://jumpback-rho.vercel.app)** · Verify it yourself: `cd api && npm install && npm run verify:chain`
 
 Open the app, connect a devnet wallet (Phantom or any injected wallet, network set to Devnet), and buy the ticket: the buy control, then confirm in the wallet. Nothing to install, no account, no sign-up, and no API key to read the proofs. Every live figure on the page is read from devnet RPC at page load and stamped with the time it was read, and the two numbers the proof page prints as recorded measurements are labelled as records rather than reads. The app will not sign a purchase above its $4.05 cap. That cap is the app's guard, not one the chain enforces: `create_ticket` measures what was spent as a balance the buyer's own client supplies before the first buy, so the program cannot verify it.
 
@@ -160,16 +160,16 @@ Key transactions (all devnet):
 
 ### Negative tests — the program refuses what it should refuse
 
-Seven refused transactions across four error codes, each one a guard firing in our own program on devnet: `TooEarly` (21) twice, `PriceBeforeEnd` (22), `PrintNotEarlier` (24) three times, and `NotOpen` (20) once. Three of the seven ran on the deployed build, after the 2026-12-08 04:29:05 UTC upgrade. Every row is a real transaction with its signature. The pm-AMM refused two more, and they are listed separately below because our program is not invoked in either one.
+Seven refused transactions across four error codes, each one a guard firing in our own program on devnet: `TooEarly` (21) twice, `PriceBeforeEnd` (22), `PrintNotEarlier` (24) three times, and `NotOpen` (20) once. Four of the seven are on the 2026-12-07 demo ladder 1796614395; the other three are on the deployed build, two of them on the cited ladder 1796704174 and one on ladder 1796704716. Every row is a real transaction with its signature. The pm-AMM refused two more, listed separately below because our program is not invoked in either one.
 
 | Attempt | Result | Transaction |
 |---|---|---|
-| Resolve before end | `TooEarly` (Custom 21), twice | [`hKDdzA66fCaaaB9fEpgdZpmTyNjaDdDrefCfCRFsMLJhFcqTGWVHtH2eKmjiXnbxTumfPNn1NwNp5QQVT5DTTaT`](https://solscan.io/tx/hKDdzA66fCaaaB9fEpgdZpmTyNjaDdDrefCfCRFsMLJhFcqTGWVHtH2eKmjiXnbxTumfPNn1NwNp5QQVT5DTTaT?cluster=devnet) · [`3KArr4oVeDXit37DkAyiaYp2fnFQEDvaEdLyG1JHR4VN7Q281JozbPeQiLLnsoic2V8X3GsNTA8urvVgHFzeujoe`](https://solscan.io/tx/3KArr4oVeDXit37DkAyiaYp2fnFQEDvaEdLyG1JHR4VN7Q281JozbPeQiLLnsoic2V8X3GsNTA8urvVgHFzeujoe?cluster=devnet) |
-| Record a print before end | `PriceBeforeEnd` (Custom 22) | [`2uqj9skdgMNJ6ccoSsWNg2LXX6CjkyBM8NuJ7dkyV7xZc75r1sXzdLUDjwmzpCR6Zo1squFysm7AeHnAqdCrnot5`](https://solscan.io/tx/2uqj9skdgMNJ6ccoSsWNg2LXX6CjkyBM8NuJ7dkyV7xZc75r1sXzdLUDjwmzpCR6Zo1squFysm7AeHnAqdCrnot5?cluster=devnet) |
-| Overwrite the stored print with a later one | `PrintNotEarlier` (Custom 24), stored print unchanged | [`4EAcknh4mSWFUuopTZqgMVhtwkyXLASjALqhxaZJzy667Gqu4jg4trBm5YfxW1nM3bdVQFMSGBK1h76wUYuVJmS5`](https://solscan.io/tx/4EAcknh4mSWFUuopTZqgMVhtwkyXLASjALqhxaZJzy667Gqu4jg4trBm5YfxW1nM3bdVQFMSGBK1h76wUYuVJmS5?cluster=devnet) |
-| Second print attempt once a print is stored, on the deployed build | `PrintNotEarlier` (Custom 24), slot 530704348 | [`4sHa61woQHuxvtPDQwXTRGtuxfVD7Tio1o9adWxTHiwCasuyaWUaFuERJtfg9tMEudJfTWDwG9PMfr3xEfWRXne4`](https://solscan.io/tx/4sHa61woQHuxvtPDQwXTRGtuxfVD7Tio1o9adWxTHiwCasuyaWUaFuERJtfg9tMEudJfTWDwG9PMfr3xEfWRXne4?cluster=devnet) |
-| Resolve a round that has already settled | `NotOpen` (Custom 20), slot 530705003 | [`5XA247c5ScTkcPqtzft6vmdv2kdQDYE6P6RF85gba2ouDjqYFP67rpWebVPvuiK2fSEUzn6xZBSr6vn9eG7WUMYm`](https://solscan.io/tx/5XA247c5ScTkcPqtzft6vmdv2kdQDYE6P6RF85gba2ouDjqYFP67rpWebVPvuiK2fSEUzn6xZBSr6vn9eG7WUMYm?cluster=devnet) |
-| Second print attempt on the second ladder, on the deployed build | `PrintNotEarlier` (Custom 24), slot 530706599 | [`2bFFXrjZVGSNdHaSUNQjdoZGWFRLvm7ryZpWMuqqzvBVpY3kyLbwZsGFE6aMCxjJF3GAfxats5NUkqLDJVmDKGFu`](https://solscan.io/tx/2bFFXrjZVGSNdHaSUNQjdoZGWFRLvm7ryZpWMuqqzvBVpY3kyLbwZsGFE6aMCxjJF3GAfxats5NUkqLDJVmDKGFu?cluster=devnet) |
+| Resolve before end | `TooEarly` (Custom 21), twice, ladder 1796614395 | [`hKDdzA66fCaaaB9fEpgdZpmTyNjaDdDrefCfCRFsMLJhFcqTGWVHtH2eKmjiXnbxTumfPNn1NwNp5QQVT5DTTaT`](https://solscan.io/tx/hKDdzA66fCaaaB9fEpgdZpmTyNjaDdDrefCfCRFsMLJhFcqTGWVHtH2eKmjiXnbxTumfPNn1NwNp5QQVT5DTTaT?cluster=devnet) · [`3KArr4oVeDXit37DkAyiaYp2fnFQEDvaEdLyG1JHR4VN7Q281JozbPeQiLLnsoic2V8X3GsNTA8urvVgHFzeujoe`](https://solscan.io/tx/3KArr4oVeDXit37DkAyiaYp2fnFQEDvaEdLyG1JHR4VN7Q281JozbPeQiLLnsoic2V8X3GsNTA8urvVgHFzeujoe?cluster=devnet) |
+| Record a print before end | `PriceBeforeEnd` (Custom 22), ladder 1796614395 | [`2uqj9skdgMNJ6ccoSsWNg2LXX6CjkyBM8NuJ7dkyV7xZc75r1sXzdLUDjwmzpCR6Zo1squFysm7AeHnAqdCrnot5`](https://solscan.io/tx/2uqj9skdgMNJ6ccoSsWNg2LXX6CjkyBM8NuJ7dkyV7xZc75r1sXzdLUDjwmzpCR6Zo1squFysm7AeHnAqdCrnot5?cluster=devnet) |
+| Overwrite the stored print with a later one | `PrintNotEarlier` (Custom 24), stored print unchanged, ladder 1796614395 | [`4EAcknh4mSWFUuopTZqgMVhtwkyXLASjALqhxaZJzy667Gqu4jg4trBm5YfxW1nM3bdVQFMSGBK1h76wUYuVJmS5`](https://solscan.io/tx/4EAcknh4mSWFUuopTZqgMVhtwkyXLASjALqhxaZJzy667Gqu4jg4trBm5YfxW1nM3bdVQFMSGBK1h76wUYuVJmS5?cluster=devnet) |
+| Second print attempt once a print is stored, on the deployed build | `PrintNotEarlier` (Custom 24), slot 530704348, ladder 1796704174 | [`4sHa61woQHuxvtPDQwXTRGtuxfVD7Tio1o9adWxTHiwCasuyaWUaFuERJtfg9tMEudJfTWDwG9PMfr3xEfWRXne4`](https://solscan.io/tx/4sHa61woQHuxvtPDQwXTRGtuxfVD7Tio1o9adWxTHiwCasuyaWUaFuERJtfg9tMEudJfTWDwG9PMfr3xEfWRXne4?cluster=devnet) |
+| Resolve a round that has already settled | `NotOpen` (Custom 20), slot 530705003, ladder 1796704174 | [`5XA247c5ScTkcPqtzft6vmdv2kdQDYE6P6RF85gba2ouDjqYFP67rpWebVPvuiK2fSEUzn6xZBSr6vn9eG7WUMYm`](https://solscan.io/tx/5XA247c5ScTkcPqtzft6vmdv2kdQDYE6P6RF85gba2ouDjqYFP67rpWebVPvuiK2fSEUzn6xZBSr6vn9eG7WUMYm?cluster=devnet) |
+| Second print attempt on the second ladder, on the deployed build | `PrintNotEarlier` (Custom 24), slot 530706599, ladder 1796704716 | [`2bFFXrjZVGSNdHaSUNQjdoZGWFRLvm7ryZpWMuqqzvBVpY3kyLbwZsGFE6aMCxjJF3GAfxats5NUkqLDJVmDKGFu`](https://solscan.io/tx/2bFFXrjZVGSNdHaSUNQjdoZGWFRLvm7ryZpWMuqqzvBVpY3kyLbwZsGFE6aMCxjJF3GAfxats5NUkqLDJVmDKGFu?cluster=devnet) |
 
 #### Refused by the pm-AMM, not by our program
 
@@ -269,28 +269,27 @@ The program deploys on devnet only, SBPF v3 (SIMD-0500 rejects v0/v1/v2). What a
 2. Read the ticket card: four strikes at +3, +6, +9 and +12 percent over the ladder's opening print, each rung paying $1.00 if it clears, the $4.00 ticket price, and the $4.05 cap the app will not sign past.
 3. Look at the buy control. It stays disabled while the live quote and the app's cap disagree, and the card says why in one sentence. A disabled control with a stated reason is the product working, not a broken button.
 4. Open `/app/proof`: it counts tickets and ladders from the program's own accounts at page load, lists the three program addresses with explorer links, states the settle rule, and prints its two recorded measurements with the method and the date beside them. The recorded devnet run itself — the ladder, the print, and every create, buy, resolve and claim transaction — is in [`docs/TICKET-EVIDENCE.md`](docs/TICKET-EVIDENCE.md), and step 5 re-checks it against devnet RPC without a wallet.
-5. Re-derive the whole thing yourself: `node api/scripts/verify-chain.mjs` prints PASS or FAIL for every claim with no wallet and no API key.
+5. Re-derive the whole thing yourself: `cd api && npm install && npm run verify:chain` prints PASS or FAIL for every check with no wallet and no API key, and replays the cited ladder's lifecycle transaction by transaction.
 6. To sign a purchase, connect a devnet wallet (Phantom, network set to Devnet). Devnet mUSDC comes from a faucet. The app never asks for a seed phrase or a private key, and nothing in it can move mainnet funds.
 
 **Walkthrough video: pending.** This line will carry the link to the 90-second demo as soon as it is filmed.
 
 ## Verify it yourself, no wallet and no API key
 
-One command re-derives the claims in this repo from devnet RPC and the committed evidence capture, and prints PASS or FAIL for each one. It needs Node 20 and nothing else: no keypair, no `npm install`, no API key, no account, no sign-up.
+One command re-derives the claims in this repo from devnet RPC and replays the cited ladder's whole lifecycle, and prints PASS or FAIL for each check. It needs Node 20 and one `npm install` in `api/`, because the verifier uses the API's own chain reader; no keypair, no API key, no account, no sign-up.
 
 ```bash
-node api/scripts/verify-chain.mjs
+cd api && npm install && npm run verify:chain
 ```
 
 What it checks:
 
-- the binary on chain hashes to the build published above: sha256 of the ProgramData ELF, 111,472 bytes, plus the published upgrade tx sitting in its published slot with `err: null`
-- the demo ladder account decodes to the recorded ladder: id, base price S0, end time, creator
-- each of the four rungs' round accounts decodes to the recorded strike, offset, end time, print price and outcome
-- each recorded buy transaction is on chain with `err: null`, moved the recorded mUSDC, and delivered the recorded YES into the buyer's YES mint (the mint is matched to its rung by its mint authority, the rung's market account)
-- each claim transaction is on chain with `err: null` and paid the recorded amount
+- the binary on chain hashes to the build published above: sha256 of the ProgramData ELF, 111,472 bytes, the loader's last-deploy slot, the upgrade authority, and the upgrade transaction in that slot with `err: null`
+- every ladder, round and ticket account decodes to its layout, every resolved round carries a print inside `[end, end + 600]` and an outcome equal to `print > strike`, and every ticket names four markets of rounds on its own ladder and paid no more than the cap it was signed with
+- ladder 1796704174 end to end: four Round PDAs on chain, each round's print transaction, the print's `publish_time` inside the window, each outcome against that print, a claim transaction for every settled round, and each claim paying exactly the `tokens_per_rung` the Ticket PDA recorded, 0 on a losing rung
+- the two refusals on that ladder: exactly two, Custom 24 (`PrintNotEarlier`) after the print that was stored, and Custom 20 (`NotOpen`) after the round had settled
 
-Exit code is 0 only when every claim holds, so it drops straight into CI. `SOLANA_RPC_URL` overrides the endpoint; a mainnet URL is refused outright, because this repo is devnet only. Last run at 2026-12-08 07:12 EET from a fresh clone: 60 claims, 60 PASS, 0 FAIL.
+Exit code is 0 only when every claim holds, so it drops straight into CI. `SOLANA_RPC_URL` overrides the endpoint; a mainnet URL is refused outright, because this repo is devnet only. Last run at 2026-12-08 07:23 EET from a clone of `origin/main`: 24 checks, 24 PASS, 0 FAIL, exit 0.
 
 ## Docs
 
