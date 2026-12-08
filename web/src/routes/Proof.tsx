@@ -5,11 +5,14 @@ import { explorer, PROGRAM_ID } from '../chain/census';
 const PMAMM = 'GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y';
 const PYTH = '7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE';
 const txLink = (sig: string) => `https://solscan.io/tx/${sig}?cluster=devnet`;
+const TEAM_LIST_URL = 'https://raw.githubusercontent.com/mohamedwael201193/jumpback/main/api/src/team-wallets.json';
+const TEAM_LIST_HREF = 'https://github.com/mohamedwael201193/jumpback/blob/main/api/src/team-wallets.json';
 
 // One live read of the API, which reads the program's own accounts on every request.
 // Every count on this page comes from this object; nothing is typed in.
 interface Stats {
   counts: { tickets: number; rungs: number; prints: number; settled: number; late: number; ladders: number; wallets: number };
+  buyingWallets?: string[];
   readSlot: number;
   readAt: string;
   statement: string;
@@ -62,6 +65,23 @@ const RECOVERED = [
 export default function Proof() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [statsFailed, setStatsFailed] = useState(false);
+  // The team list is the only place a wallet can be claimed as ours, and it is the same
+  // file the README and the risk page point at. Read from the repo, never copied in here,
+  // so it cannot drift from the record it is supposed to be.
+  const [teamClass, setTeamClass] = useState<Record<string, string> | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch(TEAM_LIST_URL)
+      .then((r) => r.json())
+      .then((j: { wallets?: { pubkey: string; class?: string }[] }) => {
+        if (!live || !j || !Array.isArray(j.wallets)) return;
+        const m: Record<string, string> = {};
+        for (const w of j.wallets) if (w && w.pubkey) m[w.pubkey] = String(w.class || 'unknown');
+        setTeamClass(m);
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
   useEffect(() => {
     let live = true;
     const url = `${window.location.origin}/api/stats`;
@@ -72,6 +92,22 @@ export default function Proof() {
     return () => { live = false; };
   }, []);
   const c = stats?.counts;
+  // Same read, same slot: the wallet list above is the one /api/stats decoded, so the split
+  // can never disagree with the counters beside it.
+  const split = (() => {
+    const list = stats?.buyingWallets;
+    if (!teamClass || !list || list.length === 0) return null;
+    let ours = 0;
+    let funded = 0;
+    let other = 0;
+    for (const w of list) {
+      const k = teamClass[w];
+      if (k === 'team' || k === 'team-not-held') ours += 1;
+      else if (k === 'team-funded') funded += 1;
+      else other += 1;
+    }
+    return { ours, funded, other, total: list.length };
+  })();
 
   return (
     <div className="jb-stack" style={{ gap: 14 }}>
@@ -149,11 +185,25 @@ export default function Proof() {
               Every count on this page comes from that one object, so the numbers cannot disagree with each other.
             </p>
             <p className="jb-tiny" style={{ marginTop: 6 }}>{stats?.statement}</p>
-            <p className="jb-tiny" style={{ marginTop: 6 }}>
-              The last line is the one that matters: rungs past their end with no print are the settlement defect, counted
-              rather than hidden. The recovery section above is what closing them looks like, and its limit is why they
-              still exist.
-            </p>
+            {split ? (
+              <>
+                <div className="jb-mono" style={{ fontSize: 13, marginTop: 10 }}>
+                  Buying wallets on this read: {split.ours} ours · {split.funded} funded by us, not operated by us ·{' '}
+                  {split.other} not on our list
+                </div>
+                <p className="jb-tiny" style={{ marginTop: 6 }}>
+                  A wallet counts as ours only if{' '}
+                  <a className="jb-tiny jb-link" href={TEAM_LIST_HREF} target="_blank" rel="noreferrer">api/src/team-wallets.json</a>{' '}
+                  lists it as a key we hold or a wallet we demonstrably operate. Anything else is not claimed, whatever it is.
+                </p>
+              </>
+            ) : (
+              <p className="jb-tiny" style={{ marginTop: 6 }}>
+                Each buying wallet is classified, with how it is known, in{' '}
+                <a className="jb-tiny jb-link" href={TEAM_LIST_HREF} target="_blank" rel="noreferrer">api/src/team-wallets.json</a>;
+                we claim only the wallets listed there.
+              </p>
+            )}
           </>
         ) : (
           <p className="jb-sub" style={{ marginTop: 8 }}>

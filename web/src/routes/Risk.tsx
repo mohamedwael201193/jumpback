@@ -118,8 +118,8 @@ export default function RiskPage() {
         <div className="jb-eyebrow">What we do not claim</div>
         <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
           <Bullet>
-            We do not claim users. Every purchase so far is a team test wallet, the classification rule and the funding
-            evidence are in{' '}
+            We do not claim users. A wallet counts as ours only if the team list names it, and the list carries the
+            classification rule and the funding evidence, in{' '}
             <a className="jb-link" href={`${REPO}/blob/main/api/src/team-wallets.json`} target="_blank" rel="noreferrer">api/src/team-wallets.json</a>,
             and the counts are in the README's traction section.
           </Bullet>

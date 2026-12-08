@@ -82,6 +82,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       program: PROGRAM,
       source: "getProgramAccounts on the resolver program, decoded at request time",
       counts,
+      buyingWallets: wallets.slice().sort(),
       readSlot: slot,
       readAt,
       rpc: redact(RPC),
@@ -89,8 +90,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         `Decoded from the program's own accounts at finalized slot ${slot}: ${counts.tickets} tickets bought, ` +
         `${counts.rungs} rungs created, ${counts.prints} with a print recorded, ${counts.settled} settled, ` +
         `${counts.late} open past their end, across ${counts.ladders} ladders and ${counts.wallets} buying wallets. ` +
-        "Every purchase so far is a team test wallet; the classification rule and the funding evidence are in " +
-        "api/src/team-wallets.json. The rungs past their end are the settlement defect, counted rather than hidden.",
+        "Each buying wallet is classified in api/src/team-wallets.json; a wallet counts as ours only if that list " +
+        "names it, and the ones it does not name are not claimed. The rungs past their end are the settlement " +
+        "defect, counted rather than hidden.",
     });
   } catch (e: any) {
     return res.status(502).json({
