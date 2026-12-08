@@ -36,10 +36,13 @@ export default function RiskPage() {
           <Link className="jb-btn jb-btn--sm jb-btn--ghost" to="/app">Back to overview</Link>
         </div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
-          <b>Status: draft.</b> Written by the team on 2026-12-08. No lawyer has reviewed it, and it is not legal advice.
+          <b>What this page is.</b> The terms are the document that governs your use of the app; this page is a
+          plain-language summary of the mechanisms, written by the people who built them and not reviewed by counsel.
           Nothing on this page is an offer, a solicitation, or a promise of any return. It exists so that a reader can see
           the risks stated in one place instead of having to infer them from the code. A longer version of these risks, with the sources, is in the repository at{' '}
-          <a className="jb-link" href={`${REPO}/blob/main/docs/RISK.md`} target="_blank" rel="noreferrer">docs/RISK.md</a>.
+          <a className="jb-link" href={`${REPO}/blob/main/docs/RISK.md`} target="_blank" rel="noreferrer">docs/RISK.md</a>. The
+          terms of use, the list of things this product does not promise and the policy on where it is not offered are separate
+          documents, linked under <b>The terms, in full</b> below.
         </p>
       </section>
 
@@ -192,6 +195,24 @@ export default function RiskPage() {
           </Bullet>
           <Bullet>
             <b>Defects.</b> Open an issue on the repository. There is no bug bounty and no support commitment.
+          </Bullet>
+        </ul>
+      </section>
+
+      <section className="jb-card">
+        <div className="jb-eyebrow">The terms, in full</div>
+        <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+          <Bullet>
+            <a className="jb-link" href={`${REPO}/blob/main/docs/TERMS.md`} target="_blank" rel="noreferrer">docs/TERMS.md</a> — the
+            terms of use: what you pay, what you get, what we control, and where the risk sits.
+          </Bullet>
+          <Bullet>
+            <a className="jb-link" href={`${REPO}/blob/main/docs/NON-CLAIMS.md`} target="_blank" rel="noreferrer">docs/NON-CLAIMS.md</a> —
+            one line per claim this product does not make, with the truth beside it.
+          </Bullet>
+          <Bullet>
+            <a className="jb-link" href={`${REPO}/blob/main/docs/GEOFENCE.md`} target="_blank" rel="noreferrer">docs/GEOFENCE.md</a> —
+            where it is not offered, what is enforced today, and what would have to be built before anything carrying value shipped.
           </Bullet>
         </ul>
       </section>
