@@ -17,6 +17,14 @@
       "createdAt": "2026-12-08T09:36:35Z",
       "note": "our own fix-pass purchase on the live app",
       "keyHeld": false
+    },
+    {
+      "wallet": "A466kyiw9UMVp35i3L7zAq3ETomRPbytoVBNVudr3EEX",
+      "ticket": "CrBHHjiHG6R2eakAT5csxUQYSo3KJuqWwXMDejtubbvF",
+      "createdSlot": 530784847,
+      "createdAt": "2026-12-08T09:57:49Z",
+      "note": "round-5 blind review purchase on the live app, through the no-wallet route with a cleared browser",
+      "keyHeld": false
     }
   ]
 }
