@@ -532,7 +532,7 @@ export default function TicketRoute() {
                     burner wallet is waiting behind the wallet prompt. */}
                 <button
                   className="jb-btn jb-btn--primary jb-btn--block"
-                  disabled={!q || busy || rebalancing || enough === false || repayable === false}
+                  disabled={!q || busy || rebalancing || (!!walletPk && enough === false) || repayable === false}
                   onClick={() => setOpen(true)}
                 >
                   {busy ? 'Sending…' : 'Try it now, no wallet'}
@@ -543,7 +543,7 @@ export default function TicketRoute() {
             ) : (
               <button
                 className="jb-btn jb-btn--primary jb-btn--block"
-                disabled={!q || busy || rebalancing || enough === false || repayable === false}
+                disabled={!q || busy || rebalancing || (!!walletPk && enough === false) || repayable === false}
                 onClick={() => setOpen(true)}
               >
                 {busy ? 'Sending…' : 'Review and sign'}
@@ -556,10 +556,10 @@ export default function TicketRoute() {
                 this clears by itself when the ladder quotes a ticket that can repay itself.
               </p>
             )}
-            {enough === false && (
+            {!!walletPk && enough === false && (
               <p className="jb-tiny jb-bad" style={{ marginTop: 8 }}>
-                This wallet needs {usd(4)} of devnet mUSDC and about 0.005 SOL for network fees. Send devnet mUSDC to this address,
-                then reload.
+                This wallet needs {usd(4)} of devnet mUSDC and about 0.005 SOL for network fees. Send devnet mUSDC to{" "}
+                <code>{String(walletPk)}</code> and reload. The demo path next to the buy button needs neither.
               </p>
             )}
           </div>
