@@ -134,7 +134,7 @@ export default function Overview() {
         <Journey steps={steps} />
         {nextStep === 'connect' && <DemoBudget />}
         <div className="flex flex-wrap items-center justify-between gap-3" style={{ borderTop: '1px solid var(--rule)', paddingTop: 12 }}>
-          <p className="jb-sub" style={{ maxWidth: 560 }}>
+          <p className="jb-lead">
             {nextStep === 'connect' && 'Two ways in, both real devnet transactions: a burner wallet this page makes for you, with nothing to install, or your own wallet. The prices above need neither.'}
             {nextStep === 'price' && (q
               ? `The four rungs are quotable now: the quote is live and the pm-AMM fee is already inside it. Connect a wallet when you are ready to sign.`
@@ -294,25 +294,29 @@ export default function Overview() {
             <div className="jb-kpi">
               <span className="jb-kpi__label">It settles on chain</span>
               <span className="jb-kpi__value">Pyth</span>
-              <span className="jb-kpi__note">the print must be stamped in the ten minutes after expiry, and the earliest in-window print anyone records is the one that sticks: a later print is refused, an earlier one replaces it. That holds only until a rung is resolved: resolution closes the choice, so whoever resolves first fixes the outcome. No one can set a price outside the settlement window, and anyone can record a print published inside it. The window bounds the print's publish_time, not when record_print is called, so an in-window print recorded after the window still settles the rung; if no in-window update is ever recorded, the rung never settles and nothing refunds it.</span>
+              <span className="jb-kpi__note">the settlement price is a Pyth SOL/USD print, read on chain.</span>
             </div>
-            <div className="jb-kpi" style={{ gridColumn: '1 / -1' }}>
-              <span className="jb-kpi__label">What the program has actually done</span>
-              <span className="jb-kpi__value" style={{ fontSize: 15, fontFamily: "'JetBrains Mono', monospace" }}>
-                {census === null
-                  ? '—'
-                  : censusUnread
-                    ? 'The chain read did not answer. These are not counts of anything.'
-                    : `${counts.tickets} tickets bought · ${counts.rungs} rungs created · ${counts.prints} prints recorded · ${counts.settled} settled · ${counts.late} open past their end`}
-              </span>
-              <span className="jb-kpi__note">
-                {censusUnread
-                  ? 'read from the program at page load, and that read failed, so nothing in this panel is a count; it retries every fifteen seconds.'
-                  : `read from the program at page load: ${counts.tickets} tickets from ${counts.wallets} wallets.`} Which wallet is ours and which is a visitor's is classified on the proof page against the recorded list in api/src/team-wallets.json, and that page prints the split with the slot it was read at. Every rung is an account you can open in the{' '}
-                <a className="jb-link" href="https://explorer.solana.com/address/9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa?cluster=devnet" target="_blank" rel="noreferrer">devnet explorer</a>.
-                The rungs past their end are the settlement defect, stated rather than hidden.
-              </span>
+          </div>
+          <div className="jb-foot">
+            <p className="jb-foot__h">How a rung settles, in full</p>
+            <p className="jb-tiny">the print must be stamped in the ten minutes after expiry, and the earliest in-window print anyone records is the one that sticks: a later print is refused, an earlier one replaces it. That holds only until a rung is resolved: resolution closes the choice, so whoever resolves first fixes the outcome. No one can set a price outside the settlement window, and anyone can record a print published inside it. The window bounds the print's publish_time, not when record_print is called, so an in-window print recorded after the window still settles the rung; if no in-window update is ever recorded, the rung never settles and nothing refunds it.</p>
+          </div>
+          <div className="jb-foot">
+            <p className="jb-foot__h">What the program has actually done</p>
+            <div className="jb-machine">
+              {census === null
+                ? '—'
+                : censusUnread
+                  ? 'The chain read did not answer. These are not counts of anything.'
+                  : `${counts.tickets} tickets bought · ${counts.rungs} rungs created · ${counts.prints} prints recorded · ${counts.settled} settled · ${counts.late} open past their end`}
             </div>
+            <p className="jb-tiny">
+              {censusUnread
+                ? 'read from the program at page load, and that read failed, so nothing in this panel is a count; it retries every fifteen seconds.'
+                : `read from the program at page load: ${counts.tickets} tickets from ${counts.wallets} wallets.`} Which wallet is ours and which is a visitor's is classified on the proof page against the recorded list in api/src/team-wallets.json, and that page prints the split with the slot it was read at. Every rung is an account you can open in the{' '}
+              <a className="jb-link" href="https://explorer.solana.com/address/9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa?cluster=devnet" target="_blank" rel="noreferrer">devnet explorer</a>.
+              The rungs past their end are the settlement defect, stated rather than hidden.
+            </p>
           </div>
         </section>
 

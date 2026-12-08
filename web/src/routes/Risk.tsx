@@ -35,7 +35,7 @@ export default function RiskPage() {
           </div>
           <Link className="jb-btn jb-btn--sm jb-btn--ghost" to="/app">Back to overview</Link>
         </div>
-        <p className="jb-sub" style={{ marginTop: 8 }}>
+        <p className="jb-lead" style={{ marginTop: 10 }}>
           <b>What this page is.</b> The terms are the document that governs your use of the app; this page is a
           plain-language summary of the mechanisms, written by the people who built them and not reviewed by counsel.
           Nothing on this page is an offer, a solicitation, or a promise of any return. It exists so that a reader can see

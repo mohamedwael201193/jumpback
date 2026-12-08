@@ -301,7 +301,7 @@ export default function Settle() {
             {read ? `read at slot ${read.slot}` : 'reading the chain'}
           </span>
         </div>
-        <p className="jb-sub" style={{ maxWidth: 700 }}>
+        <p className="jb-lead">
           Three presses, three different signers, and no team key among them. <b>Record the print</b> writes the
           Pyth price the round settles on and anyone may send it. <b>Resolve</b> takes no outcome argument: the
           program reads the stored print and signs for itself with the round&apos;s auth PDA. <b>Collect</b> is

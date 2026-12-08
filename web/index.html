@@ -71,6 +71,10 @@
     <!-- The app-side corrections: the price gate, three contrast fixes and the
          phone clearance. Kept out of identity.css so that file stays as sent. -->
     <link rel="stylesheet" href="/app-fixes.css" />
+    <!-- One type system for every page: the five roles, the measure, the figure ranks.
+         Loaded after the app bundle's stylesheet and after the two layers above, so it is
+         the last word on type. It sets no figure, no sentence and no colour. -->
+    <link rel="stylesheet" href="/type-system.css" />
     <!-- Motion and the price display. After the app bundle; it reads the app's own
          text and writes no number of its own. -->
     <script src="/identity.js" defer></script>

@@ -579,7 +579,7 @@ export default function TicketRoute() {
           <a className="jb-btn jb-btn--sm jb-btn--ghost" href="https://www.youtube.com/watch?v=0w5yLN9CYOU" target="_blank" rel="noreferrer">The demo film &#8599;</a>
           <Link className="jb-btn jb-btn--sm jb-btn--ghost" to="/app">Back to overview</Link>
         </div>
-        <p className="jb-sub" style={{ maxWidth: 680 }}>
+        <p className="jb-lead">
           One ticket, four rungs on the official pm-AMM. Each rung pays if SOL is above its strike at Friday 20:00 UTC.
           The most you can lose is the ticket price, and the price you see is read from the four markets right now.
         </p>

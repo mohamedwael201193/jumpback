@@ -1,0 +1,291 @@
+/* ==========================================================================
+   Jumpback /app  -  one type system, every page
+
+   Loaded last, after identity.css and app-fixes.css, so it owns type and
+   nothing else: no colour, no figure, no sentence, no endpoint. Every page
+   reads from the same five roles and the same measure, which is the point:
+   the small print stops being whatever size the nearest component set it.
+
+   THE ROLES, in rank order
+     display   one per page. The page's own lead, in the display face.
+     section   a card's title, one step down, same face.
+     lead      the sentence directly under a title. Sans, larger, quieter ink.
+     body      every paragraph of explanation. Sans, 15.5px, 1.62.
+     label     mono caps. Eyebrows, column heads, figure names. Never a
+               sentence: a label is a word or two, or it is not a label.
+     footnote  the machine detail and the small print under a claim. Mono,
+               12.5px, and it sits in a block that says it is a footnote.
+     figure    numbers, three ranks only: xl, l, m.
+
+   THE MEASURE
+     No paragraph runs past its line. body 68ch, footnote 80ch, lead 54ch.
+     A wide card keeps its margins rather than stretching the sentence.
+   ========================================================================== */
+
+:root{
+  /* display: the one lead on a page */
+  --ts-display: clamp(33px, 3.4vw, 43px);
+  --lh-display: 1.02;
+  /* section: a card's own title */
+  --ts-section: clamp(20px, 1.9vw, 25px);
+  --lh-section: 1.1;
+  /* lead: the sentence directly under a title */
+  --ts-lead: 17.5px;
+  --lh-lead: 1.5;
+  /* body: every paragraph of explanation */
+  --ts-body: 15.5px;
+  --lh-body: 1.62;
+  /* body at the smallest step: table rows and the notes inside a figure column */
+  --ts-body-s: 14px;
+  /* label: mono caps, one or two words */
+  --ts-label: 11px;
+  /* footnote: machine detail and small print */
+  --ts-foot: 12.5px;
+  --lh-foot: 1.6;
+  /* figures: three ranks, nothing in between */
+  --ts-fig-xl: clamp(38px, 4vw, 50px);
+  --ts-fig-l: clamp(24px, 2.2vw, 30px);
+  --ts-fig-m: 19px;
+
+  /* the measure */
+  --measure-lead: 54ch;
+  --measure-body: 68ch;
+  --measure-foot: 80ch;
+}
+
+@media (max-width:900px){
+  :root{
+    --ts-label: 10.5px;
+    --ts-display: 31px;
+    --ts-section: 21px;
+    --ts-lead: 16.5px;
+    --ts-fig-xl: 44px;
+    --ts-fig-l: 26px;
+  }
+}
+
+/* ---------- display: one per page --------------------------------------- */
+h1.jb-h2,
+.t-display{
+  font-family:var(--font-display);
+  font-weight:900;
+  font-size:var(--ts-display);
+  line-height:var(--lh-display);
+  letter-spacing:-.028em;
+  color:var(--ink);
+  max-width:26ch;
+  text-wrap:balance;
+}
+
+/* ---------- section: a card's title ------------------------------------- */
+.jb-card__title,
+h2.jb-h2,
+.t-section{
+  font-family:var(--font-display);
+  font-weight:900;
+  font-size:var(--ts-section);
+  line-height:var(--lh-section);
+  letter-spacing:-.022em;
+  color:var(--ink);
+  max-width:34ch;
+  text-wrap:balance;
+}
+
+/* ---------- lead: the sentence under a title ---------------------------- */
+.jb-lead,
+.t-lead{
+  font-size:var(--ts-lead);
+  line-height:var(--lh-lead);
+  color:var(--ink-2);
+  max-width:var(--measure-lead);
+}
+.jb-lead b,
+.jb-lead strong{color:var(--ink);font-weight:700}
+
+/* ---------- body: every paragraph of explanation ------------------------ */
+.jb-sub,
+.t-body{
+  font-size:var(--ts-body);
+  line-height:var(--lh-body);
+  color:var(--ink-2);
+  max-width:var(--measure-body);
+}
+.jb-sub b,
+.jb-sub strong,
+.t-body b,
+.t-body strong{color:var(--ink);font-weight:700}
+.jb-sub code,
+.t-body code{font-family:var(--font-mono);font-size:.9em}
+
+/* ---------- label: mono caps, never a sentence -------------------------- */
+.jb-eyebrow,
+.t-label{
+  font-family:var(--font-mono);
+  font-size:var(--ts-label);
+  font-weight:700;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+.jb-kpi__label,
+.jb-fig__l{
+  font-family:var(--font-mono);
+  font-size:var(--ts-label);
+  font-weight:700;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+
+/* ---------- footnote: the machine detail, in a block that says so ------- */
+.jb-tiny,
+.t-foot{
+  font-size:var(--ts-foot);
+  line-height:var(--lh-foot);
+  color:var(--ink-3);
+  max-width:var(--measure-foot);
+}
+.jb-machine{
+  font-family:var(--font-mono);
+  font-size:var(--ts-foot);
+  line-height:1.85;
+  color:var(--ink-2);
+  max-width:var(--measure-foot);
+  overflow-wrap:anywhere;
+}
+/* the footnote block: a rule, a label, then the detail. It is meant to read
+   as the small print under the claim, not as a paragraph of the argument. */
+.jb-foot{
+  margin-top:20px;
+  border-top:1px solid var(--rule-strong);
+  padding-top:12px;
+}
+.jb-foot__h{
+  font-family:var(--font-mono);
+  font-size:var(--ts-label);
+  font-weight:700;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+  margin:0 0 10px;
+}
+.jb-foot > * + *{margin-top:8px}
+.jb-foot .jb-tiny{max-width:var(--measure-foot)}
+
+/* ---------- figures: three ranks ---------------------------------------- */
+.jb-figs{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  margin-top:18px;
+  border-top:1px solid var(--rule-strong);
+}
+.jb-fig{
+  padding:14px 20px 16px 0;
+  border-bottom:1px solid var(--rule);
+  min-width:0;
+}
+.jb-fig__n{
+  font-family:var(--font-mono);
+  font-size:var(--ts-fig-l);
+  font-weight:700;
+  letter-spacing:-.03em;
+  line-height:1.05;
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+  margin-top:7px;
+}
+.jb-fig__note{
+  font-size:var(--ts-body-s);
+  line-height:1.5;
+  color:var(--ink-2);
+  margin-top:6px;
+  max-width:34ch;
+}
+/* the one figure the block is about: it takes the row and reads first */
+.jb-fig--lead{
+  grid-column:1 / -1;
+  display:grid;
+  grid-template-columns:minmax(0,auto) minmax(0,1fr);
+  align-items:end;
+  gap:4px 32px;
+  padding-bottom:18px;
+}
+.jb-fig--lead .jb-fig__n{font-size:var(--ts-fig-xl)}
+.jb-fig--lead .jb-fig__note{
+  font-size:var(--ts-body);
+  line-height:1.5;
+  max-width:46ch;
+  margin-top:0;
+}
+@media (max-width:560px){
+  .jb-figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .jb-fig{padding:12px 14px 14px 0}
+  .jb-fig--lead{grid-template-columns:minmax(0,1fr);gap:2px}
+  .jb-fig--lead .jb-fig__note{margin-top:8px;max-width:38ch}
+}
+
+/* the figures that live in a row of their own (Overview, the ticket card):
+   the same ranks, one line of note under each, never a wall of 12px prose */
+.jb-kpi{gap:2px}
+.jb-kpi__value{
+  font-family:var(--font-mono);
+  font-size:var(--ts-fig-m);
+  font-weight:700;
+  letter-spacing:-.02em;
+  line-height:1.15;
+  font-variant-numeric:tabular-nums;
+}
+.jb-kpi__note{
+  font-size:var(--ts-body-s);
+  line-height:1.55;
+  color:var(--ink-2);
+  max-width:44ch;
+}
+
+/* ---------- rows: body at the smallest step ----------------------------- */
+.jb-row__key{
+  font-family:var(--font-mono);
+  font-size:13px;
+  color:var(--ink);
+  font-weight:600;
+}
+.jb-row__val{
+  font-family:var(--font-mono);
+  font-size:15px;
+  font-weight:700;
+  color:var(--yes);
+}
+.jb-row__sub{
+  font-size:var(--ts-foot);
+  line-height:1.45;
+  color:var(--ink-3);
+}
+.jb-receipt__line{font-size:13.5px}
+
+/* ---------- labels on controls ------------------------------------------ */
+.jb-chip{font-size:var(--ts-label);letter-spacing:.1em;font-weight:600}
+.jb-step__label{font-size:12px}
+.jb-step__hint{font-size:var(--ts-foot)}
+details.jb-tiny summary{font-size:var(--ts-label);letter-spacing:.1em}
+details.jb-tiny p{font-size:var(--ts-body);line-height:var(--lh-body);max-width:var(--measure-body)}
+
+/* ---------- the phone --------------------------------------------------- */
+@media (max-width:900px){
+  .jb-eyebrow{letter-spacing:.14em}
+  .jb-sub,.t-body{line-height:1.6}
+}
+
+/* Program addresses inside a footnote: a 44-character token after a label on
+   one line wraps mid-address at 390. Each address gets its own line there, at
+   the same size, exactly as identity.css already does for .jb-mono. */
+@media (max-width:560px){
+  .jb-machine > div > a{
+    display:block;
+    margin-top:2px;
+    font-size:11.5px;
+    line-height:1.5;
+    overflow-wrap:anywhere;
+  }
+  .jb-fig__note{max-width:38ch}
+  .jb-kpi__note{max-width:44ch}
+}

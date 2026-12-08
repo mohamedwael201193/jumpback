@@ -138,7 +138,7 @@ export default function Activity() {
             ? 'The chain read failed'
             : `${tickets.length} ticket${tickets.length === 1 ? '' : 's'} bought on devnet`}
         </h1>
-        <p className="jb-sub" style={{ marginTop: 6 }}>
+        <p className="jb-lead" style={{ marginTop: 10 }}>
           {census === null
             ? 'Every row here is a real devnet account. This page reads the program when it loads, so it cannot show anything that is not on chain.'
             : census.source === 'unavailable'
