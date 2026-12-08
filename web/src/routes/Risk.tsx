@@ -66,8 +66,8 @@ export default function RiskPage() {
           no longer holds an update from inside it: someone has to supply a guardian-signed update stamped inside the
           window for that rung, and with the tooling in this repo nobody can obtain one today. So in practice a missed
           window stays missed. If none is ever recorded, the rung never settles, resolve reverts with NoPrint (23), and
-          nothing refunds the money. This is not hypothetical: 34 rounds on devnet are in that state today, none of them
-          holding a print, and the app counts them at page load.
+          nothing refunds the money. This is not hypothetical: rounds on devnet are in that state today, none of them
+          holding a print, and the proof page's live count, under "Past end, still open", is the number to quote.
         </Risk>
         <Risk n={2} title="The print rule bounds the choice; it does not make the deciding print unique.">
           Inside the window a later print is refused (PrintNotEarlier, Custom 24) and an earlier one replaces it, so the
