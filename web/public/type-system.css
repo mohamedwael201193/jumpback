@@ -292,3 +292,14 @@ details.jb-tiny p{font-size:var(--ts-body);line-height:var(--lh-body);max-width:
   .jb-fig__note{max-width:38ch}
   .jb-kpi__note{max-width:44ch}
 }
+
+/* The wallet-check row carries a fixed 260px input beside its button. The auto column sized to
+   that pair, so on a phone the row ran past the card and Refresh sat off screen. Below 560 the
+   row stacks and the input fills what is left. */
+.jb-row--check{grid-template-columns:minmax(0,1fr) auto}
+.jb-row--check__ctl{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;min-width:0}
+@media (max-width:560px){
+  .jb-row--check{grid-template-columns:minmax(0,1fr);row-gap:6px}
+  .jb-row--check__ctl{justify-content:flex-start}
+  .jb-row--check__ctl input{width:100%!important;min-width:0}
+}

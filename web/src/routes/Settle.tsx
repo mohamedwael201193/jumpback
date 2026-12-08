@@ -326,12 +326,12 @@ export default function Settle() {
               {connected && publicKey ? `your wallet ${short(publicKey.toBase58())}` : `this browser's demo wallet ${short(demo.publicKey.toBase58())}`}
             </span>
           </div>
-          <div className="jb-row" style={{ padding: '6px 0', gridTemplateColumns: '1fr auto' }}>
+          <div className="jb-row jb-row--check" style={{ padding: '6px 0' }}>
             <span className="jb-row__key">Check a wallet&apos;s position</span>
-            <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <span className="jb-row--check__ctl">
               <input
                 className="jb-input"
-                style={{ width: 260, fontSize: 12, padding: '4px 8px' }}
+                style={{ width: 260, minWidth: 0, fontSize: 12, padding: '4px 8px' }}
                 placeholder={signerAddress}
                 value={checked}
                 onChange={(e) => setChecked(e.target.value)}
