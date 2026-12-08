@@ -30,6 +30,15 @@ There is no geofence, no KYC, no identity check, no eligibility screen and no sa
 
 **9. Devnet is not a stable environment.** Devnet RPC can be slow, rate-limited or reset, and a reset would take the accounts with it. The app prints the slot or the time beside every live figure for that reason; a quote is only good at its read slot.
 
+## The two limits a setting cannot change
+
+Both of these live in the program, not in the app, and the app has no switch for either.
+
+- **Who decides the price.** Settlement uses the earliest in-window print anyone records, and the first resolution freezes whatever is stored. A holder can replace a later print with an earlier in-window one, and any holder can resolve on what is there. The team cannot pick a different print, and no key we hold reaches that path (risks 2 and 3).
+- **A missed window is not refunded.** There is no void, no timeout and no refund instruction. If no in-window print is ever recorded, `resolve` reverts with `NoPrint` (23) and the money stays where it is (risk 1).
+
+Changing either one means deploying different code, which is risk 4.
+
 ## What we do not claim
 
 - We do not claim users. Every purchase so far is a team test wallet, the classification rule and the funding evidence are in [`api/src/team-wallets.json`](../api/src/team-wallets.json), and the counts are in the README's traction section.
