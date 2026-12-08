@@ -71,7 +71,7 @@ export default function RiskPage() {
           method. It needs a price source outside the program, which is not something the program can do for itself. If
           none is ever recorded, the rung never settles, resolve reverts with NoPrint (23), and nothing refunds the money.
           This is not hypothetical: rounds on devnet have been in that state, and each has since been closed that way. The
-          proof page's live count, under "Past end, still open", is the number to quote, and at the last read it was 0.
+          proof page's live count, under "Past end, still open", is the number to quote, and at the last read it was 1.
         </Risk>
         <Risk n={2} title="The print rule bounds the choice; it does not make the deciding print unique.">
           Inside the window a later print is refused (PrintNotEarlier, Custom 24) and an earlier one replaces it, so the
