@@ -448,6 +448,30 @@ html.shot #ledger{opacity:1!important;transform:none!important}
 }
 
 </style>
+<style>
+/* ---- the shared scale ---------------------------------------------------
+   The landing reads the same tokens as the app (type-system.css, linked
+   below): one role per size, nothing between the steps. Sizes and leading
+   only - the faces, the inks and every figure stay exactly as drawn. */
+h1{font-size:var(--ts-hero);line-height:var(--lh-hero);letter-spacing:-.03em}
+h1{font-size:clamp(44px,11.282vw,66px)}
+h1{font-size:var(--ts-hero)}
+.js-sec h2,.ladder h2{font-size:var(--ts-display);line-height:var(--lh-display);letter-spacing:-.028em}
+h3,.js-lim h3,.lim h3{font-size:var(--ts-section);line-height:var(--lh-section);letter-spacing:-.014em}
+.sub,.js-lead{font-size:var(--ts-lead);line-height:var(--lh-lead)}
+.js-lim p,.step p,.js-cost,.judge{font-size:var(--ts-body);line-height:var(--lh-body)}
+.js-note{font-size:var(--ts-foot);line-height:var(--lh-foot)}
+.prow,.js-lg,.js-bar,.js-v{font-size:13px}
+.eyebrow,.js-lab,.js-cap,.js-mk,.judge-h,.step .sn{font-size:var(--ts-label);letter-spacing:.16em}
+@media (max-width:760px){
+  h1{font-size:var(--ts-hero)}
+  .js-sec h2,.ladder h2{font-size:var(--ts-section);line-height:1.06}
+  h3,.js-lim h3,.lim h3{font-size:19px}
+  .sub,.js-lead{font-size:var(--ts-lead)}
+  .js-lim p,.step p,.js-cost,.judge{font-size:var(--ts-body)}
+}
+</style>
+<link rel="stylesheet" href="/type-system.css">
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>

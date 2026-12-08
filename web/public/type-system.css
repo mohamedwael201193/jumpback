@@ -23,6 +23,9 @@
    ========================================================================== */
 
 :root{
+  /* hero: the landing's first screen, one role above display */
+  --ts-hero: clamp(44px, 5.2vw, 74px);
+  --lh-hero: .95;
   /* display: the one lead on a page */
   --ts-display: clamp(33px, 3.4vw, 43px);
   --lh-display: 1.02;
