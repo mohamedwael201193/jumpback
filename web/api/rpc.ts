@@ -9,7 +9,6 @@
 //
 // POST only. No key is required and none is stored here: the upstream is the public
 // devnet endpoint unless SOLANA_RPC_URL is set in the project environment.
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 
 const UPSTREAM = process.env.SOLANA_RPC_URL || "https://api.devnet.solana.com";
 
@@ -52,7 +51,7 @@ async function callUpstream(payload: any, attempt = 0): Promise<Response> {
   return r;
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: any, res: any) {
   res.setHeader("cache-control", "no-store");
   if (req.method !== "POST") {
     return res.status(405).json({ error: "POST only" });

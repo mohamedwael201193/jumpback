@@ -3,14 +3,13 @@
 // compares that against api/src/program-build.json, which is generated from the
 // chain by `npm run chain:build` and is the only place these numbers are written
 // down. Nothing here is typed by hand.
-import type { VercelRequest, VercelResponse } from "@vercel/node";
 import crypto from "node:crypto";
 import build from "../../api/src/program-build.json";
 
 const RPC = process.env.SOLANA_RPC_URL || "https://api.devnet.solana.com";
 const HEADER_BYTES = build.headerBytes;
 
-export default async function handler(_req: VercelRequest, res: VercelResponse) {
+export default async function handler(_req: any, res: any) {
   res.setHeader("cache-control", "no-store");
   if (!/devnet/.test(RPC)) return res.status(500).json({ error: "not a devnet RPC" });
   try {
