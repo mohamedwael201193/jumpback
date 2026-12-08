@@ -514,6 +514,12 @@ export default function TicketRoute() {
               <span className="jb-row__key">Most you can lose (the app's cap)</span>
               <span className="jb-row__val">{q ? usd(q.maxPayUsd) : '—'}</span>
             </div>
+            <div className="jb-row" style={{ gridTemplateColumns: '1fr' }}>
+              <span className="jb-row__sub">
+                If no print is recorded in the ten minutes after Friday 20:00 UTC, that rung never settles and nothing
+                refunds it.
+              </span>
+            </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
               <span className="jb-row__key">Your mUSDC</span>
               <span className="jb-row__val">{balances.usdc === null ? '—' : usd(balances.usdc / 1e6)}</span>
