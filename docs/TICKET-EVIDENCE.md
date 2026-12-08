@@ -155,3 +155,15 @@ Read at 07:15 EET on 2026-12-08 with `getSignaturesForAddress` on `9Gcq1FxxE4sPw
 The 2,433 are one loop that fired the same invalid call on purpose to confirm a guard fires. All of the 27s, 22s, 21s, 28s and 29s sit at slots below the 2026-12-08 04:29 UTC upgrade (highest 530523188, against upgrade slot 530702670); the only refusals on the deployed build are the three 24s and the 20 listed in §4.
 
 Scope matters, and it is why two counts of "refusals" can both be right: this table counts the program account's own signature history. Count the accounts the program owns instead (`npm run chain:index`) and the total is smaller, 2,097, because a transaction that mentions the program without invoking it appears in one scope and not the other. The proof page counts the first.
+
+## 12. A late resolve by a wallet with no other role
+
+Round 17967047161 on ladder 1796704716 (round PDA `5rUiX2ufhzpEucJxwC7XaRKGgNay5ncYuigsXXeXKbt`, strike 5896963956, end 1796705031, expo -8).
+
+- `record_print` at slot 530706472, blockTime 1796705056, storing `publish_time` 1796705052: 21 s after end, inside the window. `39dn2AumChuRdX6311jqrS4BWPixjkmtbKbo66rj78v9c1CJZzgAGtw4wLwAqFqcbqpqNDrujFFs1QhLUpCKPeAL`
+- A later print refused on the same round, slot 530706599, blockTime 1796705086, `PrintNotEarlier` (Custom 24): `2bFFXrjZVGSNdHaSUNQjdoZGWFRLvm7ryZpWMuqqzvBVpY3kyLbwZsGFE6aMCxjJF3GAfxats5NUkqLDJVmDKGFu`
+- `resolve` at slot 530720467, blockTime 1796708413: 3,382 s after end, which is 56 minutes after the window closed at 1796705631. `d23pRA8zi3aG4bAxquPZaFE8Yy3za7KiuGARCA5HAt99FtaPWKvzWVvLzFH7P8dVhcaSNGTs5fdvd8iURSeawg5`
+
+The signer, and the resolver recorded on the round, is `HgPWbCgx3Tpy56d8e5yT8fhPZPPUbLxPzVWuWHYS6VNW`: a system-owned account holding 0.009995 SOL, no data, no program, no role in this project. It paid a 5,000-lamport fee. The program logged `Market 17967047161 resolved: winning_side=Yes` and `resolved round=17967047161 outcome=1 print=5952072438 strike=5896963956`.
+
+What it proves: the round stayed open past its window and was settled by a wallet with no authority over anything. What it does not prove: anything about the freshness of the price at resolution. The print was recorded inside the window; only the resolution came later.

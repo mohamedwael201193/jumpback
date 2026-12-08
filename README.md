@@ -103,6 +103,8 @@ The ticket price is a **live quote with its read slot**, not a fixed price. The 
 3. **Friday 20:00 UTC — the ladder ends.** Anyone can press Settle: `record_print` stores a real Pyth print stamped in [end, end + 600 s] (confidence ≤ 1%), and refuses any print stamped at or after the one already stored, so an earlier in-window print can still replace a later one; then `resolve` settles each rung through CPI, signed by the keyless PDA. `resolve` takes no outcome argument — the program reads the print and the strike and decides.
 4. **Collect.** You tap Collect on the landed rungs (2 per transaction). mUSDC lands in your wallet.
 
+One round has been settled exactly that way by a wallet with nothing to do with us: round 17967047161 on ladder 1796704716 took its print 21 s after `end`, and a fresh devnet signer with 0.009995 SOL and no other role resolved it 56 minutes after the window closed, in one transaction, at slot 530720467: YES, print 5952072438 against strike 5896963956, `d23pRA8zi3aG4bAxquPZaFE8Yy3za7KiuGARCA5HAt99FtaPWKvzWVvLzFH7P8dVhcaSNGTs5fdvd8iURSeawg5`. Nothing in the settlement path needed our key, and nothing expired the round when the window closed.
+
 ---
 
 ## Why the pm-AMM, and not something else
@@ -199,12 +201,16 @@ Every number here comes from one command, `cd api && npm install && npm run chai
 | Ladders created | 14 | Ladder PDAs, data size 70, tag byte 9 |
 | Rounds created | 47 | Round PDAs, data size 174, tag byte 8 |
 | Prints recorded | 9 | rounds whose stored print is non-zero |
-| Rounds settled | 8 | rounds with an outcome and a resolver |
-| Rounds past their end and unresolved | 35 | end time below the chain clock and no print |
+| Rounds settled | 9 | rounds with an outcome and a resolver |
+| Rounds past their end and unresolved | 34 | end time below the chain clock, no print stored |
 
-The 35 rounds past their end are not settled, and nothing on chain expires them. The window bounds the print's `publish_time`, not when `record_print` is called: the instruction never reads the clock, so a round stays open and settles on the first in-window print anyone records, however late. What a missed window costs is the easy path: the live push account no longer holds an update from inside it, so someone has to supply a guardian-signed update stamped inside the window for that rung. If none ever is, `resolve` reverts with `NoPrint` (23) and nothing refunds the money.
+The 34 rounds past their end are not settled, and nothing on chain expires them. The window bounds the print's `publish_time`, not when `record_print` is called: the instruction never reads the clock, so a round stays open and settles on the first in-window print anyone records, however late. What a missed window costs is the easy path: the live push account no longer holds an update from inside it, so someone has to supply a guardian-signed update stamped inside the window for that rung. If none ever is, `resolve` reverts with `NoPrint` (23) and nothing refunds the money.
 
 The precise position on those 35, because two true statements sat side by side and read as a contradiction. The program sets no deadline on `record_print`: it bounds the print's `publish_time`, not when the call is made. Reaching a round after its window needs a guardian-signed Pyth update stamped inside that window, posted through the Pyth receiver, and the receiver takes the VAA rather than raw account bytes. Our archiver stores the raw push-account bytes, so what it holds cannot be posted back. The signed-update endpoint of Hermes and of the benchmarks API both answer 401 without a Pyth API key, and nothing in this repo references Hermes. So with the tooling in this repo a missed window is not recoverable in practice, and we do not claim a recovery path we cannot demonstrate.
+
+None of those 34 holds a print: `has_print` is 0 on all of them, so none can settle, and nothing refunds the money. The one round that had a print recorded inside its window is the one below, and it has settled.
+
+Settlement does not need us, and it does not expire with the window. Round 17967047161 on ladder 1796704716 recorded a print stamped 1796705052, 21 s after `end`, so its window closed at 1796705631. A freshly generated devnet signer holding 0.009995 SOL, with no data account and no authority of any kind, resolved it 56 minutes later in one transaction at slot 530720467: outcome YES, print 5952072438 against strike 5896963956, signature `d23pRA8zi3aG4bAxquPZaFE8Yy3za7KiuGARCA5HAt99FtaPWKvzWVvLzFH7P8dVhcaSNGTs5fdvd8iURSeawg5` ([explorer](https://solscan.io/tx/d23pRA8zi3aG4bAxquPZaFE8Yy3za7KiuGARCA5HAt99FtaPWKvzWVvLzFH7P8dVhcaSNGTs5fdvd8iURSeawg5?cluster=devnet)). The resolver recorded on the round is that wallet.
 
 The five buyers, and why each is ours:
 
