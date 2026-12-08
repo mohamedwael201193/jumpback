@@ -53,7 +53,7 @@
   --paper-hi:#FCF8EF;     /* a fresh sheet, unprinted */
   --ink:#16110B;          /* black ink */
   --ink-2:#4C4338;        /* ink, thin */
-  --ink-3:#7A7062;
+  --ink-3:#6E6455;   /* 4.98:1 on the paper stock: 7A7062 was 4.17 and failed AA at 11.5px */
   --red:#CE2E15;          /* vermilion - the strike */
   --red-deep:#8A1B0B;
   --gold:#A9761A;         /* ochre - what cleared, large text only */
@@ -854,7 +854,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
 /* the census: codes, with the probe loop drawn as a hatched block */
 .js-census{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px;margin-top:34px;align-items:start}
 .js-bars{margin:0}
-.js-bar{display:grid;grid-template-columns:104px 1fr 74px;gap:14px;align-items:center;padding:6px 0;
+.js-bar{display:grid;grid-template-columns:156px 1fr 74px;gap:14px;align-items:center;padding:6px 0;
   font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--ink-2)}
 .js-bar .js-bw{height:16px;background:var(--rule-soft);position:relative;overflow:hidden}
 .js-bar .js-bw i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);display:block}
@@ -906,7 +906,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   .js-lim{padding:20px 0 22px}
   .js-lim:nth-child(2n){padding-left:0;border-left:0}
   .js-census{grid-template-columns:1fr;gap:24px}
-  .js-bar{grid-template-columns:88px 1fr 62px;gap:10px}
+  .js-bar{grid-template-columns:128px 1fr 62px;gap:10px}
   .js-stamp{box-shadow:5px 5px 0 var(--ink);padding:14px}
   .js-buy .btn{width:100%;justify-content:space-between}
   .js-fig{margin-top:22px}
@@ -988,7 +988,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
       </div>
       <div>
         <p class="js-lead">The print is a Pyth SOL/USD update published on chain. Our program reads that account directly: no oracle key of ours, no committee, no signature from us decides the number.</p>
-        <p class="js-lead">Anyone can record it. The record has to land inside the ten minutes after expiry, and a second print on the same rung is refused with code <b>24</b>, which is the refusal in the ledger below.</p>
+        <p class="js-lead">Anyone can record it. The print has to be published inside the ten minutes after expiry, and the earliest print in that window is the one that counts: a later caller carrying an earlier print replaces the one stored, and a print no earlier than the stored one is refused with code <b>24</b>, which is the refusal in the ledger below.</p>
       </div>
     </div>
     <div class="js-fig">
@@ -1103,19 +1103,20 @@ html.shot #ledger{opacity:1!important;transform:none!important}
         <p class="js-note" data-jb-record>Ladder 1796704174, settled 8 December 2026 between 04:35 and 04:37 UTC. This is the demo ladder, whose strikes are labelled DEMO on chain; it is not the Friday product ladder.</p>
       </div>
       <div>
-        <p class="js-lead">The program account has <b>2,711</b> signatures and <b>2,624</b> of them are refusals. <b>2,431</b> of those are one probe loop we ran on 7 December to map the program's error codes: the same invalid call, fired in a single hour. Read the codes, not the total.</p>
-        <p class="js-lead">Outside that hour the refusals are few and each one is a rule working: <b>15</b> &times; 21 TooEarly, <b>161</b> &times; 22 NoPrint, <b>1</b> &times; 24 print already stored, <b>7</b> &times; 28, <b>7</b> &times; 29. Before slot 530474904 the program had 50 transactions and 18 refusals.</p>
+        <p class="js-lead">The program account has <b>2,711</b> signatures. <b>2,627</b> transactions came back with an error, and <b>2,433</b> of those are one probe loop we ran on 7 December to map the program's error codes: the same invalid call, fired over eight hours. Read the codes, not the total.</p>
+        <p class="js-lead">Outside that loop the refusals are few and each one is a rule working: <b>161</b> PriceBeforeEnd, <b>15</b> TooEarly, <b>7</b> TicketTokensMissing, <b>7</b> MaxCostExceeded, <b>3</b> PrintNotEarlier, <b>1</b> NotOpen. Before slot 530474904 the program had 50 transactions and 18 refusals.</p>
       </div>
     </div>
     <div class="js-census">
       <div class="js-bars">
-        <div class="js-bar is-loop"><span>probe loop</span><span class="js-bw"><i style="width:100%"></i></span><span class="js-bv">2,431</span></div>
-        <div class="js-bar"><span>22 NoPrint</span><span class="js-bw"><i style="width:6.6%"></i></span><span class="js-bv">161</span></div>
-        <div class="js-bar"><span>21 TooEarly</span><span class="js-bw"><i style="width:.62%"></i></span><span class="js-bv">15</span></div>
-        <div class="js-bar"><span>28</span><span class="js-bw"><i style="width:.29%"></i></span><span class="js-bv">7</span></div>
-        <div class="js-bar"><span>29</span><span class="js-bw"><i style="width:.29%"></i></span><span class="js-bv">7</span></div>
-        <div class="js-bar"><span>24 stored</span><span class="js-bw"><i style="width:.04%"></i></span><span class="js-bv">1</span></div>
-        <p class="js-cap">Bars are the same scale: 2,431 refusals, then the coded ones</p>
+        <div class="js-bar is-loop"><span>probe loop</span><span class="js-bw"><i style="width:100%"></i></span><span class="js-bv">2,433</span></div>
+        <div class="js-bar"><span>PriceBeforeEnd</span><span class="js-bw"><i style="width:6.6%"></i></span><span class="js-bv">161</span></div>
+        <div class="js-bar"><span>TooEarly</span><span class="js-bw"><i style="width:.62%"></i></span><span class="js-bv">15</span></div>
+        <div class="js-bar"><span>TicketTokensMissing</span><span class="js-bw"><i style="width:.29%"></i></span><span class="js-bv">7</span></div>
+        <div class="js-bar"><span>MaxCostExceeded</span><span class="js-bw"><i style="width:.29%"></i></span><span class="js-bv">7</span></div>
+        <div class="js-bar"><span>PrintNotEarlier</span><span class="js-bw"><i style="width:.12%"></i></span><span class="js-bv">3</span></div>
+        <div class="js-bar"><span>NotOpen</span><span class="js-bw"><i style="width:.04%"></i></span><span class="js-bv">1</span></div>
+        <p class="js-cap">Bars are the same scale: 2,433 errors in the probe loop, then the coded ones</p>
       </div>
       <div class="js-ledger" data-jb-record>
         <div class="js-lg"><span><b>print recorded</b><br><span class="js-sig">3YR3TjN&#8230;Hes6s</span></span><span>04:35:46</span></div>
