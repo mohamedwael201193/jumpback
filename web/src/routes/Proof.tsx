@@ -82,7 +82,7 @@ export default function Proof() {
 
       <section className="jb-card">
         <div className="jb-eyebrow">Traction, read from the program</div>
-        <div className="jb-kpi" style={{ marginTop: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '14px 20px', marginTop: 10 }}>
           <div>
             <div className="jb-kpi__value">19</div>
             <div className="jb-kpi__label">Tickets</div>
@@ -120,21 +120,21 @@ export default function Proof() {
             read off an account.
           </div>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginTop: 14 }}>
-          <div className="jb-mono" style={{ fontSize: 13 }}>
-            <div className="jb-tiny">Bought by team test wallets</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px 20px', marginTop: 14 }}>
+          <div className="jb-mono" style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <span className="jb-tiny">Bought by team test wallets</span>
             <b className="jb-nowrap">19 tickets from 5 wallets</b>
-            <div className="jb-tiny">76.000000 mUSDC</div>
+            <span className="jb-tiny">76.000000 mUSDC</span>
           </div>
-          <div className="jb-mono" style={{ fontSize: 13 }}>
-            <div className="jb-tiny">Bought by external wallets</div>
+          <div className="jb-mono" style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <span className="jb-tiny">Bought by external wallets</span>
             <b>0</b>
-            <div className="jb-tiny">no visitor has bought a ticket</div>
+            <span className="jb-tiny">no visitor has bought a ticket</span>
           </div>
-          <div className="jb-mono" style={{ fontSize: 13 }}>
-            <div className="jb-tiny">Unclassified wallets</div>
+          <div className="jb-mono" style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <span className="jb-tiny">Unclassified wallets</span>
             <b>0</b>
-            <div className="jb-tiny">0 tickets</div>
+            <span className="jb-tiny">0 tickets</span>
           </div>
         </div>
         <p className="jb-tiny" style={{ marginTop: 10 }}>
