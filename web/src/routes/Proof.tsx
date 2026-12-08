@@ -83,11 +83,11 @@ export default function Proof() {
       <section className="jb-card">
         <div className="jb-eyebrow">Recorded measurements</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
-          These two numbers are not live reads. They come from replaying the program&apos;s own transaction history on
+          These numbers are not live reads. They come from replaying the program&apos;s own transaction history on
           7 December 2026, and they are printed with their method so you can re-run it.
         </p>
         <div className="jb-mono" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.9 }}>
-          <div>2,698 instructions attempted · 74 succeeded · 2,624 refused</div>
+          <div>2,627 transactions came back with an error · 2,433 of them are one probe loop we ran on 7 December · then 161 PriceBeforeEnd, 15 TooEarly, 7 TicketTokensMissing, 7 MaxCostExceeded, 3 PrintNotEarlier, 1 NotOpen</div>
           <div>The refusals are the point. This program is built to refuse what it cannot verify: a print before the end, a print past the settlement window, a spend over the cap, a token account it cannot read. Every guard below was fired on devnet before it was trusted.</div>
           <div>33 rounds left open past their end time, across 8 ladders</div>
           <div>The published buyer wallet was funded from the sponsors&apos; own devnet faucet: 1,000 mUSDC, one transaction,
