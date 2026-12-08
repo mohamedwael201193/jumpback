@@ -208,6 +208,8 @@ The five buyers, and why each is ours:
 | `9WoQkZ…` | 2 | team-funded | funded from `2rmj1bz` with 0.05 SOL before its first purchase |
 | `9tYGruzk…` | 1 | team, key not held | created ladder 1796704174 and recorded its print |
 
+One of the five is ours but we cannot sign for it: `9tYGruzk…` created ladder 1796704174 and recorded its print, and we do not hold that key. It is listed because we operated it, not because we can prove who holds it today, and that row should be read with that caveat.
+
 **Independent users: 0.** That is not an assertion about the world, it is the output of a rule that is written down in [`api/src/team-wallets.json`](api/src/team-wallets.json): a wallet counts as ours only if it is on that list with the funding evidence that put it there; a wallet funded by the demo drip at exactly 0.01 SOL and 5 mUSDC is a visitor wallet created in a browser; anything else is classed `unknown` and never `independent`. Every wallet that has bought a ticket, created a ladder or supplied liquidity appears on that list, and each entry names the transaction that proves how it was funded. The proof page prints the same counts at page load from the same accounts.
 
 ---
