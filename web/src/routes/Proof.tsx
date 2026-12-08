@@ -56,7 +56,7 @@ export default function Proof() {
       <section className="jb-card">
         <div className="jb-eyebrow">The programs</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
-          Jumpback is three on-chain programs and nothing else: this ticket program, the pm-AMM pricing program, and the Pyth receiver that holds the price. The numbers on this page are read from the chain by the verifier in this repo.
+          Jumpback is three on-chain programs and nothing else: this ticket program, the pm-AMM pricing program, and the Pyth receiver that holds the price. Every signature on this page resolves on devnet; `npm run verify:chain` re-derives the program's build hash and re-checks the recorded transactions.
         </p>
         <div className="jb-mono" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.9 }}>
           <div>Ladders and tickets · <a href={explorer(PROGRAM_ID)} target="_blank" rel="noreferrer">{PROGRAM_ID}</a></div>
