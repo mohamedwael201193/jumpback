@@ -1,0 +1,13 @@
+{
+  "name": "jumpback",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Jumpback, devnet only. Root package: scripts only, no dependencies. web/ and api/ have their own packages.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "verify:chain": "node api/scripts/verify-chain.mjs"
+  },
+  "license": "MIT"
+}
