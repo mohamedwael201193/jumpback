@@ -212,7 +212,7 @@ export default function Proof() {
               <>
                 <div className="jb-mono" style={{ fontSize: 13, marginTop: 10 }}>
                   Buying wallets on this read: {split.ours} ours · {split.funded} funded by us, not operated by us ·{' '}
-                  {split.mine} our own audit purchases · {split.unclassified} unclassified
+                  {split.mine} {split.mine === 1 ? 'audit purchase' : 'audit purchases'} of ours · {split.unclassified} unclassified
                 </div>
                 <div className="jb-mono" style={{ fontSize: 13, marginTop: 4 }}>
                   Independent users: {split.unclassified}
