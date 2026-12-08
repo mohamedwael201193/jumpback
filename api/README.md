@@ -52,8 +52,8 @@ build hash that can go stale.
 | Endpoint | What it returns |
 |---|---|
 | `GET /health` | Program existence, executable, live hash vs the published build, ProgramData, upgrade authority, Pyth feed decode, DB state |
-| `GET /stats` | Counts decoded from the program's accounts, buyer wallets classified by proof, Traction block counting **independent-tester** activity only. On the deployed service this route answers from a frozen recorded snapshot of one ladder, not a live read |
-| `GET /receipts` | One row per rung of every Ticket on chain, newest first; `?wallet_class=team\|independent-tester\|unknown`, `?ladder_id=`, `?limit=` |
+| `GET /stats` | Counts decoded from the program's accounts, buyer wallets classified by proof, Traction block counting **funded by us, not operated by us** activity only. On the deployed service this route answers from a frozen recorded snapshot of one ladder, not a live read |
+| `GET /receipts` | One row per rung of every Ticket on chain, newest first; `?wallet_class=team\|funded by us, not operated by us\|unknown`, `?ladder_id=`, `?limit=` |
 | `GET /ladders` | Every Ladder PDA on the program, with its round and ticket counts |
 | `GET /ladders/:id` | Ladder + rounds + live PDA re-read + live Pyth price + pm-AMM quotes |
 | `GET /verify-data/:roundId` | Round found on chain, print vs strike recomputed, holders and what each rung is worth, settlement rule of the deployed program, and a `lifecycle` block read from transactions: the print, the resolve, the claim that paid this round with its mUSDC delta, and every refusal that touched the round with its Custom code (cached five minutes, with `ageMs`) |
@@ -74,7 +74,7 @@ evidence, and anything not on it is classified only by what the chain shows:
 - `team-not-held` - a wallet we used but whose key we do not hold.
 - `team-funded` - funded from one of our wallets, with nothing else known. A
   weaker claim than team, and not traction either way.
-- `independent-tester` - not on the record, and funded by the demo drip at the
+- `funded by us, not operated by us` - not on the record, and funded by the demo drip at the
   drip amount, which is the shape of a wallet created in a visitor's browser.
 - `unknown` - no evidence either way. This is the default for anything unproven.
 
@@ -87,7 +87,7 @@ Read at 2026-12-08T05:14Z: 19 tickets across 5 buyer wallets - 1 wallet on the
 record as team (10 tickets), 1 as team-not-held (1 ticket), 3 as team-funded
 (8 tickets), 0 independent, 0 unknown. The deployed service's `/stats` does not
 serve that read: it answers from a frozen recorded snapshot of one ladder, and
-its `independent-tester` field comes back null rather than 0.
+its `funded by us, not operated by us` field comes back null rather than 0.
 
 ## Keeper seam
 
