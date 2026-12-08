@@ -17,7 +17,7 @@
     },
     {
       "src": "/rpc",
-      "dest": "https://api.devnet.solana.com"
+      "dest": "/api/rpc"
     },
     {
       "src": "/(.*)",
