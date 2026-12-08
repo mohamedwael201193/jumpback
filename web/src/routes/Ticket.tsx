@@ -292,12 +292,42 @@ export default function TicketRoute() {
       : (demo.funded === false ? false : null);
   const shortUsdc = Math.max(0, resumeNeedRaw - (balances.usdc ?? 0)) / 1e6;
   const shortSol = Math.max(0, NEED_SOL_LAMPORTS / 1e9 - (balances.sol ?? 0));
+
+  // What the review sheet says when the purchase cannot be signed as things stand. A disabled
+  // button with no reason on it is what left a stranger pressing a sheet that said SENDING… and
+  // never moved: every state that can stop the flow now names itself before anything is sent.
+  const blockReason: string | null = !publicKey
+    ? 'No wallet is connected and this page has no burner, so there is nothing that can sign. Use Connect wallet, or go back and take the no-wallet route.'
+    : repayable === false
+      ? `At this quote the four legs can pay at most ${usd(ceiling ?? 0)} and the ticket costs ${usd(ticketCost)}, so the purchase is refused before anything is sent.`
+      : canFinish === false
+        ? `This wallet needs ${shortUsdc > 0 ? `${usd(shortUsdc)} more devnet mUSDC` : ''}${shortUsdc > 0 && shortSol > 0 ? ' and ' : ''}${shortSol > 0 ? `${shortSol.toFixed(4)} more SOL for fees` : ''} before it can send. Nothing has been sent and nothing spent.`
+        : !walletPk && demo.funded === false
+          ? 'The devnet drip that funds the in-page burner has no budget left, so this purchase cannot be paid for. Nothing has been sent.'
+          : null;
+  const canSign = blockReason === null;
+
   const printAt = new Date(FRIDAY.endTs * 1000);
   const printLabel = `${printAt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${String(printAt.getUTCHours()).padStart(2, '0')}:${String(printAt.getUTCMinutes()).padStart(2, '0')} UTC`;
   const quotedAt = q ? `${new Date(q.fetchedAt).toISOString().slice(11, 16)} UTC` : null;
 
   const setLine = (i: number, patch: Partial<Line>) =>
     setLines((prev) => prev.map((l, k) => (k === i ? { ...l, ...patch } : l)));
+
+  // A step that never comes back is the one failure a person cannot see: the sheet keeps saying
+  // SENDING… and nothing anywhere moves. This fails the running step after 45 seconds without a
+  // status change and hands the sheet a real message, so no label can outlive the flow.
+  useEffect(() => {
+    if (!busy) return;
+    const t = window.setTimeout(() => {
+      setLines((prev) => prev.map((l) => (l.status === 'run'
+        ? { ...l, status: 'fail' as Status, note: 'No answer after 45 seconds. If a wallet prompt is open, answer or close it; what already landed is kept.' }
+        : l)));
+      setBusy(false);
+      setError({ s: 'A step stopped answering for 45 seconds, so the flow was stopped instead of left spinning. Nothing further was sent. What already landed is in the wallet, and the purchase can be resumed from the card below.' });
+    }, 45_000);
+    return () => window.clearTimeout(t);
+  }, [busy, lines]);
 
   const when = (ms: number) => new Date(ms).toISOString().slice(11, 16) + ' UTC';
 
@@ -394,7 +424,7 @@ export default function TicketRoute() {
           // before this step, which pays rent for eight token accounts. A wallet that already
           // holds the SOL (a resumed purchase) is not funded twice.
           if (!walletPk) {
-            const ok = await demo.dripSol(connection);
+            const ok = await withTimeout(demo.dripSol(connection), 30_000, 'The devnet drip did not answer');
             if (!ok) throw new Error('The demo wallet could not be funded with devnet SOL for fees, so nothing was sent and nothing was spent.');
           }
           // Idempotent: an account that already exists is not created or paid for twice.
@@ -418,7 +448,7 @@ export default function TicketRoute() {
           // What the ticket is measured against is the balance after that drip, not the zero a
           // fresh burner started with, or the receipt would read as a purchase that cost nothing.
           if (!walletPk) {
-            const funded = await demo.dripUsdc(connection);
+            const funded = await withTimeout(demo.dripUsdc(connection), 30_000, 'The devnet drip did not answer');
             if (!funded) throw new Error('The demo wallet could not be funded with devnet mUSDC for the ticket, so no swap was sent and nothing was spent.');
             try {
               r.preUsdc = Number((await connection.getTokenAccountBalance(ata(USDC_MINT, publicKey))).value.amount);
@@ -888,6 +918,9 @@ export default function TicketRoute() {
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Quoted at</span><span className="jb-row__val">{quotedAt ?? '—'}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Your mUSDC</span><span className="jb-row__val">{balances.usdc === null ? '—' : usd(balances.usdc / 1e6)}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Wallet</span><span className="jb-row__val">{publicKey?.toBase58().slice(0, 6)}…{publicKey?.toBase58().slice(-4)}</span></div>
+              <div className="jb-row" style={{ gridTemplateColumns: '1fr' }}><span className="jb-row__sub">{walletPk
+                ? 'Signed by your connected wallet, one prompt per step below.'
+                : 'No wallet is connected. This page made a burner key inside itself and signs with it, funded from the devnet drip when you press send: that is why it reads 0.00 mUSDC now.'}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Program</span><span className="jb-row__val">{PROGRAM_ID.toBase58().slice(0, 6)}…</span></div>
             </div>
             <p className="jb-tiny" style={{ marginTop: 8 }}>
@@ -918,11 +951,45 @@ export default function TicketRoute() {
               </ol>
               <p className="jb-tiny" style={{ marginTop: 6 }}>Eight prompts is the honest cost of this build's purchase path: one swap per transaction, with the ticket written last. Two of this app's own swaps do not fit one transaction: each runs at 700k-750k compute units against the 1.4M limit, so pairing them ran out of budget and aborted the purchase. The 911,693-unit two-swap figure comes from a different, smaller demo shape, not from this app's swap. The first three prompts move no money. Each step is shown as it happens and a closed prompt never loses what already landed.</p>
             </details>
-            <div className="flex gap-2" style={{ marginTop: 16 }}>
-              <button className="jb-btn jb-btn--primary" disabled={busy || repayable === false} onClick={() => void run('prep')}>
-                {busy ? 'Sending…' : 'Sign the purchase'}
+            {lines.length > 0 && (
+              <div className="jb-rows" style={{ marginTop: 10 }}>
+                {lines.map((l) => (
+                  <div className="jb-row" key={l.label} style={{ gridTemplateColumns: '1fr auto' }}>
+                    <div>
+                      <div className="jb-row__key">{l.label}</div>
+                      {l.note && <div className="jb-row__sub jb-bad">{l.note}</div>}
+                    </div>
+                    {l.status === 'ok' && l.sig ? (
+                      <a className="jb-row__val jb-link jb-good" href={solscan(l.sig)} target="_blank" rel="noreferrer">{l.sig.slice(0, 8)}… confirmed ↗</a>
+                    ) : (
+                      <span className={`jb-row__val ${l.status === 'fail' ? 'jb-bad' : ''}`}>
+                        {l.status === 'idle' ? 'waiting' : l.status === 'run' ? 'in the wallet…' : 'did not send'}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {error && (
+              <div style={{ marginTop: 12 }}>
+                <p className="jb-tiny jb-bad">{error.s}</p>
+                <div className="flex gap-2" style={{ marginTop: 8, flexWrap: 'wrap' }}>
+                  <button className="jb-btn jb-btn--sm" disabled={busy || !canSign} onClick={() => { setError(null); void run('prep'); }}>Try again</button>
+                </div>
+              </div>
+            )}
+            <div className="flex gap-2" style={{ marginTop: 16, flexWrap: 'wrap' }}>
+              <button className="jb-btn jb-btn--primary" disabled={busy || !canSign} onClick={() => void run('prep')}>
+                {busy
+                  ? 'Sending…'
+                  : !publicKey
+                    ? 'Connect a wallet to send'
+                    : !canSign
+                      ? 'Cannot send yet'
+                      : 'Sign the purchase'}
               </button>
               <button className="jb-btn jb-btn--ghost" disabled={busy} onClick={() => setOpen(false)}>Not now</button>
+              {blockReason && <p className="jb-tiny jb-bad" style={{ flexBasis: '100%', marginTop: 8 }}>{blockReason}</p>}
             </div>
           </div>
         </div>
