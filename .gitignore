@@ -11,6 +11,7 @@ wallet.json
 
 # frontend build outputs (added 2026-12-07, frontend scaffold)
 node_modules/
+node_modules
 dist/
 frontend/dist/
 .vercel
