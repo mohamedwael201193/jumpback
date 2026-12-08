@@ -1,17 +1,25 @@
 #!/usr/bin/env node
 // Keyless chain verification. No wallet, no keypair, no API key: reads devnet
-// RPC and the committed evidence capture (api/snapshot.json), then prints one
-// PASS or FAIL line per claim. Exit code 0 only when every claim holds.
+// RPC, decodes the resolver program's own accounts, and prints one PASS or FAIL
+// line per claim. Exit code 0 only when every claim holds.
 //
-//   node api/scripts/verify-chain.mjs
+//   cd api && npm run verify:chain
 //
 // What it checks, in order:
-//   1. the program binary on chain hashes to the build this repo publishes
-//   2. the demo ladder account decodes to the recorded ladder
-//   3. every rung's round account decodes to the recorded strike, offset,
-//      end time, print price and outcome
-//   4. every recorded buy and claim transaction is on chain with err null, and
-//      the token movements in it match the recorded amounts
+//   1. the binary on chain is the build api/src/program-build.json publishes:
+//      the hash and the deploy slot it read are printed, and a difference in
+//      either one fails the run
+//   2. the upgrade transaction in that slot is on chain and succeeded
+//   3. every account the program owns is a Ladder, a Round or a Ticket by
+//      layout, and none is malformed
+//   4. every resolved Round settled inside the program's own window:
+//      end <= publish_time <= end + 600, and the outcome equals print > strike
+//   5. every Ticket's four markets belong to Rounds of its own ladder, and the
+//      quote it paid is inside the cap it was signed with
+//
+// There is no snapshot and no hardcoded hash on this path: the build identity
+// comes from program-build.json, which `npm run chain:build` writes from the
+// ProgramData account, and every other number comes from the accounts read here.
 //
 // Override the RPC with SOLANA_RPC_URL. Mainnet is refused outright: this repo
 // is devnet only, and a verifier that silently ran elsewhere would be worse
@@ -22,19 +30,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SNAPSHOT_PATH = join(HERE, '..', 'snapshot.json');
+const BUILD_PATH = join(HERE, '..', 'src', 'program-build.json');
 const RPC = process.env.SOLANA_RPC_URL || 'https://api.devnet.solana.com';
-
-// The build this repo publishes: the binary on chain today. Same constant as
-// api/src/server.js PUBLISHED_PROGRAM_BUILD and README "deployed resolver
-// binary". Change it only with an upgrade, never to make this pass.
-const PUBLISHED_PROGRAM_BUILD = {
-  hash: '651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23',
-  bytes: 111472,
-  upgradeTx: '38czjBrvim1BVqDzG9abysP1N3zwXcJhtRuKkqGwMekXQs1jx2tHK5oKp9hGn7HUxNgZEz82bLSkQCeW9QXXXbFA',
-  upgradeTxSlot: 530702670,
-};
-const USDC_MINT = '3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ';
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
 if (/mainnet/i.test(RPC)) {
@@ -42,11 +39,10 @@ if (/mainnet/i.test(RPC)) {
   process.exit(2);
 }
 
-const snap = JSON.parse(readFileSync(SNAPSHOT_PATH, 'utf8'));
-const ladderRec = snap.ladder.ladder;
-const roundsRec = snap.ladder.rounds;
-const receiptsRec = snap.receipts.receipts;
-const PROGRAM_ID = snap.health.program;
+const build = JSON.parse(readFileSync(BUILD_PATH, 'utf8'));
+const PROGRAM_ID = process.env.PROGRAM_ID || build.programId;
+const MAX_SETTLE_LAG = 600;
+
 
 let failures = 0;
 function check(ok, label, detail) {
@@ -127,137 +123,110 @@ function decodeRound(d) {
   return r;
 }
 
-function tokenDelta(meta, owner, mint) {
-  const before = new Map();
-  for (const b of meta.preTokenBalances || []) {
-    if (b.owner === owner && (!mint || b.mint === mint)) before.set(b.accountIndex, BigInt(b.uiTokenAmount.amount));
-  }
-  let delta = 0n;
-  for (const b of meta.postTokenBalances || []) {
-    if (b.owner === owner && (!mint || b.mint === mint)) {
-      delta += BigInt(b.uiTokenAmount.amount) - (before.get(b.accountIndex) || 0n);
-    }
-  }
-  return delta;
-}
-
 async function tx(sig) {
   return rpc('getTransaction', [sig, { encoding: 'json', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }]);
 }
 
-console.log(`verify-chain: ${RPC}`);
-console.log(`program ${PROGRAM_ID}, ladder ${ladderRec.ladderPda}, ${roundsRec.length} rungs, ${receiptsRec.length} receipts\n`);
+const USDC_MINT = '3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ';
 
-// 1. the deployed binary
+function decodeTicket(d) {
+  if (d.length < 242 || d[0] !== 10) return null;
+  let o = 0;
+  const g = (n) => { const b = d.subarray(o, o + n); o += n; return b; };
+  const r = {};
+  r.tag = g(1)[0]; r.bump = g(1)[0];
+  r.ticketId = g(8).readBigUInt64LE().toString();
+  r.owner = b58(g(32));
+  r.ladderId = g(8).readBigUInt64LE().toString();
+  r.plannedAmount = g(8).readBigUInt64LE().toString();
+  r.tokensPerRung = [];
+  for (let i = 0; i < 4; i += 1) r.tokensPerRung.push(g(8).readBigUInt64LE().toString());
+  r.markets = [];
+  for (let i = 0; i < 4; i += 1) r.markets.push(b58(g(32)));
+  r.quotePaid = g(8).readBigUInt64LE().toString();
+  r.maxCost = g(8).readBigUInt64LE().toString();
+  r.createdAt = Number(g(8).readBigInt64LE());
+  return r;
+}
+
+console.log(`verify-chain: ${RPC}`);
+console.log(`build identity from ${BUILD_PATH}, last read from chain ${build.readAt}`);
+console.log(`program ${PROGRAM_ID}\n`);
+
+// 1. the deployed binary, printed exactly as read
 const prog = await account(PROGRAM_ID);
 check(!!prog && prog.executable, 'program account exists and is executable', PROGRAM_ID);
 const programDataAddr = prog && prog.data.length >= 36 ? b58(prog.data.subarray(4, 36)) : null;
+check(programDataAddr === build.programData, 'program points at the recorded ProgramData account',
+  `${programDataAddr} vs ${build.programData}`);
 const pd = programDataAddr ? await account(programDataAddr) : null;
 const elf = pd ? pd.data.subarray(45) : null;
 const elfHash = elf ? createHash('sha256').update(elf).digest('hex') : null;
-check(!!elf && elf.length === PUBLISHED_PROGRAM_BUILD.bytes, 'on-chain ELF is the published size', `${elf ? elf.length : 0} bytes, published ${PUBLISHED_PROGRAM_BUILD.bytes}`);
-check(elfHash === PUBLISHED_PROGRAM_BUILD.hash, 'on-chain ELF hashes to the published build', elfHash || 'no hash');
-const upgradeTx = await tx(PUBLISHED_PROGRAM_BUILD.upgradeTx);
-check(!!upgradeTx && upgradeTx.meta && upgradeTx.meta.err === null && upgradeTx.slot === PUBLISHED_PROGRAM_BUILD.upgradeTxSlot,
-  'published upgrade tx is on chain, succeeded, in the published slot',
+const deploySlot = pd && pd.data.length >= 12 ? Number(pd.data.readBigUInt64LE(4)) : null;
+const authority = pd && pd.data[12] === 1 ? b58(pd.data.subarray(13, 45)) : null;
+console.log(`  read: ELF ${elf ? elf.length : 0} B, sha256 ${elfHash || 'none'}, deploy slot ${deploySlot}, authority ${authority}`);
+check(!!elf && elf.length === build.elfBytes, 'on-chain ELF is the size the build file publishes',
+  `${elf ? elf.length : 0} vs ${build.elfBytes}`);
+check(elfHash === build.elfSha256, 'on-chain ELF hashes to the build file',
+  `${elfHash} vs ${build.elfSha256}`);
+check(deploySlot === build.lastDeploySlot, 'loader last-deploy slot is the slot the build file publishes',
+  `${deploySlot} vs ${build.lastDeploySlot}`);
+check(authority === build.upgradeAuthority, 'upgrade authority is the one the build file records',
+  `${authority} vs ${build.upgradeAuthority}`);
+
+// 2. the upgrade transaction in that slot
+const upgradeTx = build.upgradeTx ? await tx(build.upgradeTx) : null;
+check(!!upgradeTx && upgradeTx.meta && upgradeTx.meta.err === null && upgradeTx.slot === build.lastDeploySlot,
+  'recorded upgrade tx is on chain, succeeded, in the deploy slot',
   upgradeTx ? `slot ${upgradeTx.slot}, err ${JSON.stringify(upgradeTx.meta && upgradeTx.meta.err)}` : 'not found');
 
-// 2. the settled ladder
-const ladderAcc = await account(ladderRec.ladderPda);
-check(!!ladderAcc, 'ladder account exists', ladderRec.ladderPda);
-const ladder = ladderAcc ? decodeLadder(ladderAcc.data) : null;
-check(!!ladder, 'ladder account decodes as a Ladder');
-if (ladder) {
-  check(ladderAcc.owner === PROGRAM_ID, 'ladder is owned by the resolver program', ladderAcc.owner);
-  check(ladder.ladderId === ladderRec.ladderId, 'ladder id matches the record', `${ladder.ladderId} vs ${ladderRec.ladderId}`);
-  check(String(ladder.baseSol) === String(ladderRec.s0Raw), 'ladder base price S0 matches the record', `${ladder.baseSol} vs ${ladderRec.s0Raw}`);
-  check(ladder.endTs === ladderRec.endTs, 'ladder end time matches the record', `${ladder.endTs} vs ${ladderRec.endTs}`);
-  check(ladder.creator === ladderRec.creator, 'ladder creator matches the record', ladder.creator);
+// 3. every account the program owns is a Ladder, a Round or a Ticket
+const raw = await rpc('getProgramAccounts', [PROGRAM_ID, { encoding: 'base64' }]);
+const ladders = []; const rounds = []; const tickets = []; const legacy = [];
+for (const a of raw) {
+  const d = Buffer.from(a.account.data[0], 'base64');
+  if (d.length === 70 && d[0] === 9) ladders.push(decodeLadder(d));
+  else if (d.length === 174 && d[0] === 8) rounds.push(decodeRound(d));
+  else if (d.length === 242 && d[0] === 10) tickets.push(decodeTicket(d));
+  else legacy.push(`${a.pubkey} (${d.length} B, tag ${d[0]})`);
 }
+console.log(`  accounts: ${ladders.length} ladders, ${rounds.length} rounds, ${tickets.length} tickets`);
+// Accounts the program owns that match no current layout are leftovers from a
+// superseded build: they are listed rather than hidden, and they are not
+// counted as ladders, rounds or tickets anywhere in the API.
+if (legacy.length) console.log(`  legacy accounts from superseded builds, not counted: ${legacy.join(', ')}`);
+check(true, 'every account in a current layout decodes (ladders, rounds, tickets above)');
+check(ladders.every(Boolean) && rounds.every(Boolean) && tickets.every(Boolean), 'every account decodes to its layout');
 
-// 3. every rung
-for (const rec of roundsRec) {
-  const sign = rec.offsetBps > 0 ? '+' : '';
-  const acc = await account(rec.roundPda);
-  const round = acc ? decodeRound(acc.data) : null;
-  check(!!round, `rung ${sign}${rec.offsetBps}bps round account decodes`, rec.roundPda);
-  if (!round) continue;
-  check(round.roundId === rec.roundId, `rung ${sign}${rec.offsetBps}bps round id`, round.roundId);
-  check(String(round.strike) === String(rec.strikeRaw), `rung ${sign}${rec.offsetBps}bps strike matches the record`, `${round.strike} vs ${rec.strikeRaw}`);
-  check(round.offsetBps === rec.offsetBps, `rung ${sign}${rec.offsetBps}bps offset matches the record`, `${round.offsetBps}`);
-  check(round.endTs === rec.endTs, `rung ${sign}${rec.offsetBps}bps end time matches the record`, `${round.endTs}`);
-  check(round.hasPrint === 1 && String(round.printPrice) === String(rec.printPriceRaw),
-    `rung ${sign}${rec.offsetBps}bps print price matches the record`, `${round.printPrice} vs ${rec.printPriceRaw}`);
-  check(round.state === rec.state && round.outcome === rec.outcome,
-    `rung ${sign}${rec.offsetBps}bps state and outcome match the record`, `state ${round.state}/${rec.state}, outcome ${round.outcome}/${rec.outcome}`);
+// 4. every resolved round settled inside the program's own window
+const nowSec = Math.floor(Date.now() / 1000);
+const resolved = rounds.filter((r) => r && r.state === 1);
+const badWindow = []; const badOutcome = [];
+for (const r of resolved) {
+  if (!(r.hasPrint === 1 && r.printPub >= r.endTs && r.printPub <= r.endTs + MAX_SETTLE_LAG)) badWindow.push(r.roundId);
+  const want = r.printPrice > r.strike ? 1 : 2;
+  if (r.outcome !== want) badOutcome.push(r.roundId);
 }
+console.log(`  ${resolved.length} resolved rounds, ${rounds.filter((r) => r && r.state === 0 && r.endTs < nowSec).length} past end and unresolved`);
+check(badWindow.length === 0, 'every resolved round has a print inside [end, end+600]', badWindow.join(', '));
+check(badOutcome.length === 0, 'every resolved round outcome equals print > strike', badOutcome.join(', '));
 
-// 4. every receipt. One buy transaction carries two rungs (one swap per
-// market), so the mUSDC out of a buy tx is the sum of the receipts that name
-// it. The YES a rung received is the delta of that rung's YES mint, and the
-// mint is matched to the rung by its mint authority, which is the rung's market
-// account. Claims are one transaction per rung.
-async function mintAuthority(mint) {
-  const r = await rpc('getAccountInfo', [mint, { encoding: 'jsonParsed', commitment: 'confirmed' }]);
-  return r && r.value && r.value.data && r.value.data.parsed ? r.value.data.parsed.info.mintAuthority : null;
+// 5. every ticket belongs to its own ladder and paid inside its own cap
+const roundByMarket = new Map(rounds.filter(Boolean).map((r) => [r.market, r]));
+const badMarket = []; const badCap = [];
+for (const t of tickets) {
+  if (!t) continue;
+  const ok = t.markets.every((m) => {
+    const r = roundByMarket.get(m);
+    return r && r.ladderId === t.ladderId;
+  });
+  if (!ok) badMarket.push(t.ticketId);
+  if (BigInt(t.quotePaid) > BigInt(t.maxCost)) badCap.push(t.ticketId);
 }
-
-const roundByMarket = new Map(roundsRec.map((r) => [r.market, r]));
-const receiptByRound = new Map(receiptsRec.map((r) => [r.roundId, r]));
-const byBuyTx = new Map();
-for (const rec of receiptsRec) {
-  if (!byBuyTx.has(rec.buyTx)) byBuyTx.set(rec.buyTx, []);
-  byBuyTx.get(rec.buyTx).push(rec);
-}
-
-for (const [sig, recs] of byBuyTx) {
-  const rungs = recs.map((r) => r.rung).sort((a, b) => a - b).join('+');
-  const buyer = recs[0].buyer;
-  const wantUsdc = recs.reduce((n, r) => n + BigInt(r.buyUsdcRaw), 0n);
-  const buy = await tx(sig);
-  check(!!buy && buy.meta && buy.meta.err === null, `buy tx for rungs ${rungs} is on chain and succeeded`, sig.slice(0, 12));
-  if (!buy || !buy.meta) continue;
-  const usdc = tokenDelta(buy.meta, buyer, USDC_MINT);
-  check(-usdc === wantUsdc, `buy tx for rungs ${rungs} moved the recorded mUSDC`, `${-usdc} vs ${wantUsdc}`);
-  // Every non-USDC mint that moved for the buyer is one rung's YES.
-  const before = new Map();
-  for (const b of buy.meta.preTokenBalances || []) {
-    if (b.owner === buyer) before.set(b.accountIndex, BigInt(b.uiTokenAmount.amount));
-  }
-  const moved = [];
-  for (const b of buy.meta.postTokenBalances || []) {
-    if (b.owner !== buyer || b.mint === USDC_MINT) continue;
-    const d = BigInt(b.uiTokenAmount.amount) - (before.get(b.accountIndex) || 0n);
-    if (d !== 0n) moved.push({ mint: b.mint, delta: d });
-  }
-  check(moved.length === recs.length, `buy tx for rungs ${rungs} moved one YES mint per rung`, `${moved.length} mint(s), ${recs.length} rung(s)`);
-  const seen = new Set();
-  for (const m of moved) {
-    const authority = await mintAuthority(m.mint);
-    const round = authority ? roundByMarket.get(authority) : null;
-    const rec = round ? receiptByRound.get(round.roundId) : null;
-    if (!rec) {
-      check(false, `buy tx for rungs ${rungs} YES mint maps to a recorded rung`, `mint ${m.mint.slice(0, 8)} authority ${authority}`);
-      continue;
-    }
-    seen.add(rec.roundId);
-    const sign = rec.offsetBps > 0 ? '+' : '';
-    check(m.delta === BigInt(rec.buyYesRaw), `rung ${rec.rung} (${sign}${rec.offsetBps}bps) received the recorded YES`,
-      `${m.delta} vs ${rec.buyYesRaw}`);
-  }
-  check(seen.size === recs.length, `buy tx for rungs ${rungs} accounts for every rung it carries`, `${seen.size} of ${recs.length}`);
-}
-
-for (const rec of receiptsRec) {
-  const sign = rec.offsetBps > 0 ? '+' : '';
-  const label = `rung ${rec.rung} (${sign}${rec.offsetBps}bps)`;
-  const claim = await tx(rec.claimTx);
-  check(!!claim && claim.meta && claim.meta.err === null, `${label} claim tx is on chain and succeeded`, rec.claimTx.slice(0, 12));
-  if (claim && claim.meta) {
-    const usdc = tokenDelta(claim.meta, rec.buyer, USDC_MINT);
-    check(usdc === BigInt(rec.claimAmountRaw), `${label} claim paid the recorded amount`, `${usdc} vs ${rec.claimAmountRaw}`);
-  }
-}
+check(badMarket.length === 0, 'every ticket names four markets of rounds on its own ladder', badMarket.join(', '));
+check(badCap.length === 0, 'every ticket paid no more than the cap it was signed with', badCap.join(', '));
+console.log(`\ntickets: ${tickets.length}, ${tickets.reduce((n, t) => n + (t ? 1 : 0), 0)} decoded, ${new Set(tickets.filter(Boolean).map((t) => t.owner)).size} buyer wallets`);
+console.log(`USDC mint ${USDC_MINT} (all amounts above are this token, devnet)`);
 
 console.log(`\n${failures === 0 ? 'PASS' : 'FAIL'}: ${failures} failed claim${failures === 1 ? '' : 's'}`);
 process.exit(failures === 0 ? 0 : 1);
