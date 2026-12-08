@@ -1,19 +1,77 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchCensus, explorer, PROGRAM_ID, type Census } from '../chain/census';
+import { explorer, PROGRAM_ID } from '../chain/census';
 
 const PMAMM = 'GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y';
 const PYTH = '7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE';
+const txLink = (sig: string) => `https://solscan.io/tx/${sig}?cluster=devnet`;
+
+// One live read of the API, which reads the program's own accounts on every request.
+// Every count on this page comes from this object; nothing is typed in.
+interface Stats {
+  counts: { tickets: number; rungs: number; prints: number; settled: number; late: number; ladders: number; wallets: number };
+  readSlot: number;
+  readAt: string;
+  statement: string;
+  source: string;
+}
+
+// Recorded on-chain recovery runs. These are transactions, not counts: each one either
+// exists at that signature or it does not. The prices, slots and signatures are verbatim.
+const RECOVERED = [
+  {
+    ladder: '1796651749',
+    endTs: 1796652169,
+    print: '61.08851167',
+    printPub: 1796652195,
+    lagSeconds: 26,
+    vaa: 'GLFyq4KB4LaXjfH1sEc3Gep8KhxfpKRdCZx8PZJ4aSv2',
+    printTx: 'TSJ4gqtpykBRzUD6RmShrq285a9ir4ute9jKR5Qdfz3dJogzwU8SHHzaNnkTdTuEzPebY1DPyDbXHYH26qXEe6E',
+    printSlot: 530779658,
+    resolveTx: 'ZeDPdTCK2UUHhU7NYqfKnfYKdUpuG4sAeCWej24yfMUsxm3rAphiQSr2ydeHahL8orqVajKGyfMxMCe6HNm78b7',
+    resolveSlot: 530779664,
+    rungs: [
+      ['17966517492', '60.84371927', 'YES'],
+      ['17966517494', '62.73176261', 'NO'],
+      ['17966517491', '60.78281465', 'YES'],
+      ['17966517493', '60.96552852', 'YES'],
+    ],
+    pays: '1.607420 + 1.607705 + 1.606500 mUSDC',
+  },
+  {
+    ladder: '1796661074',
+    endTs: 1796661494,
+    print: '60.23757942',
+    printPub: 1796661505,
+    lagSeconds: 11,
+    vaa: '6txaX4GaFymgwBTGnvV6gC6mFf3mAFU8CkW9tMJ877sm',
+    printTx: '55xigSM6YRT8WsosKT7BnyaAkirs4bYpnJ1FNewkn1VBMhzQdD5b1zCfEtg1rbq4FqCZJduJibC6opVosPHGgYcu',
+    printSlot: 530778400,
+    resolveTx: '2jZLVZgmkMouhjoVwUYiUP5ZFv34fdiqxpxXJvo8XrPQ7twAQPjY2BCJ96iWQiMRUVQZAeKJrda6gpk5C9oSXdx4',
+    resolveSlot: 530778422,
+    rungs: [
+      ['17966610741', '60.24962184', 'NO'],
+      ['17966610742', '60.30999220', 'NO'],
+      ['17966610743', '60.43073293', 'NO'],
+      ['17966610744', '62.18147344', 'NO'],
+    ],
+    pays: 'nothing: all four rungs settled No',
+  },
+];
 
 export default function Proof() {
-  const [census, setCensus] = useState<Census | null>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [statsFailed, setStatsFailed] = useState(false);
   useEffect(() => {
     let live = true;
-    fetchCensus().then((c) => { if (live) setCensus(c); }).catch(() => setCensus({ tickets: [], ladders: [], rounds: [], source: 'unavailable' }));
+    const url = `${window.location.origin}/api/stats`;
+    fetch(url)
+      .then((r) => r.json())
+      .then((s: Stats) => { if (live && s && s.counts) setStats(s); else if (live) setStatsFailed(true); })
+      .catch(() => { if (live) setStatsFailed(true); });
     return () => { live = false; };
   }, []);
-  const now = Date.now() / 1000;
-  const open = (census?.ladders ?? []).filter((l) => l.endTs > now).length;
+  const c = stats?.counts;
 
   return (
     <div className="jb-stack" style={{ gap: 14 }}>
@@ -27,36 +85,91 @@ export default function Proof() {
       </section>
 
       <section className="jb-card">
-        <div className="jb-eyebrow">Read live from the program</div>
-{census !== null && (
-        <div className="jb-kpi" style={{ marginTop: 10 }}>
-          <div>
-            <div className="jb-kpi__value">{census.tickets.length}</div>
-            <div className="jb-kpi__label">Tickets bought</div>
-          </div>
-          <div>
-            <div className="jb-kpi__value">{census.ladders.length}</div>
-            <div className="jb-kpi__label">Ladders created</div>
-          </div>
-          <div>
-            <div className="jb-kpi__value">{open}</div>
-            <div className="jb-kpi__label">Open now</div>
-          </div>
-        </div>
-        )}
-        <p className="jb-tiny" style={{ marginTop: 10 }}>
-          {census?.source === 'live'
-            ? 'Counted from the program\'s own accounts at page load, by account size: tickets are 242 bytes, ladders 70. No indexer, no database, no cached list.'
-            : census?.source === 'unavailable'
-              ? 'The devnet RPC did not answer, so these counts are unknown rather than zero. Reload to try again.'
-              : 'These three counts are read from the program itself on every load, by account size: tickets are 242 bytes, ladders 70. No indexer, no database, no cached list. They fill in as soon as the devnet RPC answers.'}
+        <div className="jb-eyebrow">Recovery: frozen rungs, settled on chain</div>
+        <p className="jb-sub" style={{ marginTop: 8 }}>
+          The program refuses to settle on a print it cannot verify, so a rung whose ten-minute settlement window passed
+          with nobody recording a print stays open forever. That is a real failure and it happened here. Both ladders
+          below were past their end with no print recorded; both are now settled, by posting a price update that was
+          already signed and on chain, and without upgrading the program.
         </p>
+        {RECOVERED.map((r) => (
+          <div key={r.ladder} className="jb-mono" style={{ fontSize: 13, marginTop: 14, lineHeight: 1.9 }}>
+            <div><b>Ladder {r.ladder}</b> · window end {r.endTs} · print <b>{r.print}</b> published {r.printPub} ({r.lagSeconds} s after the end)</div>
+            <div>Signed update reused: <a href={explorer(r.vaa)} target="_blank" rel="noreferrer">{r.vaa}</a></div>
+            <div>print + record_print ×4 · <a href={txLink(r.printTx)} target="_blank" rel="noreferrer">{r.printTx}</a> · slot {r.printSlot}</div>
+            <div>resolve ×4 · <a href={txLink(r.resolveTx)} target="_blank" rel="noreferrer">{r.resolveTx}</a> · slot {r.resolveSlot}</div>
+            <div>
+              {r.rungs.map(([id, strike, out]) => (
+                <span key={id} className="jb-nowrap" style={{ marginRight: 14 }}>{id}: strike {strike} → {out}</span>
+              ))}
+            </div>
+            <div>Ticket payout on those rungs: {r.pays}</div>
+          </div>
+        ))}
+        <p className="jb-tiny" style={{ marginTop: 12 }}>
+          The price is not ours and the outcome is not chosen: <code>record_print</code> accepts a print only when
+          <span className="jb-nowrap"> end ≤ publish_time ≤ end + 600 s</span>, and both prints above sit inside that bound
+          (11 s and 26 s after their end). On ladder 1796651749 the earliest in-window print (4 s after the end,
+          61.06785976) was already unrecoverable when we got there; the 26-second print we could recover gives the same
+          three-Yes-one-No outcome.
+        </p>
+        <p className="jb-sub" style={{ marginTop: 10 }}>
+          <b>The limit, stated plainly.</b> This recovery is not permissionless. It reuses a guardian-signed update the
+          devnet pusher had already posted, and the pusher reclaims that account: a scan of 32 in-window updates for
+          ladder 1796646796 found every encoded VAA account already gone. So a missed window is recoverable in practice
+          only while the signed update is still on chain, minutes to hours after the fact, not indefinitely. Closing this
+          properly needs a program upgrade: record the print while the window is live, or let the program accept a
+          signed update at any time.
+        </p>
+        <p className="jb-sub" style={{ marginTop: 8 }}>
+          <b>The claim is the holder&apos;s to sign.</b> The three winning rungs of ladder 1796651749 pay 4.821625 mUSDC
+          (1.607420 + 1.607705 + 1.606500) to the ticket holder, and <code>claim_winnings</code> requires the token
+          account owner&apos;s signature, so we did not sign it. We simulated it from that wallet&apos;s own accounts
+          instead; the pm-AMM returned <span className="jb-mono">&quot;Settled: 1607420 USDC paid&quot;</span> and the
+          same for the other two rungs. A simulation is not a payment, and this page does not claim one.
+        </p>
+      </section>
+
+      <section className="jb-card">
+        <div className="jb-eyebrow">Read live from the program, at page load</div>
+        {c ? (
+          <>
+            <div className="jb-kpi" style={{ marginTop: 10 }}>
+              <div><div className="jb-kpi__value">{c.tickets}</div><div className="jb-kpi__label">Tickets bought</div></div>
+              <div><div className="jb-kpi__value">{c.wallets}</div><div className="jb-kpi__label">Buying wallets</div></div>
+              <div><div className="jb-kpi__value">{c.ladders}</div><div className="jb-kpi__label">Ladders created</div></div>
+              <div><div className="jb-kpi__value">{c.rungs}</div><div className="jb-kpi__label">Rungs</div></div>
+              <div><div className="jb-kpi__value">{c.prints}</div><div className="jb-kpi__label">Prints recorded</div></div>
+              <div><div className="jb-kpi__value">{c.settled}</div><div className="jb-kpi__label">Settled</div></div>
+              <div><div className="jb-kpi__value">{c.late}</div><div className="jb-kpi__label">Past end, still open</div></div>
+            </div>
+            <p className="jb-tiny" style={{ marginTop: 10 }}>
+              One read of <a className="jb-tiny jb-link" href="/api/stats" target="_blank" rel="noreferrer">/api/stats</a> at
+              page load, decoded from the program&apos;s own accounts at finalized slot {stats?.readSlot} at {stats?.readAt}.
+              Every count on this page comes from that one object, so the numbers cannot disagree with each other.
+            </p>
+            <p className="jb-tiny" style={{ marginTop: 6 }}>{stats?.statement}</p>
+            <p className="jb-tiny" style={{ marginTop: 6 }}>
+              The last line is the one that matters: rungs past their end with no print are the settlement defect, counted
+              rather than hidden. The recovery section above is what closing them looks like, and its limit is why they
+              still exist.
+            </p>
+          </>
+        ) : (
+          <p className="jb-sub" style={{ marginTop: 8 }}>
+            {statsFailed
+              ? 'The devnet read did not answer, so these counts are unknown rather than zero. Reload to try again.'
+              : 'Reading the program\u2019s accounts\u2026'}
+          </p>
+        )}
       </section>
 
       <section className="jb-card">
         <div className="jb-eyebrow">The programs</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
-          Jumpback is three on-chain programs and nothing else: this ticket program, the pm-AMM pricing program, and the Pyth receiver that holds the price. Every signature on this page resolves on devnet; `npm run verify:chain` re-derives the program's build hash and re-checks the recorded transactions.
+          Jumpback is three on-chain programs and nothing else: this ticket program, the pm-AMM pricing program, and the
+          Pyth receiver that holds the price. Every signature on this page resolves on devnet; `npm run verify:chain`
+          re-derives the program&apos;s build hash and re-checks the recorded transactions.
         </p>
         <div className="jb-mono" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.9 }}>
           <div>Ladders and tickets · <a href={explorer(PROGRAM_ID)} target="_blank" rel="noreferrer">{PROGRAM_ID}</a></div>
@@ -71,7 +184,8 @@ export default function Proof() {
           Each rung is a separate binary market with its own pools: it pays $1.00 per YES token if the settlement price
           printed after the ladder ends is above that rung&apos;s strike, and $0.00 if it is not. The four rungs do not
           share a pool and are not a spread, so one rung can pay while the others do not. A ticket holds YES on all four
-          and settles rung by rung; it never pays less than zero, and the program will not write a receipt past the ticket's $4.05 maximum cost.
+          and settles rung by rung; it never pays less than zero, and the program will not write a receipt past the
+          ticket&apos;s $4.05 maximum cost.
         </p>
         <p className="jb-tiny" style={{ marginTop: 8 }}>
           A binary market converges to 0 or 1 as the settlement print approaches, not to the strike. What the pm-AMM&apos;s
@@ -81,92 +195,22 @@ export default function Proof() {
       </section>
 
       <section className="jb-card">
-        <div className="jb-eyebrow">Traction, read from the program</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '14px 20px', marginTop: 10 }}>
-          <div>
-            <div className="jb-kpi__value">19</div>
-            <div className="jb-kpi__label">Tickets</div>
-          </div>
-          <div>
-            <div className="jb-kpi__value">5</div>
-            <div className="jb-kpi__label">Buyer wallets</div>
-          </div>
-          <div>
-            <div className="jb-kpi__value">76.000000</div>
-            <div className="jb-kpi__label">mUSDC swapped</div>
-          </div>
-          <div>
-            <div className="jb-kpi__value">1.520000</div>
-            <div className="jb-kpi__label">mUSDC fees, derived</div>
-          </div>
-          <div>
-            <div className="jb-kpi__value">0</div>
-            <div className="jb-kpi__label">External wallets</div>
-          </div>
-        </div>
-        <p className="jb-sub" style={{ marginTop: 10 }}>
-          One account read in a single pass at 2026-12-08 05:31:21 UTC, at finalized slot 530718240: the Ticket accounts,
-          their owners, and the mUSDC each ticket actually spent. Devnet mUSDC, no value.
-        </p>
-        <div className="jb-mono" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.9 }}>
-          <div>
-            76 rungs, four on each of the 19 tickets. Every ticket is <span className="jb-nowrap">4.000000 mUSDC</span>, so the
-            volume is one size repeated: 11 tickets on the still-open Friday ladder, and one each on the eight others.
-          </div>
-          <div style={{ marginTop: 8 }}>
-            The fee is derived, not measured. The pm-AMM holds reserves and cumulative distributions and no fee accumulator, so
-            the fee is the swapped amount times <span className="jb-nowrap">SWAP_FEE_BPS = 200</span>, which is
-            <span className="jb-nowrap"> 76.000000 x 2% = 1.520000 mUSDC</span>. It is arithmetic on the volume, not fee income
-            read off an account.
-          </div>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px 20px', marginTop: 14 }}>
-          <div className="jb-mono" style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <span className="jb-tiny">Bought by team test wallets</span>
-            <b className="jb-nowrap">19 tickets from 5 wallets</b>
-            <span className="jb-tiny">76.000000 mUSDC</span>
-          </div>
-          <div className="jb-mono" style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <span className="jb-tiny">Bought by external wallets</span>
-            <b>0</b>
-            <span className="jb-tiny">no visitor has bought a ticket</span>
-          </div>
-          <div className="jb-mono" style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <span className="jb-tiny">Unclassified wallets</span>
-            <b>0</b>
-            <span className="jb-tiny">0 tickets</span>
-          </div>
-        </div>
-        <p className="jb-tiny" style={{ marginTop: 10 }}>
-          A wallet is never counted as external by default: each one is matched against the recorded team list first, then by
-          funding shape, and anything left over is unclassified rather than counted as a stranger.
-        </p>
-        <p className="jb-tiny" style={{ marginTop: 6 }}>
-          The block above is a recorded read and will age. The live count, read at the moment you open it:{' '}
-          <a className="jb-tiny jb-link" href="https://jumpback-rho.vercel.app/api/stats" target="_blank" rel="noreferrer">
-            https://jumpback-rho.vercel.app/api/stats
-          </a>
-        </p>
-      </section>
-
-      <section className="jb-card">
-        <div className="jb-eyebrow">Recorded measurements</div>
+        <div className="jb-eyebrow">Recorded measurements, frozen and dated</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
-          These numbers are not live reads. They come from replaying the program&apos;s own transaction history on
-          7 December 2026, and they are printed with their method so you can re-run it.
+          This block is a capture, not a live read. It was taken on 2026-12-08 at 05:31:21 UTC, finalized slot 530718240,
+          and it will age; the live numbers are the ones above.
         </p>
         <div className="jb-mono" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.9 }}>
+          <div>19 tickets from 5 buying wallets, 76.000000 mUSDC swapped, 1.520000 mUSDC of swap fee derived as 76.000000 x 2% · 0 external wallets, every purchase a team test wallet</div>
+          <div>34 rounds were past their end time and still open, has_print 0 on every one, across 9 ladders · read from the program at 2026-12-08T05:44:30Z, finalized slot 530721531</div>
           <div>2,627 transactions came back with an error · 2,433 of them are one probe loop we ran on 7 December · then 161 PriceBeforeEnd, 15 TooEarly, 7 TicketTokensMissing, 7 MaxCostExceeded, 3 PrintNotEarlier, 1 NotOpen</div>
-          <div>The refusals are the point. This program is built to refuse what it cannot verify: a print before the end, a print past the settlement window, a spend over the cap, a token account it cannot read. Every guard below was fired on devnet before it was trusted.</div>
-          <div>34 rounds are past their end time and still open, has_print 0 on every one, across 9 ladders · read from the program at 2026-12-08T05:44:30Z, finalized slot 530721531</div>
-          <div>The replay above, taken on 7 December, counted 33 across 8: this line is the live read, not the replay</div>
+          <div>The refusals are the point. This program is built to refuse what it cannot verify: a print before the end, a print past the settlement window, a spend over the cap, a token account it cannot read.</div>
           <div>The published buyer wallet was funded from the sponsors&apos; own devnet faucet: 1,000 mUSDC, one transaction,
             5Y21kDPwfFyypW4GXVQoV91VSsjubavffES6oDqSFsR4yBs4gM2k2gufdaopKaumtmhm74aVVgf6smKCQbbzUASN</div>
         </div>
         <p className="jb-tiny" style={{ marginTop: 8 }}>
-          Refusals are the program rejecting a buy it could not honour (stale or missing market state, an amount below
-          the minimum out, a ladder already closed). We publish the count rather than the success rate alone: it is the
-          honest measure of how much of the build actually landed on the first pass.
+          Two of the recovered ladders above are the reason this capture is out of date: it recorded 34 open past-end
+          rungs, and the recovery section settles eight of them. The live count above is the one to quote.
         </p>
       </section>
 
