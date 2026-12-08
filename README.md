@@ -183,6 +183,35 @@ These two transactions never reach the resolver program: a wallet called the pm-
 
 ---
 
+## Traction, derived from chain rather than claimed
+
+Every number here comes from one command, `cd api && npm install && npm run chain:index`, which enumerates the program's own accounts and then traces how each wallet that bought a ticket was funded. Run it and you get this list back. Read at 2026-12-08 07:27 EET.
+
+| What | Count | How it is derived |
+|---|---|---|
+| Tickets bought | 19 | Ticket PDAs: `getProgramAccounts` on `9Gcq1Fxx…`, data size 242, tag byte 10 |
+| Buyer wallets | 5 | distinct `owner` fields across those 19 tickets |
+| Rungs bought | 76 | 19 tickets × 4 rungs |
+| Ladders created | 14 | Ladder PDAs, data size 70, tag byte 9 |
+| Rounds created | 47 | Round PDAs, data size 174, tag byte 8 |
+| Prints recorded | 9 | rounds whose stored print is non-zero |
+| Rounds settled | 8 | rounds with an outcome and a resolver |
+| Rounds past their end and unresolved | 35 | end time below the chain clock and no print |
+
+The five buyers, and why each is ours:
+
+| Buyer wallet | Tickets | Class | Evidence |
+|---|---|---|---|
+| `2rmj1bz…` | 10 | team | key held; this is the demo drip funder |
+| `7KXHKS…` | 3 | team-funded | funded from `2rmj1bz` with 0.15 SOL before its first purchase |
+| `9nb5V8…` | 3 | team-funded | funded from `2rmj1bz` with 0.02 SOL before its first purchase |
+| `9WoQkZ…` | 2 | team-funded | funded from `2rmj1bz` with 0.05 SOL before its first purchase |
+| `9tYGruzk…` | 1 | team, key not held | created ladder 1796704174 and recorded its print |
+
+**Independent users: 0.** That is not an assertion about the world, it is the output of a rule that is written down in [`api/src/team-wallets.json`](api/src/team-wallets.json): a wallet counts as ours only if it is on that list with the funding evidence that put it there; a wallet funded by the demo drip at exactly 0.01 SOL and 5 mUSDC is a visitor wallet created in a browser; anything else is classed `unknown` and never `independent`. Every wallet that has bought a ticket, created a ladder or supplied liquidity appears on that list, and each entry names the transaction that proves how it was funded. The proof page prints the same counts at page load from the same accounts.
+
+---
+
 ## Honest limits — read before trusting the ticket
 
 - **Devnet only.** mUSDC and SOL on devnet have no value. Nothing here is a real-money product, and no mainnet transaction has been sent.
@@ -296,3 +325,4 @@ Exit code is 0 only when every claim holds, so it drops straight into CI. `SOLAN
 - [`docs/BUILD-PLAN-PAYDAY-TICKET.md`](docs/BUILD-PLAN-PAYDAY-TICKET.md) — product spec, pricing model, demo script, acceptance checklist
 - [`docs/TICKET-EVIDENCE.md`](docs/TICKET-EVIDENCE.md) — every devnet transaction, re-fetched with `getTransaction`, and which of them prove the current build
 - [`docs/WHAT-IS-NEW.md`](docs/WHAT-IS-NEW.md) — what was written for this entry, and what was not
+- [`docs/RISK.md`](docs/RISK.md) — a draft risk disclosure and terms sketch, marked as the draft it is
