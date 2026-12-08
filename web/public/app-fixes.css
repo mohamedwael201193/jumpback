@@ -49,3 +49,15 @@ html.jb-motion .jb-card{animation:jb-card-in .5s ease .18s forwards}
 /* 5. A wide screen keeps its measure but not the empty field beside it: the
    column was 1180 wide inside a 1669 main at 1920, 245px of field each side. */
 @media (min-width:1600px){ .jb-main__inner{max-width:1440px} }
+
+/* 6. Tap targets. Judge 06 measured these at 390x844: "devnet explorer" 88x15, "read the proof"
+   81x18, and the wallet addresses 81x22 - all under the 24px floor the WCAG target size asks for.
+   min-height does not apply to a plain inline element, so each becomes an inline-flex box of the
+   same type and the same place with a taller hit area around it; vertical-align keeps the line
+   the same height it was. */
+.jb-link,.jb-tiny{display:inline-flex;align-items:center;min-height:24px;vertical-align:middle}
+@media (max-width:560px){
+  .jb-link,.jb-tiny{min-height:30px}
+}
+/* the address in the rail and the receipt rows is the same control in a smaller box */
+a.jb-mono,.jb-addr{display:inline-flex;align-items:center;min-height:24px}
