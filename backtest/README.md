@@ -42,3 +42,8 @@ for every week, and it shows how often a ten-minute window would have had no pri
 at all. It does not prove that anyone traded any of these rounds. There are no
 positions, no payouts and no counterparties here, and it must not be presented as
 traction. A backtest is a property test of a rule, not evidence of users.
+
+## Running it
+
+- `node backtest/resolve-backtest.mjs --check` re-derives every row of the committed JSON from the rule, with no network and no key, and exits 0 when the rows and the counts match.
+- `PYTH_API_KEY=<free key from app.pyth.com> node backtest/resolve-backtest.mjs` re-fetches the prices and rewrites the JSON.

@@ -23,7 +23,8 @@
 // rather than assumed.
 //
 // Usage:
-//   PYTH_API_KEY=<free key from app.pyth.com> node backtest/resolve-backtest.mjs
+//   node backtest/resolve-backtest.mjs --check        re-derive the committed JSON, no key, no network
+//   PYTH_API_KEY=<free key from app.pyth.com> node backtest/resolve-backtest.mjs   re-fetch and rebuild it
 //
 // Output: backtest/resolve-backtest.json. No dependencies; Node 18+ is enough.
 
@@ -41,9 +42,75 @@ const OFFSETS_BPS = [300, 600, 900, 1200];
 const LADDER_END_HOUR_UTC = 20;
 const WEEKS_BACK = 52;
 
+const CHECK = process.argv.includes("--check");
+
+// --check re-derives every row of the committed output from the rule, with no
+// network and no key. It answers the question a reader actually has: is this
+// file the result of the rule it claims, or just numbers someone typed.
+function checkCommitted() {
+  const out = path.join(path.dirname(new URL(import.meta.url).pathname), "resolve-backtest.json");
+  const d = JSON.parse(fs.readFileSync(out, "utf8"));
+  const weeks = Array.isArray(d.weeks) ? d.weeks : [];
+  const problems = [];
+  const perRung = {};
+  let rounds = 0;
+  let yes = 0;
+  for (const w of weeks) {
+    if (!w.s0 || typeof w.s0.raw !== "number") problems.push(`week ${w.index}: no open price`);
+    if (!w.settle || typeof w.settle.raw !== "number") problems.push(`week ${w.index}: no settle price`);
+    const pt = w.settle && w.settle.publish_time;
+    if (typeof pt === "number" && (pt < w.end_ts || pt > w.end_ts + SETTLE_LAG)) {
+      problems.push(`week ${w.index}: settle print at ${pt} is outside [${w.end_ts}, ${w.end_ts + SETTLE_LAG}]`);
+    }
+    for (const r of w.rungs || []) {
+      const strike = Math.floor((w.s0.raw * (10000 + r.offset_bps)) / 10000);
+      if (strike !== r.strike_raw) problems.push(`week ${w.index} +${r.offset_bps / 100}%: strike ${r.strike_raw} but the rule gives ${strike}`);
+      if (r.print_raw !== w.settle.raw) problems.push(`week ${w.index} +${r.offset_bps / 100}%: print ${r.print_raw} but the week settles on ${w.settle.raw}`);
+      const outcome = r.print_raw > strike ? "YES" : "NO";
+      if (outcome !== r.outcome) problems.push(`week ${w.index} +${r.offset_bps / 100}%: outcome ${r.outcome} but the rule gives ${outcome}`);
+      const k = `+${r.offset_bps / 100}%`;
+      perRung[k] = perRung[k] || { rounds: 0, yes: 0, no: 0 };
+      perRung[k].rounds += 1;
+      perRung[k][outcome === "YES" ? "yes" : "no"] += 1;
+      rounds += 1;
+      if (outcome === "YES") yes += 1;
+    }
+  }
+  const committed = (d.counts && d.counts.rung_outcomes) || {};
+  for (const k of Object.keys(committed)) {
+    const a = perRung[k] || { rounds: 0, yes: 0, no: 0 };
+    for (const f of ["rounds", "yes", "no"]) {
+      if (a[f] !== committed[k][f]) problems.push(`${k} ${f}: committed ${committed[k][f]}, rule gives ${a[f]}`);
+    }
+  }
+  const all = (d.counts && d.counts.all_rungs) || {};
+  if (all.rounds !== rounds) problems.push(`all rungs: committed ${all.rounds}, rule gives ${rounds}`);
+  if (all.yes !== yes) problems.push(`all rungs yes: committed ${all.yes}, rule gives ${yes}`);
+  if (all.no !== rounds - yes) problems.push(`all rungs no: committed ${all.no}, rule gives ${rounds - yes}`);
+  const listed = (d.counts && d.counts.weeks_listed) || 0;
+  if (listed !== weeks.length) problems.push(`weeks listed: committed ${listed}, file has ${weeks.length}`);
+
+  console.log(`checked ${weeks.length} weeks and ${rounds} rung-rounds against the rule, no network and no key`);
+  for (const k of Object.keys(perRung).sort()) {
+    const a = perRung[k];
+    console.log(`  ${k}: ${a.rounds} rounds, ${a.yes} YES, ${a.no} NO`);
+  }
+  console.log(`  all: ${rounds} rounds, ${yes} YES, ${rounds - yes} NO`);
+  if (problems.length === 0) {
+    console.log("VERDICT: every row matches the rule, and the counts match the committed counts.");
+    return 0;
+  }
+  console.log(`VERDICT: ${problems.length} row(s) do not match the rule:`);
+  for (const p of problems.slice(0, 20)) console.log(`  ${p}`);
+  return 1;
+}
+
+if (CHECK) process.exit(checkCommitted());
+
 const KEY = process.env.PYTH_API_KEY;
 if (!KEY) {
   console.error("PYTH_API_KEY is not set. A free key from https://app.pyth.com is required to re-fetch the data.");
+  console.error("To check the committed output instead, with no key: node backtest/resolve-backtest.mjs --check");
   process.exit(2);
 }
 const AUTH = { Authorization: `Bearer ${KEY}` };
