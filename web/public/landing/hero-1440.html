@@ -334,7 +334,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
 }
 
 /* ================= phone: 390 ================= */
-@media (max-width:1199px){
+@media (max-width:1023px){
   /* this document is served for every width below 1200, so the sheet is a column rather than a
      390 sheet pinned to the left: full width up to --pmax, centred, and type on a clamp ramp that
      equals the 390 values exactly at 390 and stops at the ceiling */
@@ -877,7 +877,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
 .js-sec.is-dark .js-lg b{color:var(--paper)}
 .js-sec.is-dark .js-lg .js-sig{color:rgba(244,237,223,.42)}
 
-@media (max-width:1199px){
+@media (max-width:1023px){
   .js-sec{padding:52px 22px 46px}
   .js-cols{grid-template-columns:1fr;gap:26px;margin-top:22px}
   .js-sec h2{font-size:clamp(30px,8.2vw,40px)}
@@ -893,6 +893,11 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   .js-buy .btn{width:100%;justify-content:space-between}
   .js-fig{margin-top:22px}
 }
+
+/* the redirect hands this document every window from 1024 up, so the laptop band keeps the
+   header the desktop header has: same four links, same order, one document for a laptop and a
+   desktop. Below 1024 the narrow document carries the phone header. */
+
 </style>
 
 <section class="js-sec" id="gap">
@@ -1153,7 +1158,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   // the layout viewport reports wide for a moment before the meta viewport settles, and the
   // change event is what closes that gap. Each document keeps its own file.
   var phoneFile=/hero-390/.test(location.pathname);
-  var mq=matchMedia('(max-width:1199px)');
+  var mq=matchMedia('(max-width:1023px)');
   function sync(){
     if(mq.matches&&!phoneFile)location.replace('/landing/hero-390.html'+location.search);
     else if(!mq.matches&&phoneFile)location.replace('/landing/hero-1440.html'+location.search);

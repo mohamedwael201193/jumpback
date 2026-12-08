@@ -1166,7 +1166,7 @@ html.shot #ledger{opacity:1!important;transform:none!important}
   // the layout viewport reports wide for a moment before the meta viewport settles, and the
   // change event is what closes that gap. Each document keeps its own file.
   var phoneFile=/hero-390/.test(location.pathname);
-  var mq=matchMedia('(max-width:1199px)');
+  var mq=matchMedia('(max-width:1023px)');
   function sync(){
     if(mq.matches&&!phoneFile)location.replace('/landing/hero-390.html'+location.search);
     else if(!mq.matches&&phoneFile)location.replace('/landing/hero-1440.html'+location.search);
