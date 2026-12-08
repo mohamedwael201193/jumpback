@@ -544,8 +544,8 @@ export default function TicketRoute() {
           <p className="jb-sub" style={{ marginTop: 6 }}>
             {checking
               ? 'Reading the chain for what actually went through…'
-              : !landed
-                ? 'The chain read did not come back. Nothing is lost: what the app wrote down before any money moved is above, and checking again costs nothing.'
+              : !landed || landed.readFailed
+                ? 'The chain read did not come back, so this card cannot tell you what landed. Nothing is lost: what the app wrote down before any money moved is above, and checking again costs nothing.'
                 : landed.next === 'ticket'
                   ? 'All four swaps confirmed and the ticket was not written. Finishing writes the ticket only: it will not buy anything a second time.'
                   : landed.swaps >= 4
@@ -563,12 +563,12 @@ export default function TicketRoute() {
               disabled={busy || checking || landed?.next === 'done' || canFinish === false}
               onClick={() => {
                 if (landed && landed.next !== 'done') void run(landed.next);
-                else if (!landed) void finishAfterRead();
+                else if (!landed || landed.readFailed) void finishAfterRead();
               }}
             >
               {busy
                 ? 'Sending…'
-                : !landed
+                : !landed || landed.readFailed
                   ? (checking ? 'Reading the chain…' : 'Read the chain, then finish')
                   : landed.next === 'ticket' ? 'Finish the ticket' : 'Finish the purchase'}
             </button>
@@ -581,7 +581,7 @@ export default function TicketRoute() {
                 Nothing was sent and nothing was spent. Send devnet mUSDC to this address and reload; what already landed stays in the wallet.
               </p>
             )}
-            {!landed && !checking && (
+            {(!landed || landed.readFailed) && !checking && (
               <button className="jb-btn jb-btn--ghost" disabled={busy} onClick={() => void refresh()}>
                 Check the chain again
               </button>

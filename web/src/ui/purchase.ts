@@ -110,6 +110,11 @@ export interface Landed {
   ticketId: number | null;
   /** The step that still has to run, or 'done'. */
   next: Step | 'done';
+  /**
+   * True when the chain could not be read. Every other field is then a default, not a reading,
+   * and the card must say so rather than report "nothing has moved" from an unanswered call.
+   */
+  readFailed: boolean;
 }
 
 const CREATED_AT_OFFSET = 234;
@@ -124,10 +129,11 @@ function createdAt(data: Uint8Array): number {
  */
 export async function reconcile(connection: Connection, wallet: PublicKey, rec: PurchaseRecord): Promise<Landed> {
   let spentUsdc = 0;
+  let readFailed = false;
   try {
     const bal = await connection.getTokenAccountBalance(ata(USDC_MINT, wallet));
     spentUsdc = Math.max(0, rec.preUsdc - Number(bal.value.amount));
-  } catch { /* balance unknown: fall back to the ticket check below */ }
+  } catch { /* balance unknown: fall back to the ticket check below */ readFailed = true; }
 
   let ticket: string | null = null;
   let ticketId: number | null = null;
@@ -165,7 +171,7 @@ export async function reconcile(connection: Connection, wallet: PublicKey, rec: 
         return !!info;
       }));
       prepDone = have.every(Boolean);
-    } catch { prepDone = false; }
+    } catch { prepDone = false; readFailed = true; }
   } else if (spentUsdc > 0 || ticket) {
     prepDone = true;
   }
@@ -177,7 +183,7 @@ export async function reconcile(connection: Connection, wallet: PublicKey, rec: 
       : swaps > 0
         ? (`swap${swaps + 1}` as Step)
         : prepDone ? 'swap1' : 'prep';
-  return { spentUsdc, prepDone, swaps, ticket, ticketId, next };
+  return { spentUsdc, prepDone, swaps, ticket, ticketId, next, readFailed };
 }
 
 /**
