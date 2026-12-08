@@ -274,19 +274,19 @@ export default function Overview() {
               <span className="jb-kpi__note">every rung that lands pays $1.00 per YES; each winning rung is claimed on its own market.</span>
             </div>
             <div className="jb-kpi">
-              <span className="jb-kpi__label">It settles by itself</span>
+              <span className="jb-kpi__label">It settles on chain</span>
               <span className="jb-kpi__value">Pyth</span>
-              <span className="jb-kpi__note">the print must be stamped in the ten minutes after expiry and the first one recorded decides. No one can set a price outside the settlement window, and anyone can record a print published inside it.</span>
+              <span className="jb-kpi__note">the print must be stamped in the ten minutes after expiry, and the earliest in-window print anyone records is the one that sticks: a later print is refused, an earlier one replaces it. No one can set a price outside the settlement window, and anyone can record a print published inside it. If nobody records one inside that window, the rung can never settle and nothing refunds it.</span>
             </div>
             <div className="jb-kpi" style={{ gridColumn: '1 / -1' }}>
               <span className="jb-kpi__label">What the program has actually done</span>
               <span className="jb-kpi__value" style={{ fontSize: 15, fontFamily: "'JetBrains Mono', monospace" }}>
                 {census === null
                   ? '—'
-                  : `${counts.tickets} tickets sold · ${counts.rungs} rungs created · ${counts.prints} prints recorded · ${counts.settled} settled · ${counts.late} open past their end`}
+                  : `${counts.tickets} tickets bought · ${counts.rungs} rungs created · ${counts.prints} prints recorded · ${counts.settled} settled · ${counts.late} open past their end`}
               </span>
               <span className="jb-kpi__note">
-                read from the program at page load; every rung is an account you can open in the{' '}
+                read from the program at page load; every one bought by a team test wallet. Every rung is an account you can open in the{' '}
                 <a className="jb-link" href="https://explorer.solana.com/address/9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa?cluster=devnet" target="_blank" rel="noreferrer">devnet explorer</a>.
                 The rungs past their end are the settlement defect, stated rather than hidden.
               </span>
