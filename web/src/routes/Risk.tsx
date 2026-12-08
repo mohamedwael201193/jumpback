@@ -62,10 +62,12 @@ export default function RiskPage() {
           Each rung settles on a Pyth print whose publish_time falls in [end, end + 600 s], and there is no void
           instruction, no timeout and no refund. The window bounds the print's publish_time, not when record_print is
           called: the instruction never reads the clock, so a round stays open and settles on the first in-window print
-          anyone records, however late that is. What a missed window costs is the easy path, because the live push account
-          no longer holds an update from inside it: someone has to supply a guardian-signed update stamped inside the
-          window for that rung, and with the tooling in this repo nobody can obtain one today. So in practice a missed
-          window stays missed. If none is ever recorded, the rung never settles, resolve reverts with NoPrint (23), and
+          anyone records, however late that is. A missed window needs a guardian-signed update stamped inside it. The update the devnet pusher has already posted
+          can be reused while it is still on chain: the two recoveries we ran used updates that were 19h34m and 16h53m old
+          when we recorded them, measured from each print's publish_time to the record_print block time. Once the pusher
+          reclaims that account the rung stays missed unless someone supplies a fresh signed update, and the signed-update
+          endpoint needs a Pyth API key we do not have. The proof page's recovery section carries both ladders and the
+          transactions. If none is ever recorded, the rung never settles, resolve reverts with NoPrint (23), and
           nothing refunds the money. This is not hypothetical: rounds on devnet are in that state today, none of them
           holding a print, and the proof page's live count, under "Past end, still open", is the number to quote.
         </Risk>
@@ -122,8 +124,11 @@ export default function RiskPage() {
           <Bullet>
             We do not claim users. A wallet counts as ours only if the team list names it, and the list carries the
             classification rule and the funding evidence, in{' '}
-            <a className="jb-link" href={`${REPO}/blob/main/api/src/team-wallets.json`} target="_blank" rel="noreferrer">api/src/team-wallets.json</a>,
-            and the counts are in the README's traction section.
+            <a className="jb-link" href={`${REPO}/blob/main/api/src/team-wallets.json`} target="_blank" rel="noreferrer">api/src/team-wallets.json</a>;
+            a wallet off that list whose purchase we ran ourselves is not a user either, and those are named, with the
+            ticket PDA and the slot that created it, in{' '}
+            <a className="jb-link" href={`${REPO}/blob/main/api/src/audit-purchases.json`} target="_blank" rel="noreferrer">api/src/audit-purchases.json</a>.
+            The counts are in the README's traction section.
           </Bullet>
           <Bullet>We do not claim a hedge against a real loss. The payout is devnet mUSDC.</Bullet>
           <Bullet>
