@@ -908,6 +908,25 @@ export default function TicketRoute() {
                 <h2 className="jb-h2">The ticket, in full</h2>
               </div>
             </div>
+            {lines.length > 0 && (
+              <div className="jb-rows" style={{ marginTop: 10 }}>
+                {lines.map((l) => (
+                  <div className="jb-row" key={l.label} style={{ gridTemplateColumns: '1fr auto' }}>
+                    <div>
+                      <div className="jb-row__key">{l.label}</div>
+                      {l.note && <div className="jb-row__sub jb-bad">{l.note}</div>}
+                    </div>
+                    {l.status === 'ok' && l.sig ? (
+                      <a className="jb-row__val jb-link jb-good" href={solscan(l.sig)} target="_blank" rel="noreferrer">{l.sig.slice(0, 8)}… confirmed ↗</a>
+                    ) : (
+                      <span className={`jb-row__val ${l.status === 'fail' ? 'jb-bad' : ''}`}>
+                        {l.status === 'idle' ? 'waiting' : l.status === 'run' ? 'in the wallet…' : 'did not send'}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="jb-rows">
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Ladder <span className="jb-tiny">#{FRIDAY.ladderId}</span></span><span className="jb-row__val">{printLabel}</span></div>
               <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}><span className="jb-row__key">Rungs</span><span className="jb-row__val">+3 / +6 / +9 / +12%</span></div>
@@ -951,25 +970,6 @@ export default function TicketRoute() {
               </ol>
               <p className="jb-tiny" style={{ marginTop: 6 }}>Eight prompts is the honest cost of this build's purchase path: one swap per transaction, with the ticket written last. Two of this app's own swaps do not fit one transaction: each runs at 700k-750k compute units against the 1.4M limit, so pairing them ran out of budget and aborted the purchase. The 911,693-unit two-swap figure comes from a different, smaller demo shape, not from this app's swap. The first three prompts move no money. Each step is shown as it happens and a closed prompt never loses what already landed.</p>
             </details>
-            {lines.length > 0 && (
-              <div className="jb-rows" style={{ marginTop: 10 }}>
-                {lines.map((l) => (
-                  <div className="jb-row" key={l.label} style={{ gridTemplateColumns: '1fr auto' }}>
-                    <div>
-                      <div className="jb-row__key">{l.label}</div>
-                      {l.note && <div className="jb-row__sub jb-bad">{l.note}</div>}
-                    </div>
-                    {l.status === 'ok' && l.sig ? (
-                      <a className="jb-row__val jb-link jb-good" href={solscan(l.sig)} target="_blank" rel="noreferrer">{l.sig.slice(0, 8)}… confirmed ↗</a>
-                    ) : (
-                      <span className={`jb-row__val ${l.status === 'fail' ? 'jb-bad' : ''}`}>
-                        {l.status === 'idle' ? 'waiting' : l.status === 'run' ? 'in the wallet…' : 'did not send'}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
             {error && (
               <div style={{ marginTop: 12 }}>
                 <p className="jb-tiny jb-bad">{error.s}</p>
