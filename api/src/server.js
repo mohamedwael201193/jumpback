@@ -13,6 +13,7 @@ const { getPool, dbPing } = require('./db');
 const sol = require('./solana');
 const chain = require('./chain');
 const { quoteMarket } = require('./quote');
+const lifecycle = require('./lifecycle');
 
 const app = express();
 app.use(express.json());
@@ -563,6 +564,22 @@ app.get('/ladders/:id', async (req, res) => {
   }
 });
 
+// The lifecycle block on /verify-data costs a dozen RPC calls (signature
+// histories plus one transaction read each), so it is cached for five minutes
+// and every response says how old the cached copy is. A chain read that fails
+// here never fails the whole endpoint: the round's account data still answers,
+// and lifecycleError says what could not be read.
+const LIFECYCLE_TTL_MS = 5 * 60_000;
+const lifecycleCache = new Map();
+async function lifecycleFor(roundId) {
+  const now = Date.now();
+  const hit = lifecycleCache.get(roundId);
+  if (hit && now - hit.at < LIFECYCLE_TTL_MS) return { ...hit.value, ageMs: now - hit.at, cached: true };
+  const value = await lifecycle.roundLifecycle(roundId);
+  if (value) lifecycleCache.set(roundId, { at: now, value });
+  return value ? { ...value, ageMs: 0, cached: false } : null;
+}
+
 // ---------- /verify-data/:roundId ----------
 // The round is found on chain, not in the index: a judge who checks the
 // advertised ladder's round used to get 404 because the index only held the
@@ -685,6 +702,16 @@ app.get('/verify-data/:roundId', async (req, res) => {
       recordPrintTxUrl: recorded.record_print_tx ? sol.solscanTx(recorded.record_print_tx) : null,
       computeUnits: { create: recorded.create_cu, deposit: recorded.deposit_cu, recordPrint: recorded.record_print_cu, resolve: recorded.resolve_cu },
     } : null;
+    // The transactions behind this round: the print, the resolve, the claim and
+    // every refusal. They are not stored on any program account, so they are
+    // discovered from signature history here rather than read from the PDA.
+    try {
+      out.lifecycle = await lifecycleFor(id.data);
+      if (!out.lifecycle) out.lifecycleError = 'no lifecycle for this round';
+    } catch (e) {
+      out.lifecycle = null;
+      out.lifecycleError = e.message;
+    }
     res.json(out);
   } catch (e) {
     return err(res, 500, 'verify_error', e.message);
