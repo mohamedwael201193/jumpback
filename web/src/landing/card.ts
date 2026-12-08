@@ -27,6 +27,8 @@ const TICKET_USD = 4;
 
 export const px = (n: number) => n.toFixed(4);
 export const usd = (n: number) => `$${n.toFixed(2)}`;
+/** cells carry one more decimal than the total, so four cells cannot round to a different total */
+export const usdCell = (n: number) => `$${n.toFixed(3)}`;
 
 export const offsetLabel = (bps: number) => {
   const pct = bps / 100;
@@ -187,13 +189,13 @@ export function apply(input: HookInput, at: string) {
   const clock = hhmm(new Date(input.endTs * 1000).toISOString());
   if (clock) setText('[data-jb-time]', clock);
   strikes.forEach((s, i) => setText(`[data-jb-strike="${i}"]`, px(s)));
-  input.payoutsUsd.forEach((p, i) => setPay(i, usd(p), offsetLabel(input.offsetsBps[i] ?? 0)));
+  input.payoutsUsd.forEach((p, i) => setPay(i, usdCell(p), offsetLabel(input.offsetsBps[i] ?? 0)));
   printLine(input);
 
   const el = card();
   if (el) {
     const vals = Array.from(el.querySelectorAll('.prow .v')) as HTMLElement[];
-    vals.forEach((v, i) => { if (input.payoutsUsd[i] !== undefined) v.textContent = usd(input.payoutsUsd[i]); });
+    vals.forEach((v, i) => { if (input.payoutsUsd[i] !== undefined) v.textContent = usdCell(input.payoutsUsd[i]); });
     const stamp = el.querySelector('.pquote');
     const t = hhmm(at);
     if (stamp && t) stamp.textContent = `Quoted ${t}`;

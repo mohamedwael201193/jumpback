@@ -1,0 +1,84 @@
+{
+  "ladderId": 1796614395,
+  "endTs": 1796614815,
+  "generatedAt": "2026-12-08T04:07:58.460Z",
+  "source": "devnet rpc",
+  "rounds": [
+    {
+      "roundId": 17966143951,
+      "offsetBps": -20,
+      "strikeRaw": 6114818591,
+      "strikeUsd": 61.14818591,
+      "market": "2tRVaSBuE1qs2UpyiZjrQpDnGRW4bG3sVXw6hySbZGm1",
+      "printRaw": 6127398997,
+      "printUsd": 61.27398997,
+      "printPub": 1796614826,
+      "prevPub": null,
+      "printSig": "3PWUaTj4PVYCxkJG6qH94GaQXrmW3LamgkwFTQpPehTygHXQSbozdHDadc8CwNC4gcZGtZsW7RTyoPfCwFjv9AGM",
+      "resolveSig": "258v5Tg5kcmnvMzQtWKYwcUG1n4Bzx8J8QyNJMCXUzR1dtJYDeHZfkytXc4r4QU9Dt6vBbyUx1AK651NqWujJfxs",
+      "resolvedAt": 1796614858,
+      "outcome": 1,
+      "claim": {
+        "sig": "59BMnTp6y2PgtsFHR2Xdsa83sJqyuV2s74cF6MAYndi8z4udPo6pHx6aaKUNXtRYGupsrnbzvvPwS4ke5fUdXPCZ",
+        "amountRaw": 1707340
+      }
+    },
+    {
+      "roundId": 17966143954,
+      "offsetBps": 300,
+      "strikeRaw": 6310884919,
+      "strikeUsd": 63.10884919,
+      "market": "BscYyyb6hd2zK5VVkuWUYQf6BchLSGcmYY22BZn9Ng5f",
+      "printRaw": 6127398997,
+      "printUsd": 61.27398997,
+      "printPub": 1796614826,
+      "prevPub": null,
+      "printSig": "3PWUaTj4PVYCxkJG6qH94GaQXrmW3LamgkwFTQpPehTygHXQSbozdHDadc8CwNC4gcZGtZsW7RTyoPfCwFjv9AGM",
+      "resolveSig": "3L4cfGS6FTJa6pFbpmWBorfXmqQdTXFcbhvjCRwzerzdU9Y55ChL3WD1tAbRiyrmrLigafdP9cXuUhrirXJynuM1",
+      "resolvedAt": 1796614862,
+      "outcome": 2,
+      "claim": {
+        "sig": "49DLJtbNMDnysYEpCGMdcSUjZGbxbdDBwtGct6yWsFrU8ZBxYRLu5xJBHYbh21feSsHqfpbScrcSNE58EDMtWdrY",
+        "amountRaw": 0
+      }
+    },
+    {
+      "roundId": 17966143953,
+      "offsetBps": 10,
+      "strikeRaw": 6133199809,
+      "strikeUsd": 61.33199809,
+      "market": "BdrUstRwkDS6gaSX9EgZRY2wmHcL3gRfv3ivDrNin2JH",
+      "printRaw": 6127398997,
+      "printUsd": 61.27398997,
+      "printPub": 1796614826,
+      "prevPub": null,
+      "printSig": "3PWUaTj4PVYCxkJG6qH94GaQXrmW3LamgkwFTQpPehTygHXQSbozdHDadc8CwNC4gcZGtZsW7RTyoPfCwFjv9AGM",
+      "resolveSig": "4Lsb8xQNTWJP7T42X1GEhkbMdJXLjUFBYVpztLUUXnFUQaLC4Fe136KBCVjLsaVp9UU1pcH1SeFZf6Me2hzLhVaF",
+      "resolvedAt": 1796614860,
+      "outcome": 2,
+      "claim": {
+        "sig": "5eLxWPUZCfktaUhxDCkGhmPetRfRWYNUpT642WpXy2QfKtiM7hECyxwm2cs2GFwxVsfP9iwqweaBMx3LsQ3rVzaZ",
+        "amountRaw": 0
+      }
+    },
+    {
+      "roundId": 17966143952,
+      "offsetBps": -10,
+      "strikeRaw": 6120945664,
+      "strikeUsd": 61.20945664,
+      "market": "5sFXkUKZej568PBAvy3gkJibJykXqdkzfMQngDnUfkZJ",
+      "printRaw": 6127398997,
+      "printUsd": 61.27398997,
+      "printPub": 1796614826,
+      "prevPub": null,
+      "printSig": "3PWUaTj4PVYCxkJG6qH94GaQXrmW3LamgkwFTQpPehTygHXQSbozdHDadc8CwNC4gcZGtZsW7RTyoPfCwFjv9AGM",
+      "resolveSig": "4raKhUDTyGHHuQysvKxdRb1ueXxfaGDQrUnKZYHjmvaN7JuB8D1ML9uA3qkhYCqtW4Tm4Jv7DjePL7S2M6XsacDc",
+      "resolvedAt": 1796614859,
+      "outcome": 1,
+      "claim": {
+        "sig": "4TUYbWryRAurXUyPhuEfcHzPNtfLdqhuj86UQM1UTAPDvQVPP3cUjAz5cKRfvbLSV391qEj8R4Ez1Ewk4rAnjF2G",
+        "amountRaw": 1707574
+      }
+    }
+  ]
+}

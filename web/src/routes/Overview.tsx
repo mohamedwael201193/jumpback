@@ -219,7 +219,7 @@ export default function Overview() {
             <div className="jb-kpi">
               <span className="jb-kpi__label">It pays if SOL jumps</span>
               <span className="jb-kpi__value jb-good">{q ? usd(q.maxPayoutUsd) : '—'}</span>
-              <span className="jb-kpi__note">every rung that lands pays; nothing to claim by hand.</span>
+              <span className="jb-kpi__note">every rung that lands pays $1.00 per YES; each winning rung is claimed on its own market.</span>
             </div>
             <div className="jb-kpi">
               <span className="jb-kpi__label">It settles by itself</span>

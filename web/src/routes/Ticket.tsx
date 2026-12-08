@@ -606,8 +606,8 @@ export default function TicketRoute() {
             <h2 className="jb-h2" style={{ margin: '4px 0 8px' }}>Hold it. It settles itself.</h2>
             <p className="jb-sub">
               At Friday 20:00 UTC the ladder ends. Anyone can press Settle, the program reads the Pyth print on chain and
-              resolves each rung, then Collect pays the winning rungs into your wallet. There is no claim form and no
-              team key in that path.
+              resolves each rung. A rung that lands is then claimed on its own pm-AMM market, and each YES pays one
+              dollar. There is no claim form and no team key in the settle path.
             </p>
             <div className="flex gap-2" style={{ marginTop: 14 }}>
               <Link className="jb-btn jb-btn--primary" to={`/app/activity#${ticketAddr?.toBase58() ?? ''}`}>See this receipt</Link>

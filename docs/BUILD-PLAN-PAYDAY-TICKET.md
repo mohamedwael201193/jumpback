@@ -94,7 +94,7 @@ Use these only after verifying each on the live build.
 **Instructions live today:**
 - `create_ladder (3)` stores one Pyth S0 and end time.
 - `create_round (0)` takes a signed bps offset. It computes the strike on-chain and creates the official pm-AMM market by CPI, with the authority PDA as signer.
-- `record_print (2)` is permissionless. It is write-once-earliest, requires publish_time ≥ end, and checks confidence ≤ 1%.
+- `record_print (2)` is permissionless. It accepts only the print stamped at the expiry second: its predecessor must be before the end and its own stamp at or after it. It is write-once-earliest and checks confidence ≤ 1%. If the feed skips that second, no print satisfies the rule and there is no void path.
 - `resolve (1)` is permissionless and has no outcome argument.
 
 ### Ladder run, 2026-12-07

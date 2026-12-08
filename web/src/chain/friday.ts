@@ -225,7 +225,9 @@ export async function fetchFridayQuote(signal: AbortSignal): Promise<FridayQuote
   // each, rounded to cents once, and the ticket total is the sum of those cents.
   // Every surface reads these two values, so a reader can multiply a row out by
   // hand and reach the same number the receipt prints.
-  const payoutPerRung = rungs.map((r) => Math.round(r.yesOut * 100) / 100);
+  // The per-rung values stay exact and the total is rounded once, from the exact
+  // sum, so the total can never be the sum of four rounded cells.
+  const payoutPerRung = rungs.map((r) => r.yesOut);
   const maxPayoutUsd = Math.round(payoutPerRung.reduce((a, v) => a + v, 0) * 100) / 100;
   return {
     tag: 'LIVE',
