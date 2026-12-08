@@ -170,7 +170,11 @@ test('resolve is permissionless, sets YES above the strike, and refuses a second
   await env.recordPrint(rung, { price: PRINT, publishTime: ladder.endTs });
 
   await env.expectError(ERR.TooEarly, () => env.resolve(rung), 'resolve before end');
-  env.setClock(ladder.endTs);
+  // One second before the window closes an earlier in-window print could still be recorded and
+  // would decide the outcome, so settling here would lock in whichever print happened to be stored.
+  env.setClock(ladder.endTs + MAX_SETTLE_LAG - 1n);
+  await env.expectError(ERR.TooEarly, () => env.resolve(rung), 'resolve with the window still open');
+  env.setClock(ladder.endTs + MAX_SETTLE_LAG);
 
   await env.resolve(rung, { caller: env.cranker }); // a key with no role in the ladder
   const r = env.round(rung);
@@ -178,7 +182,7 @@ test('resolve is permissionless, sets YES above the strike, and refuses a second
   assert.equal(r.outcome, 1, 'print 6.50 > strike 6.18 is YES');
   assert.equal(r.printPrice, PRINT);
   assert.equal(r.resolver, env.cranker.address);
-  assert.equal(r.resolvedAt, ladder.endTs);
+  assert.equal(r.resolvedAt, ladder.endTs + MAX_SETTLE_LAG);
 
   const m = env.market(rung);
   assert.equal(m.resolved, true, 'the outcome reached the pm-AMM');
@@ -196,7 +200,7 @@ test('resolve with a print exactly on the strike sets NO and claim pays nothing'
   assert.ok(buy.yesBalance > 0n, 'the buyer does hold YES tokens');
 
   await env.recordPrint(rung, { price: PRINT, publishTime: ladder.endTs });
-  env.setClock(ladder.endTs);
+  env.setClock(ladder.endTs + MAX_SETTLE_LAG);
   await env.resolve(rung);
 
   const r = env.round(rung);
@@ -229,7 +233,7 @@ test('claim pays exactly the tokens_per_rung on a winning rung and zero on a los
   assert.deepEqual(t.tokensPerRung, buys.map((b) => b.yesBalance));
 
   for (const rung of rungs) await env.recordPrint(rung, { price: PRINT, publishTime: ladder.endTs + 20n });
-  env.setClock(ladder.endTs + 30n);
+  env.setClock(ladder.endTs + 20n + MAX_SETTLE_LAG);
   for (const rung of rungs) await env.resolve(rung);
 
   assert.deepEqual(rungs.map((r) => env.round(r).outcome), [1, 1, 2, 2]);
@@ -279,7 +283,7 @@ test('record_print is refused with NotOpen once the round is resolved', async ()
   const { ladder, rungs } = await makeLadder(env);
   const rung = rungs[0];
   await env.recordPrint(rung, { price: PRINT, publishTime: ladder.endTs });
-  env.setClock(ladder.endTs);
+  env.setClock(ladder.endTs + MAX_SETTLE_LAG);
   await env.resolve(rung);
   await env.expectError(ERR.NotOpen,
     () => env.recordPrint(rung, { price: 6_600_000_000n, publishTime: ladder.endTs + 1n }),

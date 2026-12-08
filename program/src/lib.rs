@@ -508,6 +508,9 @@ fn record_print(pid: &Pubkey, accs: &[AccountInfo]) -> ProgramResult {
     // is decided by whoever supplies the earliest in-window print, and a later caller who
     // holds an earlier print can still change it. That is the honest statement of what this
     // code does; making the first recorded print final would need a different rule.
+    // Resolution lock: a stored print cannot change once the round is resolved, and resolve
+    // refuses until end + MAX_SETTLE_LAG, so the window is closed before an outcome is written
+    // and the earliest in-window print has had its chance to replace a later one.
     if !crossing_ok(s.publish_time, r.end_ts) {
         return Err(e(RErr::PrintNotCrossing));
     }
@@ -526,6 +529,8 @@ fn record_print(pid: &Pubkey, accs: &[AccountInfo]) -> ProgramResult {
 }
 
 /// accounts: 0 cranker(s) 1 round(w) 2 auth 3 market(w) 4 pmamm
+/// Permissionless. Refuses with TooEarly (21) until now >= end + MAX_SETTLE_LAG, so the
+/// recording window is closed before any print can be settled on.
 fn resolve(pid: &Pubkey, accs: &[AccountInfo]) -> ProgramResult {
     let it = &mut accs.iter();
     let cranker = next_account_info(it)?;
@@ -549,8 +554,12 @@ fn resolve(pid: &Pubkey, accs: &[AccountInfo]) -> ProgramResult {
     if r.state != 0 {
         return Err(e(RErr::NotOpen));
     }
+    // The recording window [end, end + MAX_SETTLE_LAG] must be closed first. Without this a
+    // caller holding a late in-window print could record it and resolve on it at once, while an
+    // earlier in-window print that record_print would accept, and that can sit on the other side
+    // of the strike, had not reached the chain yet.
     let now = Clock::get()?.unix_timestamp;
-    if now < r.end_ts {
+    if now < r.end_ts + MAX_SETTLE_LAG {
         return Err(e(RErr::TooEarly));
     }
     if r.has_print != 1 {
