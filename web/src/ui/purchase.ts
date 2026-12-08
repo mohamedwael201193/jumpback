@@ -147,9 +147,10 @@ export async function reconcile(connection: Connection, wallet: PublicKey, rec: 
     } catch { /* try the next id */ }
   }
 
-  // One swap per rung now, 1 mUSDC each, so the spend counts the rungs that landed. Two swaps
-  // per transaction stopped fitting: each pm-AMM swap costs 700k-750k compute and a transaction
-  // caps at 1.4M, so the second swap in a pair always ran out of budget.
+  // One swap per rung, 1 mUSDC each, so the spend counts the rungs that landed. Two swaps do fit
+  // one transaction (the demo run's two-swap transaction used 911,693 CU against a 1.4M cap);
+  // the app sends one per rung because each prompt then moves one rung's money, not because a
+  // pair would run out of compute.
   const swaps = spentUsdc >= 3_900_000 ? 4 : spentUsdc >= 2_900_000 ? 3 : spentUsdc >= 1_900_000 ? 2 : spentUsdc >= 900_000 ? 1 : 0;
 
   // Zero spent cannot tell "prep never ran" from "prep ran and no swap landed". The token
