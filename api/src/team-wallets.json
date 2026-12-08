@@ -62,5 +62,11 @@
       "source": "chain: Ladder PDAs name it as creator; first funding from 2rmj1bz before its first purchase",
       "added": "2026-12-08"
     }
+  ],
+  "rule": [
+    "team: on the recorded list below, or funded directly by the drip funder at a non-drip amount (that is how our own test wallets were funded).",
+    "independent-tester: not on the list, and funded by the drip funder at exactly the drip amount, which is the shape of a wallet created in a visitor's browser.",
+    "unknown: anything else. There is no default of 'independent'.",
+    "THE DRIP AMOUNT IS PART OF THE DEFINITION. If DRIP_SOL (0.01 SOL) or DRIP_USDC (5 mUSDC) changes in web/api/drip.ts, update the drip block here in the same commit: every wallet funded at the old amount, and every future visitor, would otherwise be classified by a rule that no longer matches the drip. If the drip ever pays in the same shape we use to fund our own test wallets, the two cannot be told apart from chain and both must be reported as 'unknown'."
   ]
 }

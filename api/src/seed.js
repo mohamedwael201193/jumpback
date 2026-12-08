@@ -5,8 +5,6 @@
 // signer = crank, resolve signers, claim signers) plus the two pubkeys the
 // handoff discloses in prose (deployer burner, working wallet). No keypair,
 // seed or secret is read. Idempotent: re-running only upserts the same rows.
-const fs = require('fs');
-const path = require('path');
 const { Connection, PublicKey } = require('@solana/web3.js');
 const cfg = require('./config');
 const { getPool } = require('./db');
@@ -65,6 +63,9 @@ const RUNGS = [
 const PRINT_TX = '3PWUaTj4PVYCxkJG6qH94GaQXrmW3LamgkwFTQpPehTygHXQSbozdHDadc8CwNC4gcZGtZsW7RTyoPfCwFjv9AGM';
 const PRINT = { price: 6127398997, pub: 1796614826 };
 // Pubkeys disclosed in the handoff prose (public keys only, no secrets).
+// Named in the handoff prose. The seed no longer builds the team list from these
+// or from tx signers: src/team-wallets.json is the record, and this array is kept
+// only as the prose reference it came from.
 const KNOWN_TEAM = [
   { pubkey: 'BRP1rUzFFc36Y3zDYZqX8niqModUtcTrgpZDmATSxynK', role: 'deployer (resolver upgrade authority, burner)', source: 'handoff' },
   { pubkey: 'EfKnv8WmQf4Fsaqf8UXXzVFLeHipJUmkoUXZoyW6Ev4T', role: 'working wallet (handoff.json)', source: 'handoff' },
@@ -114,22 +115,28 @@ async function main() {
   const conn = new Connection(cfg.SOLANA_RPC_URL, 'confirmed');
 
   // 1. Verify the program hash live against the build this repo publishes.
-  // The published hash is the v3 build on chain today (110,904 B, upgrade
-  // qJe561oR..., slot 530462592). The pre-fix build 8283d69d... (96,416 B)
-  // is superseded: comparing against it warned on every healthy run.
-  const PUBLISHED_PROGRAM_HASH = '651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23';
+  // The published build is src/program-build.json, written from the ProgramData
+  // account by `npm run chain:build`. No hash is typed into this file.
+  const PUBLISHED_PROGRAM_HASH = require('./program-build.json').elfSha256;
   const ph = await sol.programHash();
   console.log('[seed] program exists:', ph.exists, 'hash:', ph.hash);
   if (ph.hash !== PUBLISHED_PROGRAM_HASH) {
-    console.log('[seed] WARNING: deployed program hash differs from the published build (651f5a23...) — rule labels must be re-checked');
+    console.log(`[seed] WARNING: deployed program hash ${ph.hash} differs from the published build ${PUBLISHED_PROGRAM_HASH} — rule labels must be re-checked`);
   }
 
-  // 2. Derive team wallets live from evidence-tx signers.
-  const team = new Map(KNOWN_TEAM.map((w) => [w.pubkey, w]));
+  // 2. Read the RECORDED team list and check the evidence-tx signers against it.
+  // This file used to derive the list from tx signers and write it back to
+  // src/team-wallets.json on every boot, which meant a deployed container could
+  // rewrite the recorded list (and drop the drip block that the wallet
+  // classifier needs) at start-up. The list is now recorded evidence: the seed
+  // reads it, checks the signers it can see, and never writes it.
+  const recorded = require('./team-wallets.json');
+  const team = new Map((recorded.wallets || []).map((w) => [w.pubkey, w]));
+  const unrecorded = [];
   const derive = async (sig, role) => {
     const { signers, err } = await signersOf(conn, sig);
     console.log(`[seed] ${role} tx ${sig.slice(0, 12)}… signers=${JSON.stringify(signers)} err=${JSON.stringify(err)}`);
-    for (const s of signers) if (!team.has(s)) team.set(s, { pubkey: s, role, source: `tx:${sig}` });
+    for (const s of signers) if (!team.has(s)) unrecorded.push(`${s} (${role}, tx:${sig})`);
     return signers;
   };
   const lpSigners = await derive(LADDER.createTx, 'lp (ladder creator / liquidity provider)');
@@ -186,10 +193,11 @@ async function main() {
       [r.roundId, LADDER.ladderId, r.rung, r.offsetBps, r.strike, PRINT.price, PRINT.pub,
        r.outcome, buyer, walletClass(buyer), r.buyTx, r.buyUsdcRaw, r.buyYesRaw, r.claimTx, r.claimAmountRaw, r.buyCu, PRINT_CU, r.resolveCu, r.claimCu]);
   }
-  // Checked-in copy of the team list (pubkeys only — safe to commit).
-  const out = { note: 'Disclosed Jumpback team test wallets (devnet). Derived live from evidence-tx signers + handoff prose. A wallet NOT in this list classifies as independent-tester.', wallets: [...team.values()] };
-  fs.writeFileSync(path.join(__dirname, 'team-wallets.json'), JSON.stringify(out, null, 2) + '\n');
-  console.log('[seed] done. team wallets:', team.size, '| receipts: 4 | rounds: 4 | ladders: 1');
+  if (unrecorded.length) {
+    console.log('[seed] WARNING: these evidence-tx signers are not on the recorded team list; add them to src/team-wallets.json with their evidence rather than letting the seed infer them:');
+    for (const u of unrecorded) console.log('  -', u);
+  }
+  console.log('[seed] done. recorded team wallets:', team.size, '| receipts: 4 | rounds: 4 | ladders: 1 (recorded overlay only; the counters are chain reads)');
   await pool.end();
 }
 if (require.main === module) main().catch((e) => { console.error('[seed] FAILED:', e.message); process.exit(1); });

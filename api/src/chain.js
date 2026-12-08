@@ -118,6 +118,14 @@ const DRIP = teamFile.drip || {};
 // DRIP_USDC=5). A transfer from the funder in exactly that shape is a demo
 // wallet the visitor's browser created; a plain transfer in any other amount is
 // one of ours. That is the only on-chain difference between the two.
+//
+// READ THIS BEFORE CHANGING THE DRIP. If DRIP_SOL or DRIP_USDC in web/api/drip.ts
+// changes, this rule silently reclassifies every wallet funded at the old amount
+// and every future visitor: change these two numbers and team-wallets.json's
+// drip block in the SAME commit, or "independent" stops meaning what it says.
+// If the drip ever starts paying in a shape that matches how we fund our own test
+// wallets, the classification cannot be made from chain alone and the honest
+// answer becomes 'unknown' for both.
 const DRIP_SOL_LAMPORTS = Number(DRIP.solLamports || 10_000_000);
 const DRIP_USDC_RAW = Number(DRIP.usdcRaw || 5_000_000);
 const DRIP_FUNDER = DRIP.funder || null;
