@@ -158,9 +158,12 @@ export default function Overview() {
             </div>
             <div className="flex items-center gap-2">
               {price && (
-                <span className="jb-chip jb-chip--live">
-                  <span className="jb-dot jb-dot--pulse" />
-                  LIVE {usd(price.priceUsd, 4)}
+                <span className={price.tag === 'LIVE' ? 'jb-chip jb-chip--live' : 'jb-chip'}>
+                  {price.tag === 'LIVE' && <span className="jb-dot jb-dot--pulse" />}
+                  {price.tag === 'LIVE' ? 'LIVE' : 'RECORDED'} {usd(price.priceUsd, 4)}
+                  <span className="ml-1 opacity-70">
+                    · {new Date(price.fetchedAt).toISOString().slice(11, 19)}Z
+                  </span>
                 </span>
               )}
               {!price && <span className="jb-chip">{priceError ? 'feed unreachable' : 'reading the feed'}</span>}
@@ -273,7 +276,7 @@ export default function Overview() {
             <div className="jb-kpi">
               <span className="jb-kpi__label">It settles by itself</span>
               <span className="jb-kpi__value">Pyth</span>
-              <span className="jb-kpi__note">the print must be stamped in the ten minutes after expiry and the first one recorded decides. Nobody can set the price; the window where a caller can pick one is ten minutes wide.</span>
+              <span className="jb-kpi__note">the print must be stamped in the ten minutes after expiry and the first one recorded decides. No one can set a price outside the settlement window, and anyone can record a print published inside it.</span>
             </div>
             <div className="jb-kpi" style={{ gridColumn: '1 / -1' }}>
               <span className="jb-kpi__label">What the program has actually done</span>
