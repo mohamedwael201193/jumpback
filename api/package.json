@@ -20,7 +20,8 @@
     "seed": "node src/seed.js",
     "snapshot": "node src/snapshot.js",
     "start": "node src/server.js",
-    "verify:chain": "node scripts/verify-chain.mjs"
+    "verify:chain": "node scripts/verify-chain.mjs",
+    "traction:table": "node scripts/traction.mjs"
   },
   "version": "1.0.0"
 }

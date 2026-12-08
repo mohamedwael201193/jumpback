@@ -240,4 +240,4 @@ async function roundLifecycle(roundId, idx) {
   };
 }
 
-module.exports = { ladderLifecycle, roundLifecycle, programError, MAX_SETTLE_LAG };
+module.exports = { ladderLifecycle, roundLifecycle, programError, rpc, MAX_SETTLE_LAG };
