@@ -134,3 +134,23 @@ Ladder 1796704174, demo offsets -200/-100/+100/+300 bps, `base_sol=5952620487`, 
 | second ladder 1796704716: create, one round, print, refused second print (24) | 530705061-530706599 | 04:38:37-04:44:46 | `3zw7JUuJ7XAqRbULDEUsbrRAysBGpo8kawLofk1iD6CXjiNce3fo3kqCyd1SwCYMwBQBsqETQqrv63ThzKpbuuAL`, `hdg2A6g64UpX6mLNEGMVfH9idDfZZnDmAtyeknUsdheonPdijKGMCtUbPd4aDfazxg1kV54db3TLjMGCPLer4yN`, `39dn2AumChuRdX6311jqrS4BWPixjkmtbKbo66rj78v9c1CJZzgAGtw4wLwAqFqcbqpqNDrujFFs1QhLUpCKPeAL`, `2bFFXrjZVGSNdHaSUNQjdoZGWFRLvm7ryZpWMuqqzvBVpY3kyLbwZsGFE6aMCxjJF3GAfxats5NUkqLDJVmDKGFu` |
 
 The two landed claims paid 1848646 raw mUSDC each against 1848646 raw YES redeemed, so 1:1 on the token; the two losing rungs paid 0 and burned 1848783 and 1848776 raw YES.
+
+## 11. The program account's refusal counter
+
+The proof page prints a counter over the program account's own signature history. It counts every transaction in that history that returned an error, so it is not a failure rate and it is not the list in §4.
+
+Read at 07:15 EET on 2026-12-08 with `getSignaturesForAddress` on `9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa`, three pages of 1,000: 2,730 signatures, 2,627 of them carrying an error.
+
+| Code | Meaning | Count |
+|---|---|---|
+| 27 | `PrintNotCrossing`, one probe loop, 06:27-14:35 UTC on 2026-12-07 | 2,433 |
+| 22 | `PriceBeforeEnd` | 161 |
+| 21 | `TooEarly` | 15 |
+| 29 | `TicketTokensMissing` | 7 |
+| 28 | `MaxCostExceeded` | 7 |
+| 24 | `PrintNotEarlier` | 3 |
+| 20 | `NotOpen` | 1 |
+
+The 2,433 are one loop that fired the same invalid call on purpose to confirm a guard fires. All of the 27s, 22s, 21s, 28s and 29s sit at slots below the 2026-12-08 04:29 UTC upgrade (highest 530523188, against upgrade slot 530702670); the only refusals on the deployed build are the three 24s and the 20 listed in §4.
+
+Scope matters, and it is why two counts of "refusals" can both be right: this table counts the program account's own signature history. Count the accounts the program owns instead (`npm run chain:index`) and the total is smaller, 2,097, because a transaction that mentions the program without invoking it appears in one scope and not the other. The proof page counts the first.
