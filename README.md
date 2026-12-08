@@ -105,6 +105,10 @@ The ticket price is a **live quote with its read slot**, not a fixed price. The 
 
 ---
 
+## Why the pm-AMM, and not something else
+
+A four-dollar ticket four days out has no counterparty on an order book, so there is no quote to buy against. An LMSR needs an operator to subsidise it, and the last trader can bend the price. A constant-product pool cannot express a hard Friday expiry or a clean dollar-a-YES payout. The pm-AMM gives us four things we could not build ourselves: a price that exists from the first dollar, an expiry the program enforces, 1:1 redemption at resolution, and a market authority we hand to a PDA, so settlement is keyless. We deploy no fork and hold no authority over it: the pm-AMM is the official program on devnet, called as it ships.
+
 ## Live proof on devnet
 
 Everything below was executed on Solana devnet and re-fetched from RPC. Full transaction list: [`docs/TICKET-EVIDENCE.md`](docs/TICKET-EVIDENCE.md).
