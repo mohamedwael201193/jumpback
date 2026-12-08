@@ -41,7 +41,9 @@ export interface RoundRow { pubkey: string; roundId: number; endTs: number; stat
 export interface Census { tickets: TicketRow[]; ladders: LadderRow[]; rounds: RoundRow[]; source: 'live' | 'unavailable' }
 
 export async function fetchCensus(): Promise<Census> {
-  for (const path of ['/rpc', PUBLIC_RPC]) {
+  // PUBLIC_RPC is /api/rpc in a browser and the public endpoint elsewhere. There
+  // is no separate "/rpc" attempt: on Vercel that path serves the SPA's HTML.
+  for (const path of [PUBLIC_RPC]) {
     try {
       const [tRaw, lRaw, rRaw] = await Promise.all([gpa(path, 242), gpa(path, 70), gpa(path, 174)]);
       const tickets = tRaw.map(({ pubkey, data }) => {

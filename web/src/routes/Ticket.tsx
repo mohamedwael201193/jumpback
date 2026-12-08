@@ -173,9 +173,15 @@ export default function TicketRoute() {
     if (landed.next === 'ticket' || landed.next === 'done') return 0;
     return BUY_RAW_PER_RUNG * Math.max(0, 4 - landed.swaps);
   }, [landed]);
-  const canFinish = balances.usdc === null || balances.sol === null
-    ? null
-    : balances.usdc >= resumeNeedRaw && balances.sol >= 0.005;
+  // Demo mode has no balance to check before the purchase: the burner is generated in the page
+  // and the app funds it at purchase time, so its balance is zero by construction. Guarding that
+  // path on it refused every first purchase before a single request was sent. What the guard can
+  // still refuse is a funder with no budget left. A connected wallet is still checked as before.
+  const canFinish = !walletPk
+    ? (demo.funded === false ? false : null)
+    : balances.usdc === null || balances.sol === null
+      ? null
+      : balances.usdc >= resumeNeedRaw && balances.sol >= 0.005;
   const shortUsdc = Math.max(0, resumeNeedRaw - (balances.usdc ?? 0)) / 1e6;
   const shortSol = Math.max(0, 0.005 - (balances.sol ?? 0));
   const printAt = new Date(FRIDAY.endTs * 1000);
@@ -237,7 +243,12 @@ export default function TicketRoute() {
         // is what let a second purchase inherit the first one's baseline and write a ticket
         // claiming a spend that never happened.
         if (stored) clearPurchase();
-        const preUsdc = Number((await connection.getTokenAccountBalance(ata(USDC_MINT, publicKey))).value.amount);
+        // A burner with no mUSDC account yet is not an error: the setup step funds it, and the
+        // balance the ticket compares against is read again once that money has landed.
+        let preUsdc = 0;
+        try {
+          preUsdc = Number((await connection.getTokenAccountBalance(ata(USDC_MINT, publicKey))).value.amount);
+        } catch { /* no mUSDC account yet */ }
         const yesBefore: number[] = [];
         for (const x of FRIDAY.rungs) {
           try {
@@ -271,6 +282,13 @@ export default function TicketRoute() {
         setLine(i, { status: 'run' });
 
         if (step === 'prep') {
+          // Demo mode: the app funds the burner it generated, and the SOL half has to land
+          // before this step, which pays rent for eight token accounts. A wallet that already
+          // holds the SOL (a resumed purchase) is not funded twice.
+          if (!walletPk) {
+            const ok = await demo.dripSol(connection);
+            if (!ok) throw new Error('The demo wallet could not be funded with devnet SOL for fees, so nothing was sent and nothing was spent.');
+          }
           // Idempotent: an account that already exists is not created or paid for twice.
           const prepIxs = buildPrepIx(publicKey);
           let last = '';
@@ -284,7 +302,15 @@ export default function TicketRoute() {
           }
           setLine(i, { status: 'ok', sig: last });
           // Demo mode: the token accounts exist now, so the mUSDC half of the drip can land.
-          if (!walletPk) await demo.dripUsdc();
+          // What the ticket is measured against is the balance after that drip, not the zero a
+          // fresh burner started with, or the receipt would read as a purchase that cost nothing.
+          if (!walletPk) {
+            await demo.dripUsdc();
+            try {
+              r.preUsdc = Number((await connection.getTokenAccountBalance(ata(USDC_MINT, publicKey))).value.amount);
+              writePurchase(r);
+            } catch { /* keep the balance the record already has */ }
+          }
         } else if (step !== 'ticket') {
           // One swap per transaction. A pm-AMM swap costs 700k-750k compute and a transaction
           // caps at 1.4M, so pairing two rungs per transaction ran out of budget on the second
@@ -349,6 +375,9 @@ export default function TicketRoute() {
       }
       setError(shown);
       setLines((prev) => prev.map((l) => (l.status === 'run' ? { ...l, status: 'fail', note: shown.s } : l)));
+      // The reason is on the page under the review sheet, so a refusal that leaves the sheet
+      // open reads as a button that did nothing. Close it and let the sentence show.
+      setOpen(false);
       void refresh();
     } finally {
       setBusy(false);
@@ -585,9 +614,10 @@ export default function TicketRoute() {
         </section>
       </div>
 
-      {lines.length > 0 && (
+      {(lines.length > 0 || !!error) && (
         <section className="jb-card">
           <div className="jb-card__head"><div className="jb-eyebrow">This purchase</div></div>
+          {lines.length > 0 && (
           <div className="jb-rows">
             {lines.map((l) => (
               <div className="jb-row" key={l.label} style={{ gridTemplateColumns: '1fr auto' }}>
@@ -605,6 +635,7 @@ export default function TicketRoute() {
               </div>
             ))}
           </div>
+          )}
           {error && (
             <div role="alert" style={{ marginTop: 10 }}>
               <p className="jb-tiny jb-bad" style={{ margin: 0 }}>{error.s}</p>

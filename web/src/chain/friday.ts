@@ -139,27 +139,25 @@ export type FridayQuoteResult =
   | { tag: 'UNAVAILABLE'; reasons: string[]; fetchedAt: string; slot: number };
 
 async function postRpc<T>(body: unknown, signal: AbortSignal): Promise<T> {
+  // RPC_PUBLIC is same-origin /api/rpc in a browser and the public devnet
+  // endpoint elsewhere. No "/rpc" first attempt: on Vercel that path is
+  // rewritten to the SPA, so it answered with HTML and threw every time.
   const ctrl = new AbortController();
   const t = window.setTimeout(() => ctrl.abort(), 8000);
+  const onAbort = () => ctrl.abort();
+  if (signal.aborted) ctrl.abort();
+  else signal.addEventListener('abort', onAbort, { once: true });
   try {
-    const r = await fetch('/rpc', {
+    const r = await fetch(RPC_PUBLIC, {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body), signal: ctrl.signal,
     });
     const j = await r.json();
     if (j.error || !j.result) throw new Error('RPC read failed');
     return j.result as T;
-  } catch (e) {
-    if (signal.aborted) throw e;
-    const r = await fetch(RPC_PUBLIC, {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body), signal,
-    });
-    const j = await r.json();
-    if (j.error || !j.result) throw new Error('RPC read failed');
-    return j.result as T;
   } finally {
     window.clearTimeout(t);
+    signal.removeEventListener('abort', onAbort);
   }
 }
 

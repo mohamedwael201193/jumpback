@@ -57,22 +57,20 @@ export function parsePythPriceUpdate(dataB64: string): Omit<LivePrice, 'tag' | '
 }
 
 export async function fetchLivePrice(signal: AbortSignal): Promise<LivePrice> {
-  // Primary: a same-origin /rpc proxy. The dev server (vite.config.ts) and the
-  // capture server (scripts/serve-capture.mjs) forward it to Helius devnet
-  // with the key SERVER-SIDE ONLY (scripts/helius-key.mjs — the key never
-  // appears in the bundle, the repo, or a log). The sandbox capture browser
-  // cannot reach the public RPC directly (tunnel/proxy block), so captures run
-  // through this path; a real browser falls back to the public RPC below.
+  // One read, straight at RPC: same-origin /api/rpc in a browser, the public
+  // devnet endpoint everywhere else (server, tests, captures). "/rpc" used to be
+  // tried first, but on Vercel that path is rewritten to the SPA, so every price
+  // read began with a request that returned HTML and threw.
   const ctrl = new AbortController();
   const t = window.setTimeout(() => ctrl.abort(), 8000);
+  const onAbort = () => ctrl.abort();
+  if (signal.aborted) ctrl.abort();
+  else signal.addEventListener('abort', onAbort, { once: true });
   try {
-    return await fetchFrom('/rpc', ctrl.signal);
-  } catch (e) {
-    if (signal.aborted) throw e;
-    // Fallback: the public devnet RPC, keyless — works in any real browser.
-    return await fetchFrom(RPC, signal);
+    return await fetchFrom(RPC, ctrl.signal);
   } finally {
     window.clearTimeout(t);
+    signal.removeEventListener('abort', onAbort);
   }
 }
 

@@ -28,8 +28,16 @@ export type DemoWallet = {
   funded: boolean | null;
   dripError: string | null;
   signAndSend: (tx: Transaction, conn: Connection) => Promise<string>;
+  /** SOL for fees and for the rent on eight token accounts. Called before the first step. */
+  dripSol: (conn: Connection) => Promise<boolean>;
+  /** mUSDC for the ticket. Called after the setup step, once the visitor's accounts exist. */
   dripUsdc: () => Promise<boolean>;
 };
+
+// Eight token accounts (four YES, four NO) at 0.00203928 SOL of rent each is 0.0163 SOL,
+// plus eight fees. A 0.01 SOL drip left the setup transaction short of rent, which is a
+// purchase that stops on its first step with nothing spent and nothing bought.
+const SOL_FOR_FEES = 20_000_000;
 
 export function useDemoWallet(): DemoWallet {
   const [keypair] = useState<Keypair>(() => loadDemoKeypair());
@@ -73,26 +81,44 @@ export function useDemoWallet(): DemoWallet {
     return sig;
   };
 
-  // mUSDC can only be sent once the visitor's token account exists, which the app's own
-  // prep transaction creates, so this is called after prep rather than on load.
-  const dripUsdc = async () => {
-    const post = async (mode: "sol" | "usdc") => {
-      try {
-        const r = await fetch("/api/drip", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ pubkey: keypair.publicKey.toBase58(), mode }),
-        });
-        return r.ok;
-      } catch {
-        return false;
-      }
-    };
-    // Both halves land here, at purchase time: the SOL pays the fees for the steps
-    // that follow, and the mUSDC buys the ticket. Nothing is spent on page load.
-    await post("sol");
-    return post("usdc");
+  const post = async (mode: "sol" | "usdc") => {
+    try {
+      const r = await fetch("/api/drip", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pubkey: keypair.publicKey.toBase58(), mode }),
+      });
+      return r.ok;
+    } catch {
+      return false;
+    }
   };
 
-  return { publicKey: keypair.publicKey, funded, dripError, signAndSend, dripUsdc };
+  // Both halves land at purchase time, never on page load. The SOL half has to arrive
+  // before the setup transaction, which pays rent for eight token accounts, so it waits
+  // for the balance to actually move: the drip endpoint answers when it has sent, not
+  // when the cluster has confirmed.
+  const dripSol = async (conn: Connection) => {
+    const have = async () => {
+      try {
+        return await conn.getBalance(keypair.publicKey);
+      } catch {
+        return 0;
+      }
+    };
+    if ((await have()) >= SOL_FOR_FEES) return true;
+    await post("sol");
+    const deadline = Date.now() + 40_000;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 1500));
+      if ((await have()) >= SOL_FOR_FEES) return true;
+    }
+    return false;
+  };
+
+  // mUSDC can only be sent once the visitor's token accounts exist, which the app's own
+  // setup transaction creates, so this is called after that step rather than before it.
+  const dripUsdc = async () => post("usdc");
+
+  return { publicKey: keypair.publicKey, funded, dripError, signAndSend, dripSol, dripUsdc };
 }

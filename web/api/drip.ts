@@ -18,7 +18,10 @@ const RPC = process.env.SOLANA_RPC_URL || "https://api.devnet.solana.com";
 const USDC_MINT = process.env.USDC_MINT || "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ";
 const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const SYSTEM_PROGRAM = "11111111111111111111111111111111";
-const DRIP_SOL = Number(process.env.DRIP_SOL || 0.01);
+// 0.02 SOL, not 0.01: the setup step creates eight token accounts, which is 0.0163 SOL of
+// rent plus eight fees. A 0.01 drip left that transaction short and the purchase stopped
+// on its first step with nothing bought.
+const DRIP_SOL = Number(process.env.DRIP_SOL || 0.02);
 const DRIP_USDC = Number(process.env.DRIP_USDC || 5);
 const CAP_USDC = Number(process.env.DRIP_CAP_USDC || 200);
 const CAP_SOL = Number(process.env.DRIP_CAP_SOL || 2);

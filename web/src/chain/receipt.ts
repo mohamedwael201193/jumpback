@@ -7,7 +7,10 @@
 // a delta is what the buyer received at that moment.
 import { FRIDAY } from './friday';
 
-const PATHS = ['/rpc', 'https://api.devnet.solana.com'];
+// One path, no dead first attempt: same-origin /api/rpc in a browser (where
+// "/rpc" is rewritten to the SPA and answers with HTML), the public devnet
+// endpoint elsewhere.
+const PATHS = [typeof window !== 'undefined' ? `${window.location.origin}/api/rpc` : 'https://api.devnet.solana.com'];
 const YES_MINTS: string[] = FRIDAY.rungs.map((r) => r.yes);
 const USDC: string = FRIDAY.usdcMint;
 
