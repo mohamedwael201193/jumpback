@@ -117,6 +117,13 @@
       "source": "chain + our own record. chain: first tx 67AhusC4bgvWJP6WoSgP at slot 530873720, 2026-12-08T15:52:54Z, 20,000,000 lamports from the drip funder 7D6eq5DupJVyYxPiEBHGzhyLDnEqcccLmkYpZSGp3dp8 at the drip amount; ticket 3NRHQsdFUd… created 15:53:33Z, paid 4.000000 mUSDC, ticket tx 5QiUv5n3o8…, YES 2.185584/2.722283/3.277342/3.982020. our record: agent agent-01M9B59JWJSDNFDN2EXKD2V56V held browser lease L-n5fofe6624ccgfabehcw475o3remfqwf from 15:48:09Z for 'capture Jumpback README screenshots', clicked FINISH THE PURCHASE on https://jumpback-rho.vercel.app/app/ticket at 15:51:35Z, and logged the same wallet, the drip, the eight transactions and the ticket PDA afterwards. No on-chain marker separates it from a visitor wallet; the identification rests on that transcript.",
       "added": "2026-12-08",
       "class": "team-not-held"
+    },
+    {
+      "pubkey": "4tPhuJoaKi6cuTTj1PGRcwnswLgTXv1meBxmmLe8Xkp3",
+      "role": "in-page burner used to verify the purchase sheet: the review sheet's step list and its failure states were checked with real buys from this wallet on the live Friday ladder",
+      "source": "chain: funded 20,000,000 lamports by the drip funder 7D6eq5DupJVyYxPiEBHGzhyLDnEqcccLmkYpZSGp3dp8 in tx nGYxxPvvb9onTQJuC6uXEtj4NfVv3Tv6LosGVxphhug7Yabi7evcbr6f4dWtzaQMQTQ8v49cjx4xzXgxAxLEfZV at slot 530967688 (2026-12-08T22:07:44Z); two tickets created on ladder 1797019200, id=1 in tx 4yr4WkEi1oimP9Bg4etBfsMqVEe7MMkg4rF4UZHzDip2Tee4tqWjLJnCqkSwUGR6piL22DhB6kBAKtwt2kktkaiK at slot 530967784 and id=2 in tx 3LwpU7d6MSLSTk1eU4dgDWoABU8983cFC86EmSuEwcMGzVrAWzB7TBRaLu7gULNKYeBtTgDCiDNsYUxBmoJ78b3m at slot 530968431, both planned=4000000 quote_paid=4000000 max_cost=4050000. Recorded as team-not-held because the key was made in the page and is not on our keeper list.",
+      "added": "2026-12-09",
+      "class": "team-not-held"
     }
   ],
   "rule": [
