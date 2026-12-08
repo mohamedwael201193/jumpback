@@ -26,7 +26,7 @@ Lenis
   https://github.com/darkroomengineering/lenis
   MIT License.
 
-Inter, JetBrains Mono, Archivo (fontsource variable builds)
+Fraunces, Instrument Sans, JetBrains Mono, Inter (fontsource variable builds)
   SIL Open Font Licence 1.1.
 
 pm-AMM
@@ -34,6 +34,12 @@ pm-AMM
   published for the Solana prediction-market hackathon
   (https://predict-pm-amm.dev), deployed on devnet at
   GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y. It is not modified here.
+
+@pm-amm/sdk 0.2.0
+  The official client for that program, published on npm under the MIT License.
+  The pricing math in web/src/chain/live.ts (phi, capitalPhi,
+  estimateSwapReturns, priceFromReserves) is a port of this package's math, and
+  the deposit and swap builders in our scripts use the package directly.
 
 Pyth Network price feed
   SOL/USD on devnet, feed 7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE.
