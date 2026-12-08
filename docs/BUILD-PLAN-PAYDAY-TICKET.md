@@ -64,19 +64,10 @@ The idea is **the Payday Ticket**. It merges our Payday line with Weekback's tic
 - **Settlement:** after Friday 20:00 anyone can press "Settle". The program reads Pyth on-chain and resolves each rung through CPI, signed by a keyless PDA. The user taps "Collect" (one tap per ticket, rungs batched 2 per tx).
 - **Every week is a new ladder,** with an "auto-repeat next Monday" toggle. It is shown as a reminder only, unless a real recurring mechanism is built.
 
-## 3. Why it should take first place (head-to-head edges that are TRUE for this build)
+## 3. What this build claims, and what it does not
 
-Use these only after verifying each on the live build.
+Every claim here is one a chain read backs, and the numbers live in §4 and in `docs/TICKET-EVIDENCE.md` rather than in this plan. Nothing in this document is a claim about another product, and no part of it is written for a particular judge.
 
-| What judges ask | Payday Ticket | Common shape in the field |
-|---|---|---|
-| Real product people use? | Payday buyers: a weekly, recurring, non-expert habit. The pain is the payout. | Trader tools, sports bets, up/down games, dashboards |
-| Why pm-AMM? | Every rung is an official pm-AMM market. Users swap themselves; L_eff·√(T−t) prices the weekly time decay. Remove the pm-AMM and there is no ticket. | Forks or re-implementations of the curve, or pm-AMM as a side leg |
-| Depth of integration | Our program creates the markets through CPI with a keyless PDA authority and resolves them through CPI from Pyth. Users buy 2 rungs per tx and claim through pm-AMM. | Team-key resolution, keeper bots |
-| Trust | No key can pick an outcome: a direct resolve by any wallet reverts (6008, proven). Settlement uses the unique first Pyth print after end. Resolve before end reverts. | One keeper or relay key settles everything |
-| Product today | One page; look without a wallet; ticket → 2 approvals → settle → collect, live on devnet with receipts. | Missing front doors, dead links, simulated legs |
-| Narrative | One sentence with the worst case printed in it, beating the field's slogan control in a blind pick. | Slogans with no price or worst case |
-| Two-sided by design | Payday buyers take YES; holders who'd sell into a pump take NO. | One-sided pools seeded and traded by the team |
 
 **Honest limits to state in the submission (do not hide):**
 - **Liquidity is seeded by us.** pm-AMM LPs earn no fee and lose to LVR. Our creator PDA earns the 1% creator share, which offsets part of the seed's LVR. Seed sizes are disclosed.
