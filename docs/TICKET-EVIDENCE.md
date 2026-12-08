@@ -38,7 +38,7 @@ Scope: devnet feasibility test only. No mainnet transaction was sent. Demo strik
 - record_print second attempt once a print is stored, on the deployed build: Custom 24 (PrintNotEarlier), slot 530704348, `4sHa61woQHuxvtPDQwXTRGtuxfVD7Tio1o9adWxTHiwCasuyaWUaFuERJtfg9tMEudJfTWDwG9PMfr3xEfWRXne4`. PASS.
 - resolve on a round that is no longer open: Custom 20 (NotOpen), slot 530705003, `5XA247c5ScTkcPqtzft6vmdv2kdQDYE6P6RF85gba2ouDjqYFP67rpWebVPvuiK2fSEUzn6xZBSr6vn9eG7WUMYm`. PASS.
 - record_print second attempt on the second ladder (1796704716), on the deployed build: Custom 24 (PrintNotEarlier), slot 530706599, `2bFFXrjZVGSNdHaSUNQjdoZGWFRLvm7ryZpWMuqqzvBVpY3kyLbwZsGFE6aMCxjJF3GAfxats5NUkqLDJVmDKGFu`. PASS.
-- Nine refused transactions across five error codes in total: 21 twice, 22 once, 24 three times, 6008 twice, 20 once. The program account's own counter is a different number (every refused transaction since deploy); the README's negative-tests section breaks it down by code.
+- Seven refused transactions by this program across four error codes: 21 twice, 22 once, 24 three times, 20 once. Two more (6008, slots 530328854 and 530330539) were refused by the pm-AMM itself when a wallet called `resolve_market` directly; our program is not invoked in either, so they are not counted here. The program account's own counter is a different number (every refused transaction in the program account's signature history); the README's negative-tests section breaks it down by code and names the scope.
 
 ## 5. Every transaction (re-fetched with getTransaction at generation time)
 | Step | Signature | Slot | CU | Err |
