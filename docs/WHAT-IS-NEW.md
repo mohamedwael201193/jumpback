@@ -17,7 +17,7 @@ The hackathon deadline was Tue 8 Dec 2026 21:00 UTC. This public repo was assemb
 - **The official pm-AMM program on devnet** (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`). Every market, quote, swap and payout in this product is that program's, called as it is. We deploy no fork of it and hold no authority over it.
 - **`@pm-amm/sdk` 0.2.0** as the reference for the swap instruction's layout. The browser bundle has no SDK dependency: the instruction is a hand-port whose data and account metas the test above compares against the SDK's own builder.
 - **Pyth**: the push-oracle receiver program and the SOL/USD `PriceUpdateV2` feed (`7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE`). We read the feed; we do not run it, and we do not write to it.
-- **Solana libraries and runtime**: `@solana/web3.js`, `@solana/spl-token`, `@solana/wallet-adapter-react` with the Phantom adapter only, `solana-program` 2.3, `borsh` 1, the Agave 4.3.2 CLI and `cargo-build-sbf` 4.4.0 toolchain.
+- **Solana libraries and runtime**: `@solana/web3.js`, `@solana/spl-token`, `@solana/wallet-adapter-react`, `@solana/wallet-adapter-wallets` (the umbrella package, which brings a connector package for every wallet it supports; the app registers the Phantom adapter and no other), `solana-program` 2.3, `borsh` 1, the Agave 4.3.2 CLI and `cargo-build-sbf` 4.4.0 toolchain.
 - **App stack**: React 18, Vite, react-router, lightweight-charts, framer-motion, gsap, lenis, Tailwind and PostCSS, and the Inter, JetBrains Mono, Fraunces and Instrument Sans typefaces.
 - **Service stack**: Express, `pg`, `zod`.
 - **Hosting**: Vercel serves the app and the landing page; Render runs the API. Both are infrastructure, not product code.
@@ -29,7 +29,7 @@ The hackathon deadline was Tue 8 Dec 2026 21:00 UTC. This public repo was assemb
 
 ## Third-party interfaces, not code we ship
 
-- **Phantom**, the browser extension. The app talks to it through the wallet adapter and ships no part of it. No other wallet connector is installed: a connector that mounts its own UI on page load can cover the app, and one built for mainnet has no business on a devnet page.
+- **Phantom**, the browser extension. The app talks to it through the wallet adapter and ships no part of it. No other connector is registered: a connector that mounts its own UI on page load can cover the app, and one built for mainnet has no business on a devnet page. The umbrella `@solana/wallet-adapter-wallets` package is a dependency and brings its connector packages with it; that is what is installed, not what is supported.
 
 ## What is not here
 
