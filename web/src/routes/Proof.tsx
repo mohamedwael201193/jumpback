@@ -291,20 +291,22 @@ export default function Proof() {
       <section className="jb-card">
         <div className="jb-eyebrow">Recorded measurements, frozen and dated</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
-          This block is a capture, not a live read. It was taken on 2026-12-08 at 05:31:21 UTC, finalized slot 530718240,
-          and it will age; the live numbers are the ones above.
+          This block is a capture, not a live read, and nothing in it is a statement about now. It was taken on
+          2026-12-08 at 05:31:21 UTC at finalized slot 530718240. The live block above is the number to quote; this one is
+          here so the earlier read can be checked against the same accounts.
         </p>
         <div className="jb-mono" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.9 }}>
-          <div>19 tickets from 5 buying wallets, 76.000000 mUSDC swapped, 1.520000 mUSDC of swap fee derived as 76.000000 x 2% · 0 external wallets, every purchase a team test wallet</div>
+          <div>At that read: 19 tickets from 5 buying wallets, 76.000000 mUSDC swapped, 1.520000 mUSDC of swap fee derived as 76.000000 x 2%</div>
           <div>34 rounds were past their end time and still open, has_print 0 on every one, across 9 ladders · read from the program at 2026-12-08T05:44:30Z, finalized slot 530721531</div>
-          <div>2,627 transactions came back with an error · 2,433 of them are one probe loop we ran on 7 December · then 161 PriceBeforeEnd, 15 TooEarly, 7 TicketTokensMissing, 7 MaxCostExceeded, 3 PrintNotEarlier, 1 NotOpen</div>
-          <div>The refusals are the point. This program is built to refuse what it cannot verify: a print before the end, a print past the settlement window, a spend over the cap, a token account it cannot read.</div>
+          <div>2,627 transactions had come back with an error · 2,433 of them were one probe loop we ran on 7 December · then 161 PriceBeforeEnd, 15 TooEarly, 7 TicketTokensMissing, 7 MaxCostExceeded, 3 PrintNotEarlier, 1 NotOpen</div>
+          <div>Each of those refusals was the program declining something it could not verify: a print stamped before the end, a print past the settlement window, a spend over the cap, a token account it could not read.</div>
           <div>The published buyer wallet was funded from the sponsors&apos; own devnet faucet: 1,000 mUSDC, one transaction,
             5Y21kDPwfFyypW4GXVQoV91VSsjubavffES6oDqSFsR4yBs4gM2k2gufdaopKaumtmhm74aVVgf6smKCQbbzUASN</div>
         </div>
         <p className="jb-tiny" style={{ marginTop: 8 }}>
-          Two of the recovered ladders above are the reason this capture is out of date: it recorded 34 open past-end
-          rungs, and the recovery section settles eight of them. The live count above is the one to quote.
+          The recovery section above is why this capture no longer matches: it recorded 34 open past-end rungs, and the
+          recovery settles eight of them. Who bought is classified live in the block above, against both records, and is
+          the only place to read it.
         </p>
       </section>
 
