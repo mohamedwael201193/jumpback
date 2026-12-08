@@ -17,6 +17,7 @@ type AuditPurchase = { wallet: string; ticket: string; createdAt: string; note?:
 interface Stats {
   counts: { tickets: number; rungs: number; prints: number; settled: number; late: number; ladders: number; wallets: number };
   buyingWallets?: string[];
+  records?: { team: { pubkey: string; class?: string }[] | null; audit: AuditPurchase[] | null };
   readSlot: number;
   readAt: string;
   statement: string;
@@ -69,54 +70,26 @@ const RECOVERED = [
 export default function Proof() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [statsFailed, setStatsFailed] = useState(false);
-  // The team list is the only place a wallet can be claimed as ours, and it is the same
-  // file the README and the risk page point at. Read from the repo, never copied in here,
-  // so it cannot drift from the record it is supposed to be.
-  const [teamClass, setTeamClass] = useState<Record<string, string> | null>(null);
+  // One request carries the counts, the buying wallets and both records, so the classification
+  // and the numbers beside it come from the same read and cannot disagree.
   useEffect(() => {
     let live = true;
-    fetch(TEAM_LIST_URL)
-      .then((r) => r.json())
-      .then((j: { wallets?: { pubkey: string; class?: string }[] }) => {
-        if (!live || !j || !Array.isArray(j.wallets)) return;
-        const m: Record<string, string> = {};
-        for (const w of j.wallets) if (w && w.pubkey) m[w.pubkey] = String(w.class || 'unknown');
-        setTeamClass(m);
-      })
-      .catch(() => {});
-    return () => { live = false; };
-  }, []);
-  // The purchases we made ourselves, so a wallet off the team list is not read as a stranger.
-  // Same file the README points at; nothing about it is typed into this page.
-  const [audit, setAudit] = useState<Record<string, AuditPurchase> | null>(null);
-  useEffect(() => {
-    let live = true;
-    fetch(AUDIT_LIST_URL)
-      .then((r) => r.json())
-      .then((j: { purchases?: AuditPurchase[] }) => {
-        if (!live || !j || !Array.isArray(j.purchases)) return;
-        const m: Record<string, AuditPurchase> = {};
-        for (const x of j.purchases) if (x && x.wallet) m[x.wallet] = x;
-        setAudit(m);
-      })
-      .catch(() => {});
-    return () => { live = false; };
-  }, []);
-  useEffect(() => {
-    let live = true;
-    const url = `${window.location.origin}/api/stats`;
-    fetch(url)
+    fetch(`${window.location.origin}/api/stats`)
       .then((r) => r.json())
       .then((s: Stats) => { if (live && s && s.counts) setStats(s); else if (live) setStatsFailed(true); })
       .catch(() => { if (live) setStatsFailed(true); });
     return () => { live = false; };
   }, []);
   const c = stats?.counts;
-  // Same read, same slot: the wallet list above is the one /api/stats decoded, so the split
-  // can never disagree with the counters beside it.
   const split = (() => {
     const list = stats?.buyingWallets;
-    if (!teamClass || !list || list.length === 0) return null;
+    const teamList = stats?.records?.team;
+    const auditList = stats?.records?.audit;
+    if (!list || list.length === 0 || !Array.isArray(teamList) || !Array.isArray(auditList)) return null;
+    const teamClass: Record<string, string> = {};
+    for (const w of teamList) if (w && w.pubkey) teamClass[w.pubkey] = String(w.class || 'unknown');
+    const auditBy: Record<string, AuditPurchase> = {};
+    for (const a of auditList) if (a && a.wallet) auditBy[a.wallet] = a;
     let ours = 0;
     let funded = 0;
     let mine = 0;
@@ -126,7 +99,7 @@ export default function Proof() {
       const k = teamClass[w];
       if (k === 'team' || k === 'team-not-held') ours += 1;
       else if (k === 'team-funded') funded += 1;
-      else if (audit && audit[w]) { mine += 1; auditPurchases.push(audit[w]); }
+      else if (auditBy[w]) { mine += 1; auditPurchases.push(auditBy[w]); }
       else unclassified += 1;
     }
     return { ours, funded, mine, unclassified, auditPurchases, total: list.length };
@@ -168,15 +141,15 @@ export default function Proof() {
         <p className="jb-tiny" style={{ marginTop: 12 }}>
           The price is not ours and the outcome is not chosen: <code>record_print</code> accepts a print only when
           <span className="jb-nowrap"> end ≤ publish_time ≤ end + 600 s</span>, and both prints above sit inside that bound
-          (11 s and 26 s after their end). On ladder 1796651749 the earliest in-window print (4 s after the end,
-          61.06785976) was already unrecoverable when we got there; the 26-second print we could recover gives the same
-          three-Yes-one-No outcome.
+          (11 s and 26 s after their end). On ladder 1796651749 an earlier in-window print had already gone by the time we
+          reached it; the one we could recover gives the same three-Yes-one-No outcome.
         </p>
         <p className="jb-sub" style={{ marginTop: 10 }}>
           <b>The limit, stated plainly.</b> This recovery is not permissionless. It reuses a guardian-signed update the
-          devnet pusher had already posted, and the pusher reclaims that account: a scan of 32 in-window updates for
-          ladder 1796646796 found every encoded VAA account already gone. So a missed window is recoverable in practice
-          only while the signed update is still on chain, minutes to hours after the fact, not indefinitely. Closing this
+          devnet pusher had already posted, and the pusher reclaims that account: every in-window update we went back for
+          on another ladder had already been reclaimed. So a missed window is recoverable in practice only while the
+          signed update is still on chain, which in our own runs meant hours, sometimes most of a day, but never
+          indefinitely. Closing this
           properly needs a program upgrade: record the print while the window is live, or let the program accept a
           signed update at any time.
         </p>
@@ -296,11 +269,11 @@ export default function Proof() {
           here so the earlier read can be checked against the same accounts.
         </p>
         <div className="jb-mono" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.9 }}>
-          <div>At that read: 19 tickets from 5 buying wallets, 76.000000 mUSDC swapped, 1.520000 mUSDC of swap fee derived as 76.000000 x 2%</div>
+          <div>At that read: 19 tickets from 5 buying wallets, 76.000000 mUSDC of reported spend, meaning the sum the tickets report and not a measured swap delta, and 1.520000 mUSDC of swap fee derived as 76.000000 x 2%</div>
           <div>34 rounds were past their end time and still open, has_print 0 on every one, across 9 ladders · read from the program at 2026-12-08T05:44:30Z, finalized slot 530721531</div>
           <div>2,627 transactions had come back with an error · 2,433 of them were one probe loop we ran on 7 December · then 161 PriceBeforeEnd, 15 TooEarly, 7 TicketTokensMissing, 7 MaxCostExceeded, 3 PrintNotEarlier, 1 NotOpen</div>
           <div>Each of those refusals was the program declining something it could not verify: a print stamped before the end, a print past the settlement window, a spend over the cap, a token account it could not read.</div>
-          <div>The published buyer wallet was funded from the sponsors&apos; own devnet faucet: 1,000 mUSDC, one transaction,
+          <div>The published buyer wallet was funded in one transaction signed by the mUSDC mint authority: 1,000 mUSDC,
             5Y21kDPwfFyypW4GXVQoV91VSsjubavffES6oDqSFsR4yBs4gM2k2gufdaopKaumtmhm74aVVgf6smKCQbbzUASN</div>
         </div>
         <p className="jb-tiny" style={{ marginTop: 8 }}>

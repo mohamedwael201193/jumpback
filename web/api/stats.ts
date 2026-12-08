@@ -48,6 +48,23 @@ const bytesOf = (b64: string) => new Uint8Array(Buffer.from(b64, "base64"));
 const u64 = (d: Uint8Array, o: number) => Number(new DataView(d.buffer, d.byteOffset).getBigUint64(o, true));
 const i64 = (d: Uint8Array, o: number) => Number(new DataView(d.buffer, d.byteOffset).getBigInt64(o, true));
 
+const REPO_RECORDS = "https://raw.githubusercontent.com/mohamedwael201193/jumpback/main/api/src";
+
+// The two records that say who a wallet is, read server-side so a browser never depends on a
+// CDN edge that may be holding an older copy. A failed read returns null and the page falls
+// back to printing the wallet as unclassified, never as a user.
+async function record(name: string): Promise<any> {
+  const fallback = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500));
+  const read = fetch(`${REPO_RECORDS}/${name}?t=${Date.now()}`, { headers: { "cache-control": "no-cache" } })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+  try {
+    return await Promise.race([read, fallback]);
+  } catch {
+    return null;
+  }
+}
+
 function redact(url: string): string {
   return url.replace(/([?&](?:api-)?key=)[^&]*/i, "$1***");
 }
@@ -76,6 +93,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ladders: laddersRaw.length,
       wallets: wallets.length,
     };
+    const [teamFile, auditFile] = await Promise.all([record("team-wallets.json"), record("audit-purchases.json")]);
+    const team = Array.isArray(teamFile?.wallets)
+      ? teamFile.wallets.map((w: any) => ({ pubkey: String(w?.pubkey || ""), class: String(w?.class || "unknown") })).filter((w: any) => w.pubkey)
+      : null;
+    const audit = Array.isArray(auditFile?.purchases)
+      ? auditFile.purchases.map((x: any) => ({
+          wallet: String(x?.wallet || ""),
+          ticket: String(x?.ticket || ""),
+          createdAt: String(x?.createdAt || ""),
+          note: x?.note ? String(x.note) : undefined,
+        })).filter((x: any) => x.wallet)
+      : null;
     return res.status(200).json({
       service: "jumpback-web-stats",
       network: "devnet",
@@ -83,6 +112,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       source: "getProgramAccounts on the resolver program, decoded at request time",
       counts,
       buyingWallets: wallets.slice().sort(),
+      records: { team, audit },
       readSlot: slot,
       readAt,
       rpc: redact(RPC),
