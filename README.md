@@ -122,6 +122,14 @@ Verified by RPC at repo creation (devnet slot 530,349,408): the resolver program
 
 The deployed resolver binary is 111,472 bytes of ELF, SBPF v3, sha256 `651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23`, installed by upgrade tx [`38czjBr…`](https://solscan.io/tx/38czjBrvim1BVqDzG9abysP1N3zwXcJhtRuKkqGwMekXQs1jx2tHK5oKp9hGn7HUxNgZEz82bLSkQCeW9QXXXbFA?cluster=devnet) at slot 530,702,670 on 2026-12-08 04:29:05 UTC. The ProgramData account that holds it, `72D71Mj58V5AuDtwswX2K6GWWjUvXbWu5A4q9YCQ8jRm`, is 111,517 bytes: a 45-byte loader header plus the ELF. Read from devnet with `getAccountInfo` on that account at 2026-12-08 05:08 UTC, RPC slot 530,712,540. The program is upgraded in place, so this is the binary on chain now: `/health` re-derives that hash live from the ProgramData account on every call, and anyone can re-derive it with `npm run verify:chain` without a wallet or an API key. Source: [`program/src/lib.rs`](program/src/lib.rs). No `.so` is committed, so this repo does not claim a reproducible build; it publishes the on-chain hash and the source. Three earlier builds are superseded and the evidence recorded against them stays attached to them: `3d543a8a…` (110,904 B, installed 2026-12-07 12:29:40 UTC), `ea78c612…` (96,080 B, strict-rule build) and `8283d69d…` (96,416 B, pre-fix build).
 
+### The lifecycle on the deployed build — 2026-12-08
+
+Ladder 1796704174 ran end to end on the build deployed at slot 530702670 (04:29:05 UTC): the ladder and its four pm-AMM markets by CPI, four buys at one leg per rung, the ticket, a print whose `publish_time` is 17 s after the end, four resolves, four claims (two paying 1.848646 mUSDC, two paying zero), and the two refusals that build produced (`PrintNotEarlier`, 24; `NotOpen`, 20). Every step with its slot, time and signature is in [`docs/TICKET-EVIDENCE.md` §10](docs/TICKET-EVIDENCE.md). The 2026-12-07 run below settled under the rule the upgrade replaced and is kept as history, not as evidence for the deployed rule.
+
+### The refusal counter, and what it counts
+
+The proof page prints the program account's refusal counter (2,698 attempted, 74 succeeded, 2,624 refused when that snapshot was taken). That counter counts every refused transaction since the first deploy, which is not the same measure as the documented refusals further down this file: of its 2,627 current refusals, 2,433 are one probe loop that fired the same invalid call between 06:27 and 14:35 UTC on 7 December to confirm a guard fires. The breakdown by code, with the read time, is under [Negative tests](#negative-tests--the-program-refuses-what-it-should-refuse).
+
 ### The 4-rung demo lifecycle — 2026-12-07
 
 A full lifecycle ran on devnet: **38 transactions** in the evidence table, plus the program-upgrade transaction — every success has `err: null`, and every failure is an intended negative test.
