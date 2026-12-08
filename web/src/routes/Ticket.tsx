@@ -690,10 +690,10 @@ export default function TicketRoute() {
           />
           <section className="jb-card">
             <div className="jb-eyebrow">What happens next</div>
-            <h2 className="jb-h2" style={{ margin: '4px 0 8px' }}>Hold it. It settles itself.</h2>
+            <h2 className="jb-h2" style={{ margin: '4px 0 8px' }}>Hold it. It settles at Friday's end.</h2>
             <p className="jb-sub">
-              At Friday 20:00 UTC the ladder ends. Anyone can press Settle, the program reads the Pyth print on chain and
-              resolves each rung. A rung that lands is then claimed on its own pm-AMM market, and each YES pays one
+              At Friday 20:00 UTC the ladder ends. Settlement runs from the crank and the CLI, and anyone can record the
+              print: the program reads the Pyth print on chain and resolves each rung. A rung that lands is then claimed on its own pm-AMM market, and each YES pays one
               dollar. There is no claim form and no team key in the settle path.
             </p>
             <div className="flex gap-2" style={{ marginTop: 14 }}>
