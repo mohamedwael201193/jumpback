@@ -19,6 +19,12 @@ const IconActivity = () => (
     <path d="M3 12h4l2.5 6 4-14L16 12h5" />
   </svg>
 );
+const IconSettle = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 7h9M4 12h6M4 17h5" />
+    <path d="M15 15.5l2.2 2.2L21 13" />
+  </svg>
+);
 const IconProof = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6Z" />
@@ -30,6 +36,7 @@ const NAV = [
   { to: '/app', label: 'Overview', icon: <IconOverview />, end: true },
   { to: '/app/ticket', label: 'Your ticket', icon: <IconTicket />, end: false },
   { to: '/app/activity', label: 'Activity', icon: <IconActivity />, end: false },
+  { to: '/app/settle', label: 'Settle', icon: <IconSettle />, end: false },
   { to: '/app/proof', label: 'Proof', icon: <IconProof />, end: false },
 ];
 
