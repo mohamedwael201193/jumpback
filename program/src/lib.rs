@@ -3,14 +3,19 @@
 //! create_round (0): one rung. strike = S0 * (10000 + offset_bps) / 10000, computed on-chain from the Ladder PDA,
 //!                    stored in a Round PDA; creates the pm-AMM market by CPI with authority = auth PDA.
 //! record_print (2):  permissionless. Stores the Pyth (price, publish_time) in the Round PDA ONLY if
-//!                    end <= publish_time <= end + MAX_SETTLE_LAG (600 s). The first such print
-//!                    wins; a later one is refused even when nothing is stored, so the deciding
-//!                    print is unique. A print before end, or more than 600 s after it, is refused. Partial
-//!                    verification is rejected; only Full PriceUpdateV2 from the Pyth receiver,
-//!                    with the SOL/USD feed_id, is accepted. Confidence <= 1% of price.
-//!                    NO fallback: if the crossing update is gone from the sponsored account,
-//!                    settlement waits for it to be re-posted (archiver keeper), never settles
-//!                    on a non-crossing print.
+//!                    end <= publish_time <= end + MAX_SETTLE_LAG (600 s). An earlier in-window print
+//!                    replaces a stored later one, and an equal or later one is refused
+//!                    (PrintNotEarlier, 24), so the stored print is always a real print from inside
+//!                    the window, but it is not unique. A print before end, or more than 600 s after
+//!                    it, is refused. Partial verification is rejected; only Full PriceUpdateV2
+//!                    from the Pyth receiver, with the SOL/USD feed_id, is accepted. Confidence
+//!                    <= 1% of price.
+//!                    THE WINDOW BOUNDS publish_time, NOT WHEN THIS IS CALLED: the instruction never
+//!                    reads the clock, so an in-window print can be recorded long after the window
+//!                    closes and resolved on in the same minute. Nothing here expires a round: it
+//!                    stays open until an in-window print is recorded, and if none ever is it never
+//!                    settles (resolve reverts NoPrint, 23) and nothing refunds the money. A
+//!                    non-crossing print is never accepted.
 //! resolve (1):       permissionless. Needs now >= end and a stored print. YES iff print price > strike.
 //!                    CPIs pm-AMM resolve_market with the auth PDA signing.
 //! create_ticket (4): receipt/index only. Ticket PDA (owner, ladder, planned_amount,
