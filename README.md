@@ -7,7 +7,7 @@
 
 Live on devnet: **[jumpback-rho.vercel.app](https://jumpback-rho.vercel.app)** · Devnet only. No mainnet transaction has ever been sent from this repo.
 
-<!-- DEMO FILM goes here, above the three steps: [![Two-minute demo](docs/images/demo-poster.png)](FILM_URL) once the film is uploaded. -->
+**Demo film:** [Jumpback, a weekly SOL ticket on Solana](https://www.youtube.com/watch?v=0w5yLN9CYOU), on devnet.
 
 ## Three things to try, in order
 
