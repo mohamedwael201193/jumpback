@@ -120,7 +120,7 @@ Everything below was executed on Solana devnet and re-fetched from RPC. Full tra
 
 Verified by RPC at repo creation (devnet slot 530,349,408): the resolver program exists and is executable under the BPF loader upgradeable program; the pm-AMM program exists and is executable; the Pyth feed account exists under the Pyth push owner; the mUSDC mint exists under the Token program.
 
-The deployed resolver binary is 110,904 bytes, SBPF v3, sha256 `3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25`, installed by upgrade tx [`qJe561oR…`](https://solscan.io/tx/qJe561oRUNA4bUnQ95KPH7zAscJes6NWNQAVrwd9PfbDCuYNqigzgCRHehEwv696AqoMGWP5XdHSSTHi2HwK3Sb?cluster=devnet) at slot 530,462,592 on 2026-12-07 12:29:40Z. The program is upgraded in place, so this is the binary on chain today: `/health` re-derives that hash live from the ProgramData account on every call, and anyone can re-derive it with `npm run verify:chain` without a wallet or an API key. Source: [`program/src/lib.rs`](program/src/lib.rs). No `.so` is committed, so this repo does not claim a reproducible build; it publishes the on-chain hash and the source. Two earlier builds are superseded and the evidence recorded against them stays attached to them: `ea78c612…` (96,080 B, strict-rule build) and `8283d69d…` (96,416 B, pre-fix build).
+The deployed resolver binary is 111,472 bytes of ELF, SBPF v3, sha256 `651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23`, installed by upgrade tx [`38czjBr…`](https://solscan.io/tx/38czjBrvim1BVqDzG9abysP1N3zwXcJhtRuKkqGwMekXQs1jx2tHK5oKp9hGn7HUxNgZEz82bLSkQCeW9QXXXbFA?cluster=devnet) at slot 530,702,670 on 2026-12-08 04:29:05 UTC. The ProgramData account that holds it, `72D71Mj58V5AuDtwswX2K6GWWjUvXbWu5A4q9YCQ8jRm`, is 111,517 bytes: a 45-byte loader header plus the ELF. Read from devnet with `getAccountInfo` on that account at 2026-12-08 05:08 UTC, RPC slot 530,712,540. The program is upgraded in place, so this is the binary on chain now: `/health` re-derives that hash live from the ProgramData account on every call, and anyone can re-derive it with `npm run verify:chain` without a wallet or an API key. Source: [`program/src/lib.rs`](program/src/lib.rs). No `.so` is committed, so this repo does not claim a reproducible build; it publishes the on-chain hash and the source. Three earlier builds are superseded and the evidence recorded against them stays attached to them: `3d543a8a…` (110,904 B, installed 2026-12-07 12:29:40 UTC), `ea78c612…` (96,080 B, strict-rule build) and `8283d69d…` (96,416 B, pre-fix build).
 
 ### The 4-rung demo lifecycle — 2026-12-07
 
@@ -255,7 +255,7 @@ node api/scripts/verify-chain.mjs
 
 What it checks:
 
-- the binary on chain hashes to the build published above: sha256 of the ProgramData ELF, 110,904 bytes, plus the published upgrade tx sitting in its published slot with `err: null`
+- the binary on chain hashes to the build published above: sha256 of the ProgramData ELF, 111,472 bytes, plus the published upgrade tx sitting in its published slot with `err: null`
 - the demo ladder account decodes to the recorded ladder: id, base price S0, end time, creator
 - each of the four rungs' round accounts decodes to the recorded strike, offset, end time, print price and outcome
 - each recorded buy transaction is on chain with `err: null`, moved the recorded mUSDC, and delivered the recorded YES into the buyer's YES mint (the mint is matched to its rung by its mint authority, the rung's market account)

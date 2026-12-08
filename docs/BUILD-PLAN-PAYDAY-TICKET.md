@@ -88,7 +88,7 @@ Use these only after verifying each on the live build.
 
 ### Keyless resolver program
 - Program `9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa`, upgraded in place. Source is `fresh-round/r6/resolver/src/lib.rs`.
-- The live `.so` sha256 is `3d543a8a47c62949e46817a8f91fc607af0944249a3abfb0eeaf519d3b6c7a25` (110,904 B, SBPF v3), upgrade tx `qJe561oR…`, slot 530,462,592. The earlier `8283d69d…` (96,416 B) is superseded.
+- The live `.so` sha256 is `651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23` (111,472 B of ELF; the ProgramData account is 111,517 B), upgrade tx `38czjBr…`, slot 530,702,670 (2026-12-08 04:29:05 UTC), read from devnet at RPC slot 530,712,540. `3d543a8a…` (110,904 B) and `8283d69d…` (96,416 B) are superseded.
 - The upgrade authority is a burner. This must change; see §6 step 7.
 
 **Instructions live today:**
