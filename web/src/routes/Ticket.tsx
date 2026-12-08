@@ -305,7 +305,8 @@ export default function TicketRoute() {
           // What the ticket is measured against is the balance after that drip, not the zero a
           // fresh burner started with, or the receipt would read as a purchase that cost nothing.
           if (!walletPk) {
-            await demo.dripUsdc();
+            const funded = await demo.dripUsdc(connection);
+            if (!funded) throw new Error('The demo wallet could not be funded with devnet mUSDC for the ticket, so no swap was sent and nothing was spent.');
             try {
               r.preUsdc = Number((await connection.getTokenAccountBalance(ata(USDC_MINT, publicKey))).value.amount);
               writePurchase(r);

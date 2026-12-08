@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Keypair, PublicKey, Transaction, Connection } from "@solana/web3.js";
 import bs58 from "bs58";
 import { confirmSig } from "./purchase";
+import { USDC_MINT, ata } from "../chain/friday";
 
 const STORE_KEY = "jb.demo.wallet.v1";
 
@@ -32,13 +33,15 @@ export type DemoWallet = {
   /** SOL for fees and for the rent on eight token accounts. Called before the first step. */
   dripSol: (conn: Connection) => Promise<boolean>;
   /** mUSDC for the ticket. Called after the setup step, once the visitor's accounts exist. */
-  dripUsdc: () => Promise<boolean>;
+  dripUsdc: (conn: Connection) => Promise<boolean>;
 };
 
 // Eight token accounts (four YES, four NO) at 0.00203928 SOL of rent each is 0.0163 SOL,
 // plus eight fees. A 0.01 SOL drip left the setup transaction short of rent, which is a
 // purchase that stops on its first step with nothing spent and nothing bought.
 const SOL_FOR_FEES = 20_000_000;
+// Four rungs at 1 mUSDC each: the least the wallet has to hold before the first swap.
+const TICKET_RAW = 4_000_000;
 
 export function useDemoWallet(): DemoWallet {
   const [keypair] = useState<Keypair>(() => loadDemoKeypair());
@@ -120,7 +123,26 @@ export function useDemoWallet(): DemoWallet {
 
   // mUSDC can only be sent once the visitor's token accounts exist, which the app's own
   // setup transaction creates, so this is called after that step rather than before it.
-  const dripUsdc = async () => post("usdc");
+  // Like the SOL half it waits for the money to be spendable: the drip answers when it has
+  // sent, and a swap that starts a second later finds an empty account and is refused.
+  const dripUsdc = async (conn: Connection) => {
+    const held = async () => {
+      try {
+        const b = await conn.getTokenAccountBalance(ata(USDC_MINT, keypair.publicKey));
+        return Number(b.value.amount);
+      } catch {
+        return 0;
+      }
+    };
+    if ((await held()) >= TICKET_RAW) return true;
+    await post("usdc");
+    const deadline = Date.now() + 40_000;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 1500));
+      if ((await held()) >= TICKET_RAW) return true;
+    }
+    return false;
+  };
 
   return { publicKey: keypair.publicKey, funded, dripError, signAndSend, dripSol, dripUsdc };
 }
