@@ -116,7 +116,7 @@ function err(res, status, code, detail) {
 // ---------- team-wallet classification ----------
 // A wallet is 'team' only if a person recorded who it is and how we know, in
 // src/team-wallets.json. Everything else has to be proven from chain, and if it
-// cannot be it stays 'unknown'. Nothing is ever labelled 'independent-tester'
+// cannot be it stays 'unknown'. Nothing is ever labelled 'funded by us, not operated by us'
 // by default: an unproven wallet is 'unknown', which is the honest answer and
 // the one that cannot be mistaken for traction. chain.classify() does the work
 // (recorded list -> drip-shaped funding -> funding from our funder -> unknown).
@@ -250,7 +250,7 @@ app.get('/stats', async (req, res) => {
     });
   }
   const empty = () => ({ wallets: 0, tickets: 0, buyMusdcRaw: '0', claimableMusdcRaw: '0' });
-  const byClass = { team: empty(), 'team-not-held': empty(), 'team-funded': empty(), 'independent-tester': empty(), unknown: empty() };
+  const byClass = { team: empty(), 'team-not-held': empty(), 'team-funded': empty(), 'funded by us, not operated by us': empty(), unknown: empty() };
   for (const w of wallets) {
     const b = byClass[w.walletClass];
     b.wallets += 1;
@@ -266,7 +266,7 @@ app.get('/stats', async (req, res) => {
     classified: wallets.filter((w) => w.walletClass !== 'unknown').length,
     unknown: wallets.filter((w) => w.walletClass === 'unknown').length,
   };
-  const ind = byClass['independent-tester'];
+  const ind = byClass['funded by us, not operated by us'];
   const totalBuy = wallets.reduce((n, w) => n + BigInt(w.buyMusdcRaw), 0n);
   res.json({
     ...srcLive(),
@@ -283,10 +283,10 @@ app.get('/stats', async (req, res) => {
     fees: { ...feesFor(totalBuy.toString()), method: FEES_METHOD, rateBps: 200, split: '50% creator / 50% DAO' },
     traction: {
       network: 'devnet',
-      scope: 'independent-tester wallets only: a wallet is independent when it is not on the recorded team list and was funded by the demo drip from the team funder, which is how a visitor browser wallet is created. Team-wallet activity is counted separately and never mixed in. A wallet that cannot be proven either way is counted as unknown, never as independent.',
-      independentTesters: {
+      scope: 'wallets funded by us, not operated by us: not on the recorded team list, and funded by the demo drip from the team funder. The drip is ours, so this is not traction. Team-wallet activity is counted separately and never mixed in. A wallet that cannot be proven either way is counted as unknown, never as independent.',
+      fundedNotOperated: {
         ...ind,
-        signatures: wallets.filter((w) => w.walletClass === 'independent-tester' && w.firstPurchase)
+        signatures: wallets.filter((w) => w.walletClass === 'funded by us, not operated by us' && w.firstPurchase)
           .map((w) => ({ wallet: w.pubkey, sig: w.firstPurchase.sig, url: w.firstPurchase.url, at: w.firstPurchase.blockTime, ladderId: w.firstPurchase.ladderId })),
       },
       team: byClass.team,
@@ -295,7 +295,7 @@ app.get('/stats', async (req, res) => {
       unknown: byClass.unknown,
       statement: ind.wallets === 0
         ? 'No independent tester has used the product yet. Every wallet that has bought a ticket is on the recorded list (a key we hold, a wallet we used without holding its key, or a wallet funded from ours), or it is unknown; all of those are counted above and none of them is traction. This is stated plainly, not hidden.'
-        : `${ind.wallets} independent tester wallet(s) bought ${ind.tickets} ticket(s) on devnet, each with the signature behind it in independentTesters.signatures.`,
+        : `${ind.wallets} wallet(s) funded by us, not operated by us, bought ${ind.tickets} ticket(s) on devnet, each with the signature behind it in fundedNotOperated.signatures. They are not independent users: the drip that funded them is ours.`,
     },
     method: {
       accounts: 'getProgramAccounts on the resolver program, filtered by data size and by the account tag at byte 0 (Ladder 70/9, Round 174/8, Ticket 242/10), owner asserted again after the read. A 242-byte account that is not a Ticket cannot be counted as one.',
@@ -314,7 +314,7 @@ app.get('/stats', async (req, res) => {
 // because those numbers came from a hand-written seed, not from the chain.
 app.get('/receipts', async (req, res) => {
   const parsed = z.object({
-    wallet_class: z.enum(['team', 'team-not-held', 'team-funded', 'independent-tester', 'unknown']).optional(),
+    wallet_class: z.enum(['team', 'team-not-held', 'team-funded', 'funded by us, not operated by us', 'unknown']).optional(),
     ladder_id: z.coerce.number().int().optional(),
     limit: z.coerce.number().int().min(1).max(400).default(120),
   }).safeParse(req.query);

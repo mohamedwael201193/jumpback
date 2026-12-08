@@ -22,7 +22,11 @@ const SYSTEM_PROGRAM = "11111111111111111111111111111111";
 // rent plus eight fees. A 0.01 drip left that transaction short and the purchase stopped
 // on its first step with nothing bought.
 const DRIP_SOL = Number(process.env.DRIP_SOL || 0.02);
-const DRIP_USDC = Number(process.env.DRIP_USDC || 5);
+// 12 mUSDC, not 5: a ticket costs $4.00, so 5 funded exactly one and a visitor who pressed
+// the button twice found a dead one. Twelve is three tickets with room for a retry, and it
+// is the number this service exists to give away: the demo is the product's first click.
+// Do not lower it back to a single ticket. At the funder's balance that is about 35 visits.
+const DRIP_USDC = Number(process.env.DRIP_USDC || 12);
 const CAP_USDC = Number(process.env.DRIP_CAP_USDC || 200);
 const CAP_SOL = Number(process.env.DRIP_CAP_SOL || 2);
 

@@ -88,6 +88,7 @@ export default function TicketRoute() {
   const [rec, setRec] = useState<PurchaseRecord | null>(null);
   const [landed, setLanded] = useState<Landed | null>(null);
   const [checking, setChecking] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   // The last signature this page actually holds, and what the chain says about it when asked.
   // A card that only says "something failed" leaves a stranger with no way to find out whether
   // their money moved; these two make it a question with an answer.
@@ -151,18 +152,34 @@ export default function TicketRoute() {
     if (!r) { stop(); return () => { alive = false; }; }
     setLastSig(r.ticketSig ?? r.swapSigs[r.swapSigs.length - 1] ?? r.prepSigs[r.prepSigs.length - 1] ?? null);
     setChecking(true);
-    withTimeout(reconcile(connRef.current, publicKey, r), 15_000, 'the chain read timed out')
+    // The read that runs when a fresh wallet lands is the one that decides whether a visitor
+    // sees a purchase or an error, and one transient RPC failure there loses them. It gets a
+    // second attempt, and the card says it is reading again rather than showing the failure;
+    // only the second failure surfaces as an error.
+    const readWithRetry = async () => {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          return await withTimeout(reconcile(connRef.current, publicKey, r), 12_000, 'the chain read timed out');
+        } catch {
+          if (attempt === 1 || !alive) return null;
+          setRetrying(true);
+          await new Promise((res) => setTimeout(res, 900));
+          if (!alive) return null;
+        }
+      }
+      return null;
+    };
+    readWithRetry()
       .then((l) => {
         if (!alive) return;
         setLanded(l);
-        if (l.next === 'done') {
+        if (l && l.next === 'done') {
           const done = { ...r, status: 'done' as const, ticketId: l.ticketId ?? undefined };
           writePurchase(done);
           setRec(done);
         }
       })
-      .catch(() => { if (alive) setLanded(null); })
-      .finally(stop);
+      .finally(() => { if (alive) setRetrying(false); stop(); });
     return () => { alive = false; };
   }, [publicKey?.toBase58()]);
 
@@ -543,7 +560,9 @@ export default function TicketRoute() {
           </h2>
           <p className="jb-sub" style={{ marginTop: 6 }}>
             {checking
-              ? 'Reading the chain for what actually went through…'
+              ? (retrying
+                ? 'The chain read did not come back. Reading it again…'
+                : 'Reading the chain for what actually went through…')
               : !landed || landed.readFailed
                 ? 'The chain read did not come back, so this card cannot tell you what landed. Nothing is lost: what the app wrote down before any money moved is above, and checking again costs nothing.'
                 : landed.next === 'ticket'

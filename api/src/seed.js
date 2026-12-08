@@ -171,7 +171,7 @@ async function main() {
       'INSERT INTO team_wallets(pubkey, role, source) VALUES ($1,$2,$3) ON CONFLICT (pubkey) DO UPDATE SET role=EXCLUDED.role, source=EXCLUDED.source',
       [w.pubkey, w.role, w.source]);
   }
-  const walletClass = (pk) => (team.has(pk) ? 'team' : 'independent-tester');
+  const walletClass = (pk) => (team.has(pk) ? 'team' : 'funded by us, not operated by us');
   await pool.query(
     `INSERT INTO ladders(ladder_id, ladder_pda, end_ts, s0_raw, expo, base_pub, creator, wallet_class, state, create_tx, create_cu)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'resolved',$9,$10)

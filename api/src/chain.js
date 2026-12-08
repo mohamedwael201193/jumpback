@@ -215,7 +215,7 @@ function classifyFrom(pubkey, evidence) {
     && ((evidence.lamports === DRIP_SOL_LAMPORTS) || (evidence.mint === cfg.MUSDC_MINT && Number(evidence.amount) === DRIP_USDC_RAW));
   if (dripShaped) {
     return {
-      walletClass: 'independent-tester',
+      walletClass: 'funded by us, not operated by us',
       basis: 'funded by the demo drip from the team funder at the drip amount, so the key was created in a visitor browser, not by the team',
       evidence: `drip tx ${evidence.sig} at ${evidence.blockTime ? new Date(evidence.blockTime * 1000).toISOString() : 'unknown time'}`,
     };

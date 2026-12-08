@@ -74,7 +74,7 @@ function statementFor(totals) {
   if (!ext.wallets) {
     return `No independent tester has used the product yet. Every wallet that has bought a ticket is on the recorded address list (a key we hold, a wallet we used without holding its key, or a wallet we funded ourselves); none of them is traction. ${DRIP_SENTENCE} This is stated plainly, not hidden.`;
   }
-  return `${ext.wallets} independent tester wallet(s) bought ${ext.tickets} ticket(s) on devnet, each with the signature behind it in independentTesters.signatures. ${DRIP_SENTENCE}`;
+  return `${ext.wallets} wallet(s) funded by us, not operated by us, bought ${ext.tickets} ticket(s) on devnet, each with the signature behind it in fundedNotOperated.signatures. They are not independent users: the drip that funded them is ours. ${DRIP_SENTENCE}`;
 }
 
 
@@ -121,7 +121,7 @@ async function tractionTable(idxIn) {
   const feeTotal = sum(tickets, 'feeOnReportedSpendRaw');
   const wallets = [...new Set(tickets.map((t) => t.buyer))];
   const teamTickets = tickets.filter((t) => TEAM_CLASSES.has(t.walletClass) || t.walletClass === 'team-funded');
-  const externalTickets = tickets.filter((t) => t.walletClass === 'independent-tester');
+  const externalTickets = tickets.filter((t) => t.walletClass === 'funded by us, not operated by us');
   const unknownTickets = tickets.filter((t) => t.walletClass === 'unknown');
 
   const byClass = {};
