@@ -63,15 +63,15 @@ export default function RiskPage() {
         <Risk n={1} title="A rung settles only on an in-window print, and a missed window still needs one.">
           Each rung settles on a Pyth print whose publish_time falls in [end, end + 600 s], and there is no void
           instruction, no timeout and no refund. The window bounds the print's publish_time, not when record_print is
-          called: the instruction never reads the clock, so a round stays open and settles on the first in-window print
-          anyone records, however late that is. A missed window needs a guardian-signed update stamped inside it. The update the devnet pusher has already posted
-          can be reused while it is still on chain: the two recoveries we ran used updates that were 19h34m and 16h53m old
-          when we recorded them, measured from each print's publish_time to the record_print block time. Once the pusher
-          reclaims that account the rung stays missed unless someone supplies a fresh signed update, and the signed-update
-          endpoint needs a Pyth API key we do not have. The proof page's recovery section carries both ladders and the
-          transactions. If none is ever recorded, the rung never settles, resolve reverts with NoPrint (23), and
-          nothing refunds the money. This is not hypothetical: rounds on devnet are in that state today, none of them
-          holding a print, and the proof page's live count, under "Past end, still open", is the number to quote.
+          called: the instruction never reads the clock, so a round stays open and settles on the earliest in-window print
+          anyone records before the window closes, however late that print was recorded. A missed window needs a signed Pyth update stamped inside it, obtained from somewhere other than the live push
+          account. We did that for every stranded rung on this deployment: a keyed historical call to the
+          Hermes-compatible endpoint, base64-encoded, posted through the receiver's postUpdateAtomic, six windows and
+          twenty-two resolves, every one with a null error. The proof page's recovery section carries the runs and the
+          method. It needs a price source outside the program, which is not something the program can do for itself. If
+          none is ever recorded, the rung never settles, resolve reverts with NoPrint (23), and nothing refunds the money.
+          This is not hypothetical: rounds on devnet have been in that state, and each has since been closed that way. The
+          proof page's live count, under "Past end, still open", is the number to quote, and at the last read it was 0.
         </Risk>
         <Risk n={2} title="The print rule bounds the choice; it does not make the deciding print unique.">
           Inside the window a later print is refused (PrintNotEarlier, Custom 24) and an earlier one replaces it, so the
@@ -83,10 +83,12 @@ export default function RiskPage() {
           record_print refuses once a round is settled (NotOpen, Custom 20) and resolve marks the round settled on the
           stored print, so the print is replaceable only until the first resolution. After that it is final. Resolution is
           permissionless, and record_print never reads the clock: it accepts any print whose publish_time falls inside the
-          window whenever the call is made. So a holder of YES can wait, find an in-window print above their strike, record
-          it days after the window closed, and resolve on it in the same minute. Any holder, including a holder of the
-          losing side, can close the choice for everyone else. Nothing in the program makes a resolver wait for a later
-          print, a better print or a second opinion.
+          window whenever the call is made. So a holder of YES can wait, find an in-window print above their strike, and record it
+          days after the window closed. What they can no longer do is resolve on it before the window is over: since the
+          2026-12-08 13:57 UTC upgrade, resolve refuses with TooEarly (21) until end + 600 s, so the choice stays open for
+          the whole window and the earliest in-window print anyone records by then is the one that decides. The surviving
+          risk is narrower but real: the print that decides is recorded inside the window, and any holder, including a
+          holder of the losing side, can still be the one who records it.
         </Risk>
         <Risk n={4} title="The program is upgradeable.">
           The settlement path has no team key: resolve takes no outcome argument and is signed by a program PDA. The

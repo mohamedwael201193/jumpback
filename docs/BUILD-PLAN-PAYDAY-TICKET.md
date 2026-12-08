@@ -78,13 +78,13 @@ Every claim here is one a chain read backs, and the numbers live in §4 and in `
 
 ### Keyless resolver program
 - Program `9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa`, upgraded in place. Source is [`program/src/lib.rs`](../program/src/lib.rs).
-- The live `.so` sha256 is `651f5a23fd4848e94ecd40ece8b1e26759e32119f32da469427d6ba277c67e23` (111,472 B of ELF; the ProgramData account is 111,517 B), upgrade tx `38czjBr…`, slot 530,702,670 (2026-12-08 04:29:05 UTC), read from devnet at RPC slot 530,712,540. `3d543a8a…` (110,904 B) and `8283d69d…` (96,416 B) are superseded.
+- The live `.so` sha256 is `f63b538122f2e12cd21e7904d3c0e3cae219247492ba3005be0628e45de49426` (111,576 B of ELF; the ProgramData account is 111,621 B), upgrade tx `3WHdq3…`, slot 530,849,832 (2026-12-08 13:57:26 UTC), read from devnet at RPC slot 530,852,372. `651f5a23…` (111,472 B, the build before the resolve gate), `3d543a8a…` (110,904 B) and `8283d69d…` (96,416 B) are superseded.
 - The upgrade authority is a burner. This must change; see §6 step 7.
 
 **Instructions live today:**
 - `create_ladder (3)` stores one Pyth S0 and end time.
 - `create_round (0)` takes a signed bps offset. It computes the strike on-chain and creates the official pm-AMM market by CPI, with the authority PDA as signer.
-- `record_print (2)` is permissionless. It accepts a print whose `publish_time` falls in `[end, end + 600 s]`, refuses one before the end (`PriceBeforeEnd`, Custom 22, proven on chain) and one past the bound (`PrintTooLate`, Custom 31), and refuses any print stamped at or after the one already stored (`PrintNotEarlier`, Custom 24, proven on chain), so the stored print can still be replaced by an earlier in-window print. It checks confidence <= 1%. It never reads the clock, so the window bounds the print's `publish_time` and not when the call is made: an in-window print can be recorded after the window closes and resolved on at once. If no in-window print is ever recorded, nothing can settle and there is no void path.
+- `record_print (2)` is permissionless. It accepts a print whose `publish_time` falls in `[end, end + 600 s]`, refuses one before the end (`PriceBeforeEnd`, Custom 22, proven on chain) and one past the bound (`PrintTooLate`, Custom 31), and refuses any print stamped at or after the one already stored (`PrintNotEarlier`, Custom 24, proven on chain), so the stored print can still be replaced by an earlier in-window print. It checks confidence <= 1%. It never reads the clock, so the window bounds the print's `publish_time` and not when the call is made: an in-window print can be recorded after the window closes, but `resolve` refuses with `TooEarly` (Custom 21) until `end + 600 s`, so settlement waits for the window to be over. If no in-window print is ever recorded, nothing can settle and there is no void path.
 - `resolve (1)` is permissionless and has no outcome argument.
 
 ### Ladder run, 2026-12-07

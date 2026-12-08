@@ -195,7 +195,7 @@ export default function Proof() {
           </div>
         ))}
         <p className="jb-tiny" style={{ marginTop: 12 }}>
-          The price is not ours and the outcome is not chosen: <code>record_print</code> accepts a print only when
+          The price is not ours, and the outcome follows from the print rather than from anyone&apos;s say-so: <code>record_print</code> accepts a print only when
           <span className="jb-nowrap"> end ≤ publish_time ≤ end + 600 s</span>, and every print above sits inside that bound
           (11 s, 26 s and 284 s after their end). On ladder 1796651749 an earlier in-window print had already gone by the time we
           reached it; the one we could recover gives the same three-Yes-one-No outcome.
@@ -211,14 +211,16 @@ export default function Proof() {
         </p>
         <p className="jb-sub" style={{ marginTop: 8 }}>
           None of that is something the program can do on its own, which is exactly why it now refuses to settle before the
-          recording window has closed: the print has to be recorded while the window is live. Measured from each
+          recording window has closed. What waits is resolution, not the recording: a print stamped inside the window can
+          still be recorded after it closes, as the three below were. Measured from each
           print&apos;s publish_time to the blockTime of the record_print transaction cited above, the three updates we used
           first were 19h34m (70,428 s), 16h53m (60,816 s) and 25h12m (90,763 s) old when we recorded them, and the 25h12m
           one is the longest we have managed.
         </p>
         <p className="jb-sub" style={{ marginTop: 8 }}>
           <b>Who did it in production: us.</b> The settlement crank is a script we run by hand, not a live service, and it
-          recorded a print and resolved the round in the same pass, the moment the window opened. The outcome was therefore whichever print it happened to see first,
+          recorded a print and resolved the round in the same pass, the moment the window opened; those runs predate the resolve
+          gate, and the crank now records inside the window and settles only once it has closed. In those runs the outcome was whichever print it happened to see first,
           and an earlier in-window print arriving a second later could not replace it. That is not a hypothetical
           attacker racing the product; it was our own operation, on the rounds it settled. The fix is one clock check in
           <code> resolve</code>: refuse to settle until the recording window has closed, so the earliest in-window print

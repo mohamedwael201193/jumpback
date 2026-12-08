@@ -12,17 +12,22 @@
 //!                    <= 1% of price.
 //!                    THE WINDOW BOUNDS publish_time, NOT WHEN THIS IS CALLED: the instruction never
 //!                    reads the clock, so an in-window print can be recorded long after the window
-//!                    closes and resolved on in the same minute. Nothing here expires a round: it
+//!                    closes. Resolution is what waits: resolve refuses with TooEarly (21) until
+//!                    end + MAX_SETTLE_LAG (600 s) has passed, so nobody can settle on the first
+//!                    in-window print before the window is over, and the earliest in-window print
+//!                    recorded by then is the one that decides. Nothing here expires a round: it
 //!                    stays open until an in-window print is recorded, and if none ever is it never
 //!                    settles (resolve reverts NoPrint, 23) and nothing refunds the money. A
 //!                    non-crossing print is never accepted.
-//!                    Reaching a round after its window needs a guardian-signed Pyth update posted
-//!                    through the receiver: read_pyth accepts any Full PriceUpdateV2 owned by the
-//!                    receiver, including one a keeper posts. This repo cannot obtain one (the
-//!                    signed-update endpoint needs a Pyth API key) and the archiver stores raw
-//!                    push-account bytes, which the receiver rejects, so in practice a missed
-//!                    window stays missed. See README, traction.
-//! resolve (1):       permissionless. Needs now >= end and a stored print. YES iff print price > strike.
+//!                    Reaching a round after its window needs a signed Pyth update stamped inside
+//!                    that window, posted through the receiver: read_pyth accepts any Full
+//!                    PriceUpdateV2 owned by the receiver, including one a keeper posts. The live
+//!                    push account is not the only source: every stranded rung on the devnet
+//!                    deployment was closed with an update fetched for its window from a keyed
+//!                    historical endpoint and posted with postUpdateAtomic. That needs a source
+//!                    outside the program, which is why the resolve gate exists. See README, traction.
+//! resolve (1):       permissionless. Needs now >= end + MAX_SETTLE_LAG (600 s) and a stored print.
+//!                    YES iff print price > strike.
 //!                    CPIs pm-AMM resolve_market with the auth PDA signing.
 //! create_ticket (4): receipt/index only. Ticket PDA (owner, ladder, planned_amount,
 //!                    tokens_per_rung, rung market keys, quote paid, created_at). Appended

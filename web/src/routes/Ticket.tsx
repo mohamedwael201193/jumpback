@@ -817,7 +817,7 @@ export default function TicketRoute() {
                 <li>Swap 1 mUSDC into the +6% rung, same guard.</li>
                 <li>Swap 1 mUSDC into the +9% rung, same guard.</li>
                 <li>Swap 1 mUSDC into the +12% rung, same guard.</li>
-                <li>Write the ticket: the program records what you actually spent and refuses to go past the cap.</li>
+                <li>Write the ticket: the app will not build one that goes past the cap, and the program records what you actually spent.</li>
               </ol>
               <p className="jb-tiny" style={{ marginTop: 6 }}>Eight prompts is the honest cost of this build's purchase path: one swap per transaction, with the ticket written last. Two of this app's own swaps do not fit one transaction: each runs at 700k-750k compute units against the 1.4M limit, so pairing them ran out of budget and aborted the purchase. The 911,693-unit two-swap figure comes from a different, smaller demo shape, not from this app's swap. The first three prompts move no money. Each step is shown as it happens and a closed prompt never loses what already landed.</p>
             </details>
