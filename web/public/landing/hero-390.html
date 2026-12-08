@@ -472,6 +472,15 @@ h3,.js-lim h3,.lim h3{font-size:var(--ts-section);line-height:var(--lh-section);
 }
 </style>
 <link rel="stylesheet" href="/type-system.css">
+<style>
+/* On a phone the fixed buy bar sits over the last 62px of the viewport, so the judge path has to
+   clear it without a scroll: tighter rhythm and one line per step at this width only. */
+@media (max-width:760px){
+  body .judge{margin-top:14px;gap:2px 10px;font-size:13px;line-height:1.35}
+  body .judge-h{margin-bottom:0}
+  body .judge-i{display:flex}
+}
+</style>
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
@@ -512,8 +521,8 @@ h3,.js-lim h3,.lim h3{font-size:var(--ts-section);line-height:var(--lh-section);
     </div>
     <div class="judge fade d2">
       <span class="judge-h">A judge's minute &middot; open these in this order</span>
-      <span class="judge-i"><span class="sn">01</span><a href="/app/proof" target="_top">The proof page</a> &mdash; the counts and the slot they were read at</span>
-      <span class="judge-i"><span class="sn">02</span><a href="/app/ticket?try=1" target="_top">The ticket</a> &mdash; the sheet opens by itself, sign it, no wallet</span>
+      <span class="judge-i"><span class="sn">01</span><a href="/app/proof" target="_top">The proof page</a> &mdash; the counts and the slot</span>
+      <span class="judge-i"><span class="sn">02</span><a href="/app/ticket?try=1" target="_top">The ticket</a> &mdash; sign it, no wallet needed</span>
       <span class="judge-i"><span class="sn">03</span><a href="https://www.youtube.com/watch?v=0w5yLN9CYOU" target="_blank" rel="noreferrer">The demo film</a> &mdash; the same run in one take</span>
     </div>
     <div class="steps fade d3">
