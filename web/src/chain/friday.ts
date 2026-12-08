@@ -63,8 +63,10 @@ export const LADDER_PDA = new PublicKey(FRIDAY.ladderPda);
 export const BUY_RAW_PER_RUNG = FRIDAY.buyRawPerRung;
 /** On-chain max_cost slippage guard for the ticket (r6: 4,050,000). */
 export const MAX_COST_RAW = FRIDAY.maxCostRaw;
-/** Planned buy the ticket records (r6 ticket: planned 100,000,000). */
-export const PLANNED_RAW = 100_000_000;
+/** What the ticket records as its planned spend: the four $1.00 rungs, 4,000,000 raw.
+ *  It used to carry 100,000,000, which was the demo wallet's whole mUSDC budget and not
+ *  the ticket's, so every ticket on chain read "planned 100 mUSDC" for a $4 purchase. */
+export const PLANNED_RAW = 4_000_000;
 /** Compute budget per tx (r6 used 1,400,000; consumed ~1,046,252). */
 export const CU_BUY = 1_400_000;
 export const CU_PREP = 400_000;

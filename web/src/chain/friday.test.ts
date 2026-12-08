@@ -68,7 +68,8 @@ describe('ticket ix port', () => {
     expect(ix.keys[1].isWritable).toBe(true);
     // planned amount sits at offset 49 (1 + 8 + 8 + 32).
     const planned = Buffer.from(ix.data).readBigUInt64LE(49);
-    expect(planned).toBe(100_000_000n);
+    // The planned amount is the ticket's own spend (four $1.00 rungs), not the wallet's budget.
+    expect(planned).toBe(4_000_000n);
     // maxCost is the last u64 (offset 97).
     const maxCost = Buffer.from(ix.data).readBigUInt64LE(97);
     expect(maxCost).toBe(4_050_000n);
