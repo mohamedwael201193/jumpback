@@ -2,10 +2,10 @@
 //! create_ladder (3): once per ticket. Records one Pyth SOL/USD base price S0 and the shared end_ts in a Ladder PDA.
 //! create_round (0): one rung. strike = S0 * (10000 + offset_bps) / 10000, computed on-chain from the Ladder PDA,
 //!                    stored in a Round PDA; creates the pm-AMM market by CPI with authority = auth PDA.
-//! record_print (2):  permissionless. Stores the Pyth (price, publish_time) in the Round PDA ONLY if the
-//!                    print strictly straddles end: prev_publish_time < end <= publish_time (unique
-//!                    first print after end; a later print is refused even when nothing is stored).
-//!                    Degenerate prints (prev == 0 or prev == publish_time) are refused. Partial
+//! record_print (2):  permissionless. Stores the Pyth (price, publish_time) in the Round PDA ONLY if
+//!                    end <= publish_time <= end + MAX_SETTLE_LAG (600 s). The first such print
+//!                    wins; a later one is refused even when nothing is stored, so the deciding
+//!                    print is unique. A print before end, or more than 600 s after it, is refused. Partial
 //!                    verification is rejected; only Full PriceUpdateV2 from the Pyth receiver,
 //!                    with the SOL/USD feed_id, is accepted. Confidence <= 1% of price.
 //!                    NO fallback: if the crossing update is gone from the sponsored account,
@@ -58,6 +58,12 @@ pub const RESOLVE_DISC: [u8; 8] = [155, 23, 80, 173, 46, 74, 23, 239];
 /// The pm-AMM requires end_ts > now + 300, so a 301-second round is rejected at the
 /// margin: 301 was rejected live, 302 passed. 303 ships, one second of slack.
 pub const MIN_DURATION: i64 = 303;
+/// Settlement lag bound: the deciding print must be published no later than `end + 600 s`.
+/// There is no predecessor term in the rule (see `crossing_ok`), so without an upper bound
+/// "any print at or after end" would let whoever records first pick any later print, and the
+/// choice would not be unique on chain. 600 s sits far above the measured feed gaps (19, 16,
+/// 2, 22 s) and far below any window in which the price has moved on.
+pub const MAX_SETTLE_LAG: i64 = 600;
 pub const MAX_PYTH_AGE: i64 = 60;
 pub const MAX_LADDER_AGE: i64 = 600; // S0 must have been published at most 10 min before a rung is created
 pub const MAX_CONF_BPS: u64 = 100; // 1%
@@ -96,6 +102,9 @@ pub enum RErr {
     TicketTokensMissing = 29,
     /// The creator USDC ATA holds no creator fee to sweep.
     NoCreatorFee = 30,
+    /// The print is more than MAX_SETTLE_LAG (600 s) after end, so it cannot be the
+    /// deciding print.
+    PrintTooLate = 31,
 }
 fn e(x: RErr) -> ProgramError {
     ProgramError::Custom(x as u32)
@@ -178,18 +187,27 @@ struct Px {
     prev_publish_time: i64,
 }
 
-/// Settlement rule: the first print published at or after `end`.
+/// Crossing test: the print is published at or after `end`.
 ///
 /// The predecessor term is deliberately NOT part of this rule. The devnet SOL/USD
 /// feed stamps `prev_publish_time` exactly one second before `publish_time` on every
 /// update, so a rule requiring `prev < end <= publish` reduces to `publish == end`,
 /// and the feed publishes irregularly (measured gaps of 19, 16, 2 and 22 seconds).
 /// Only about one end second in fourteen carries a print at all, which is why no
-/// ladder could settle. Requiring only `end <= publish`, plus the write-once-earliest
-/// check in `record_print`, still makes the deciding print unique: it is the first
-/// update after expiry, and a keeper cannot choose a later one.
+/// ladder could settle.
+///
+/// This test alone does not pick a print: every update after `end` passes it. What makes
+/// the choice unique is the combination used in `record_print`: this test, the
+/// `MAX_SETTLE_LAG` upper bound, and the write-once-earliest check. The window
+/// `[end, end + 600]` is finite; inside it the earliest print is stored first and every
+/// later one is refused.
 fn crossing_ok(publish_time: i64, end: i64) -> bool {
     publish_time >= end
+}
+
+/// Upper bound on lateness: the print must be published no later than `end + MAX_SETTLE_LAG`.
+fn within_settle_lag(publish_time: i64, end: i64) -> bool {
+    publish_time <= end + MAX_SETTLE_LAG
 }
 
 /// Pure PriceUpdateV2 parser (Full verification only). Layout verified live on the
@@ -429,12 +447,12 @@ fn create_round(pid: &Pubkey, accs: &[AccountInfo], d: &[u8]) -> ProgramResult {
 }
 
 /// accounts: 0 caller (permissionless) 1 round(w) 2 sol_feed
-/// Stores the Pyth print ONLY if it strictly straddles end:
-/// prev_publish_time < end <= publish_time (Custom 27 PrintNotCrossing otherwise).
+/// Stores the Pyth print ONLY if end <= publish_time <= end + MAX_SETTLE_LAG:
+/// Custom 22 PriceBeforeEnd before end, Custom 31 PrintTooLate past the bound.
 /// The price account may be the sponsored push account OR a keeper-posted ephemeral
 /// PriceUpdateV2 account; either way it must pass owner / discriminator / Full /
-/// feed_id validation in read_pyth. NO fallback: a non-crossing print is never stored.
-/// Existing checks stay: publish_time >= end (22), expo match, confidence <= 1%,
+/// feed_id validation in read_pyth. NO fallback: an out-of-window print is never stored.
+/// Existing checks stay: expo match, confidence <= 1%,
 /// write-once-earliest (24) as a second line of defence.
 fn record_print(pid: &Pubkey, accs: &[AccountInfo]) -> ProgramResult {
     let it = &mut accs.iter();
@@ -463,11 +481,16 @@ fn record_print(pid: &Pubkey, accs: &[AccountInfo]) -> ProgramResult {
     if s.publish_time < r.end_ts {
         return Err(e(RErr::PriceBeforeEnd));
     }
-    // Strict unique-print rule (Option A, no fallback): only the first update
-    // published at or after end can satisfy prev < end <= publish. A later print
-    // has prev_publish_time >= end and is refused even when nothing is stored yet.
+    // Unique-print rule (no fallback): the deciding print is the first one published
+    // inside [end, end + MAX_SETTLE_LAG]. The upper bound is what makes the choice unique
+    // on chain - without it, "any print at or after end" would let whoever records first
+    // pick any later print. Inside the window, write-once-earliest refuses every print
+    // after the one already stored.
     if !crossing_ok(s.publish_time, r.end_ts) {
         return Err(e(RErr::PrintNotCrossing));
+    }
+    if s.publish_time > r.end_ts + MAX_SETTLE_LAG {
+        return Err(e(RErr::PrintTooLate));
     }
     if r.has_print == 1 && s.publish_time >= r.print_pub {
         return Err(e(RErr::PrintNotEarlier));
@@ -754,8 +777,8 @@ mod tests {
         // A print stamped exactly at the end second is accepted.
         assert!(crossing_ok(1_000, end));
         // So is any print after it: the feed's own gap must not be able to make a
-        // ladder unsettleable. Uniqueness comes from write-once-earliest in
-        // record_print, not from the stamp matching the second.
+        // ladder unsettleable. Uniqueness comes from the MAX_SETTLE_LAG bound plus
+        // write-once-earliest in record_print, not from the stamp matching the second.
         assert!(crossing_ok(1_005, end));
         assert!(crossing_ok(1_022, end));
         // A print published before the end is refused.
@@ -835,18 +858,36 @@ mod tests {
         assert!(parse_token_account(&vec![0u8; 100]).is_err());
     }
 
+    /// The bound that makes the choice unique: a print at end + 600 is inside the window,
+    /// a print at end + 601 is refused. Without the bound, "any print at or after end"
+    /// would leave the deciding print open to whoever records first.
     #[test]
-    fn later_print_fails_crossing_even_with_nothing_stored() {
-        // End-to-end shape of the fix: a round whose end is 1_796_615_900.
-        // The crossing print (prev 1_796_615_899 < end <= publish 1_796_615_905)
-        // is accepted; a later print (prev 1_796_615_905 >= end) is refused
-        // by crossing_ok before any stored-print state is consulted.
+    fn print_more_than_max_settle_lag_after_end_is_refused() {
         let end = 1_796_615_900i64;
-        let d_cross = v2_buf(6_144_242_677, 1_732_374, -8, 1_796_615_905, 1_796_615_899, 1, &SOL_FEED_ID);
-        let px = parse_price_update_v2(&d_cross, &SOL_FEED_ID).unwrap();
-        assert!(crossing_ok(px.publish_time, end));
-        let d_late = v2_buf(6_150_000_000, 1_700_000, -8, 1_796_615_920, 1_796_615_905, 1, &SOL_FEED_ID);
-        let px_late = parse_price_update_v2(&d_late, &SOL_FEED_ID).unwrap();
-        assert!(!crossing_ok(px_late.publish_time, end));
+        assert_eq!(MAX_SETTLE_LAG, 600);
+        for publish in [end, end + 1, end + 599, end + 600] {
+            assert!(crossing_ok(publish, end), "{} should pass the crossing test", publish);
+            assert!(within_settle_lag(publish, end), "{} should be inside the lag bound", publish);
+        }
+        assert!(crossing_ok(end + 601, end));
+        assert!(!within_settle_lag(end + 601, end), "end + 601 must be refused");
+        assert!(!within_settle_lag(end + 3_600, end));
+        assert!(!crossing_ok(end - 1, end));
+    }
+
+    /// Through the real parser: a print 20 s after end parses and sits inside the window,
+    /// so the only thing that can refuse it later is write-once-earliest. A print 601 s
+    /// after end parses fine and is then refused by the lag bound (Custom 31 PrintTooLate).
+    #[test]
+    fn late_print_is_refused_by_the_lag_bound_not_by_the_crossing_test() {
+        let end = 1_796_615_900i64;
+        let d_near = v2_buf(6_144_242_677, 1_732_374, -8, 1_796_615_920, 1_796_615_905, 1, &SOL_FEED_ID);
+        let px_near = parse_price_update_v2(&d_near, &SOL_FEED_ID).unwrap();
+        assert!(crossing_ok(px_near.publish_time, end));
+        assert!(within_settle_lag(px_near.publish_time, end));
+        let d_far = v2_buf(6_150_000_000, 1_700_000, -8, end + 601, end + 600, 1, &SOL_FEED_ID);
+        let px_far = parse_price_update_v2(&d_far, &SOL_FEED_ID).unwrap();
+        assert!(crossing_ok(px_far.publish_time, end));
+        assert!(!within_settle_lag(px_far.publish_time, end));
     }
 }

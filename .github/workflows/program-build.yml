@@ -29,6 +29,9 @@ jobs:
       - name: Build the program (SBF)
         run: cargo-build-sbf --manifest-path program/Cargo.toml
 
+      - name: Unit tests (host target)
+        run: cargo test --manifest-path program/Cargo.toml --lib
+
       - name: Hash and size of the artifact
         run: |
           SO=program/target/deploy/resolver.so
