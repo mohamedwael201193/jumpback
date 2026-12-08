@@ -376,7 +376,7 @@ export default function Proof() {
           <div>Live now: {c ? `${c.tickets} tickets from ${c.wallets} buying wallets` : 'not read'} at the slot in the block above. This capture, 2026-12-08 05:31:21 UTC, recorded 19 tickets from 5 buying wallets, 76.000000 mUSDC of reported spend and 1.520000 mUSDC of fee derived as 76.000000 x 2%</div>
           <div>34 rounds were past their end time and still open, has_print 0 on every one, across 9 ladders · read from the program at 2026-12-08T05:44:30Z, finalized slot 530721531</div>
           <div>2,627 transactions had come back with an error · 2,433 of them were one probe loop we ran on 7 December · then 161 PriceBeforeEnd, 15 TooEarly, 7 TicketTokensMissing, 7 MaxCostExceeded, 3 PrintNotEarlier, 1 NotOpen</div>
-          <div>Each of those refusals was the program declining something it could not verify: a print stamped before the end, a print past the settlement window, a spend over the cap, a token account it could not read.</div>
+          <div>Each of those refusals was the program declining something it could not verify: a print stamped before the end, a print past the settlement window, a reported spend over the cap the caller passed in, a token account it could not read. The cost check reads a pre-buy balance the caller supplies, so the cap is the app's, twice over: the app refuses to build the purchase and the program refuses the number it is given.</div>
           <div>The published buyer wallet was funded in one transaction signed by the mUSDC mint authority: 1,000 mUSDC,
             5Y21kDPwfFyypW4GXVQoV91VSsjubavffES6oDqSFsR4yBs4gM2k2gufdaopKaumtmhm74aVVgf6smKCQbbzUASN</div>
         </div>
