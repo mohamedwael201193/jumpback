@@ -1,0 +1,177 @@
+// The risk disclosure and terms page. Content is docs/RISK.md in this repo, rendered as
+// plain text with no markdown dependency and no data reads: a static page a judge can find
+// from the rail. Links out to the repo are absolute because this page is served from the app.
+import { Link } from 'react-router-dom';
+
+const REPO = 'https://github.com/mohamedwael201193/jumpback';
+
+function Risk({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <div style={{ marginTop: 14 }}>
+      <div className="jb-row__key" style={{ display: 'block', marginBottom: 4 }}>
+        {n}. {title}
+      </div>
+      <p className="jb-sub" style={{ margin: 0 }}>{children}</p>
+    </div>
+  );
+}
+
+function Bullet({ children }: { children: React.ReactNode }) {
+  return (
+    <li className="jb-sub" style={{ marginTop: 6 }}>{children}</li>
+  );
+}
+
+export default function RiskPage() {
+  return (
+    <div className="jb-stack" style={{ gap: 14 }}>
+      <section className="jb-card">
+        <div className="jb-card__head">
+          <div>
+            <div className="jb-eyebrow">Risk disclosure and terms sketch</div>
+            <h1 className="jb-h2">What can go wrong, and who this is not for</h1>
+          </div>
+          <Link className="jb-btn jb-btn--sm jb-btn--ghost" to="/app">Back to overview</Link>
+        </div>
+        <p className="jb-sub" style={{ marginTop: 8 }}>
+          <b>Status: draft.</b> Written by the team on 2026-12-08. No lawyer has reviewed it, and it is not legal advice.
+          Nothing on this page is an offer, a solicitation, or a promise of any return. It exists so that a reader can see
+          the risks stated in one place instead of having to infer them from the code. The same text is in the repository at{' '}
+          <a className="jb-link" href={`${REPO}/blob/main/docs/RISK.md`} target="_blank" rel="noreferrer">docs/RISK.md</a>.
+        </p>
+      </section>
+
+      <section className="jb-card">
+        <div className="jb-eyebrow">What this is</div>
+        <p className="jb-sub" style={{ marginTop: 6 }}>
+          A devnet-only demonstration of a weekly payoff ticket on SOL/USD. No mainnet transaction has ever been sent from
+          this repo, and none will be. The mUSDC and SOL involved are devnet tokens with no value. The product ladder open
+          now settles on 2026-12-11 at 20:00 UTC, and the payout, if any, is paid in devnet mUSDC.
+        </p>
+        <div className="jb-eyebrow" style={{ marginTop: 14 }}>Who it is not for</div>
+        <p className="jb-sub" style={{ marginTop: 6 }}>
+          There is no geofence, no KYC, no identity check, no eligibility screen and no sanctions filter: anyone with a
+          devnet wallet and a faucet can use it. If you are looking for a regulated financial product, this is not one and
+          it is not offered as one. Treat it as a technical demonstration.
+        </p>
+      </section>
+
+      <section className="jb-card">
+        <div className="jb-eyebrow">The risks, each tied to the mechanism that creates it</div>
+        <Risk n={1} title="A rung settles only on an in-window print, and a missed window still needs one.">
+          Each rung settles on a Pyth print whose publish_time falls in [end, end + 600 s], and there is no void
+          instruction, no timeout and no refund. The window bounds the print's publish_time, not when record_print is
+          called: the instruction never reads the clock, so a round stays open and settles on the first in-window print
+          anyone records, however late that is. What a missed window costs is the easy path, because the live push account
+          no longer holds an update from inside it: someone has to supply a guardian-signed update stamped inside the
+          window for that rung, and with the tooling in this repo nobody can obtain one today. So in practice a missed
+          window stays missed. If none is ever recorded, the rung never settles, resolve reverts with NoPrint (23), and
+          nothing refunds the money. This is not hypothetical: 34 rounds on devnet are in that state today, none of them
+          holding a print, and the app counts them at page load.
+        </Risk>
+        <Risk n={2} title="The print rule bounds the choice; it does not make the deciding print unique.">
+          Inside the window a later print is refused (PrintNotEarlier, Custom 24) and an earlier one replaces it, so the
+          stored price can only be a real print from inside the window and nobody can invent one. But whoever records first
+          inside that window sets the price unless someone submits an earlier in-window print. The choice is bounded, not
+          eliminated.
+        </Risk>
+        <Risk n={3} title="A resolver can freeze an unfavourable print, and the program does not stop them.">
+          record_print refuses once a round is settled (NotOpen, Custom 20) and resolve marks the round settled on the
+          stored print, so the print is replaceable only until the first resolution. After that it is final. Resolution is
+          permissionless, and record_print never reads the clock: it accepts any print whose publish_time falls inside the
+          window whenever the call is made. So a holder of YES can wait, find an in-window print above their strike, record
+          it days after the window closed, and resolve on it in the same minute. Any holder, including a holder of the
+          losing side, can close the choice for everyone else. Nothing in the program makes a resolver wait for a later
+          print, a better print or a second opinion.
+        </Risk>
+        <Risk n={4} title="The program is upgradeable.">
+          The settlement path has no team key: resolve takes no outcome argument and is signed by a program PDA. The
+          upgrade path does: the ProgramData authority is a burner key we hold, and whoever holds it can replace the code.
+          That is a real trust assumption for anything that depends on this program, and it is stated rather than glossed.
+        </Risk>
+        <Risk n={5} title="The purchase cap is enforced by the app, not by the chain.">
+          The program's cost check compares the mUSDC spent against a pre-buy balance the client supplies, so it can only
+          be as accurate as the number the client reports. The $4.05 cap a user sees is the app's guard. It protects a
+          buyer whose client reports what it actually paid; it is not a protocol-level limit.
+        </Risk>
+        <Risk n={6} title="Prices come from thin pools we seeded.">
+          The four markets are pm-AMM pools, and the liquidity in them is ours. LPs in the pm-AMM earn no fee and lose to
+          arbitrage. A ticket's maximum payout is whatever the four $1 buys bought at the prices when they filled, so it
+          moves with every trade and is not a fixed return. The same $4 can be worth about $4.03 on a ladder that has not
+          traded or about $19.69 on one that has, and both are simply the arithmetic of the fills.
+        </Risk>
+        <Risk n={7} title="No audit.">
+          The program, the app and the verifier have not had a third-party security review. The code is public, the
+          deployed binary's hash is published and the chain verifier re-derives it, but none of that is an audit.
+        </Risk>
+        <Risk n={8} title="Some ladders are demos.">
+          Ladders with near-spot strikes and short lives exist to show the full lifecycle end to end; their strikes are
+          labelled DEMO on chain and they are not the +3/+6/+9/+12 product ladder.
+        </Risk>
+        <Risk n={9} title="Devnet is not a stable environment.">
+          Devnet RPC can be slow, rate-limited or reset, and a reset would take the accounts with it. The app prints the
+          slot or the time beside every live figure for that reason; a quote is only good at its read slot.
+        </Risk>
+      </section>
+
+      <section className="jb-card">
+        <div className="jb-eyebrow">What we do not claim</div>
+        <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+          <Bullet>
+            We do not claim users. Every purchase so far is a team test wallet, the classification rule and the funding
+            evidence are in{' '}
+            <a className="jb-link" href={`${REPO}/blob/main/api/src/team-wallets.json`} target="_blank" rel="noreferrer">api/src/team-wallets.json</a>,
+            and the counts are in the README's traction section.
+          </Bullet>
+          <Bullet>We do not claim a hedge against a real loss. The payout is devnet mUSDC.</Bullet>
+          <Bullet>
+            We do not claim the deciding print is unique, that a resolver will wait for the best print, that settlement
+            cannot be missed, or that the program is immutable.
+          </Bullet>
+          <Bullet>We do not claim any expected return, yield or profit.</Bullet>
+        </ul>
+      </section>
+
+      <section className="jb-card">
+        <div className="jb-eyebrow">Terms sketch</div>
+        <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+          <Bullet>
+            <b>As is.</b> The software is provided as is, with no warranty of any kind, and used at your own risk.
+          </Bullet>
+          <Bullet>
+            <b>No fees to us.</b> We charge nothing. The pm-AMM's 1% creator share accrues to our creator PDA on devnet.
+          </Bullet>
+          <Bullet>
+            <b>No account, no data.</b> There is no sign-up and no server-side account. The app never asks for a seed
+            phrase or a private key, and it cannot move funds that are not in the wallet you connect.
+          </Bullet>
+          <Bullet>
+            <b>Devnet only.</b> No mainnet transaction will be sent from this repo, and the verifier refuses a mainnet RPC
+            endpoint outright.
+          </Bullet>
+          <Bullet>
+            <b>Defects.</b> Open an issue on the repository. There is no bug bounty and no support commitment.
+          </Bullet>
+        </ul>
+      </section>
+
+      <section className="jb-card">
+        <div className="jb-eyebrow">Where the evidence is</div>
+        <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+          <Bullet>
+            <a className="jb-link" href={`${REPO}#readme`} target="_blank" rel="noreferrer">README.md</a> — the honest-limits
+            section, the negative tests, and the traction counts with their derivations.
+          </Bullet>
+          <Bullet>
+            <a className="jb-link" href={`${REPO}/blob/main/docs/TICKET-EVIDENCE.md`} target="_blank" rel="noreferrer">docs/TICKET-EVIDENCE.md</a> —
+            every devnet transaction, and which build each one proves.
+          </Bullet>
+          <Bullet>
+            <Link className="jb-link" to="/app/proof">The proof page</Link> — the same claims with the chain reads that back
+            them, in the app.
+          </Bullet>
+        </ul>
+      </section>
+    </div>
+  );
+}

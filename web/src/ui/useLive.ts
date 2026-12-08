@@ -78,24 +78,3 @@ export function useCountdown(endTs: number) {
   const s = left % 60;
   return { left, d, h, m, s };
 }
-
-/** The API's own health, for the system status line. Not a substitute for the
- *  chain reads above: it says whether the index is reachable, nothing more. */
-export function useApiStatus(intervalMs = 60000) {
-  const [ok, setOk] = useState<boolean | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const tick = async () => {
-      try {
-        const r = await fetch('https://jumpback-api.onrender.com/health', { cache: 'no-store' });
-        if (alive) setOk(r.ok);
-      } catch {
-        if (alive) setOk(false);
-      }
-    };
-    void tick();
-    const id = window.setInterval(tick, intervalMs);
-    return () => { alive = false; window.clearInterval(id); };
-  }, [intervalMs]);
-  return ok;
-}

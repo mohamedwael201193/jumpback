@@ -30,34 +30,53 @@ function ReceiptBody({ t }: { t: TicketRow }) {
   }
   if (!r) return <p className="jb-tiny" style={{ margin: '8px 0 0' }}>Reading the swaps…</p>;
 
-  const paidPerRung = r.usdRaw / 4;
-  const yesTotal = r.yesRaw.reduce((a, b) => a + b, 0);
+  // The swaps are the best source: a delta is what the buyer actually received. But they can
+  // only be matched by the four mints of the product ladder, and a ticket bought on another
+  // ladder has different markets, so nothing matches and every row would print 0.000000 under
+  // a header that says paid $4.00. When that happens the ticket account's own record is shown
+  // instead, labelled, because it was written on chain from the balances the buys produced.
+  const derived = r.yesRaw;
+  const fromSwaps = r.complete || derived.some((v) => v > 0);
+  const rows = fromSwaps ? derived : t.tokens.map((v) => Math.round(v * 1e6));
+  const paidRaw = fromSwaps ? r.usdRaw : Math.round(t.paidUsd * 1e6);
+  const paidPerRung = paidRaw / 4;
+  const known = rows.every((v) => v > 0);
+  const yesTotal = rows.reduce((a, b) => a + b, 0);
   // yes is raw 6-decimal units, dollars is raw too, so both sides are scaled the same way
   const cents = (yes: number, dollars: number) => (yes > 0 ? (dollars / yes) * 100 : 0);
+  const fig = (yes: number) => (yes > 0 ? (yes / 1e6).toFixed(6) : '—');
 
   return (
     <div style={{ marginTop: 10 }}>
       <div className="jb-rows">
-        {r.yesRaw.map((yes, i) => (
+        {rows.map((yes, i) => (
           <div className="jb-row" key={i} style={{ gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, padding: '6px 0' }}>
             <span className="jb-row__key">+{(FRIDAY.rungs[i].offsetBps / 100).toFixed(0)}%</span>
-            <span className="jb-row__val" style={{ textAlign: 'right' }}>{(yes / 1e6).toFixed(6)}</span>
-            <span className="jb-row__val" style={{ textAlign: 'right' }}>{usd(paidPerRung / 1e6)}</span>
-            <span className="jb-row__sub" style={{ textAlign: 'right' }}>{cents(yes, paidPerRung).toFixed(1)}c a YES</span>
+            <span className="jb-row__val" style={{ textAlign: 'right' }}>{fig(yes)}</span>
+            <span className="jb-row__val" style={{ textAlign: 'right' }}>{yes > 0 ? usd(paidPerRung / 1e6) : '—'}</span>
+            <span className="jb-row__sub" style={{ textAlign: 'right' }}>{yes > 0 ? `${cents(yes, paidPerRung).toFixed(1)}c a YES` : '—'}</span>
           </div>
         ))}
         <div className="jb-row" style={{ gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, borderTop: '1px solid var(--rule)', paddingTop: 8 }}>
           <span className="jb-row__key">all four</span>
-          <b className="jb-row__val" style={{ textAlign: 'right' }}>{(yesTotal / 1e6).toFixed(6)}</b>
-          <b className="jb-row__val" style={{ textAlign: 'right' }}>{usd(r.usdRaw / 1e6)}</b>
-          <span className="jb-row__sub" style={{ textAlign: 'right' }}>{cents(yesTotal, r.usdRaw).toFixed(1)}c a YES</span>
+          <b className="jb-row__val" style={{ textAlign: 'right' }}>{fig(yesTotal)}</b>
+          <b className="jb-row__val" style={{ textAlign: 'right' }}>{usd(paidRaw / 1e6)}</b>
+          <span className="jb-row__sub" style={{ textAlign: 'right' }}>{known ? `${cents(yesTotal, paidRaw).toFixed(1)}c a YES` : '—'}</span>
         </div>
       </div>
 
-      {!r.complete && (
+      {!fromSwaps && (
+        <p className="jb-tiny" style={{ marginTop: 6 }}>
+          This ticket was bought on ladder {t.ladderId}, whose four markets are not the product ladder's, so its swaps
+          cannot be matched to the four mints above. These four figures are what the ticket account itself recorded when
+          it was written, read from the chain now; the ticket write and the account are linked below. Rungs it recorded as
+          nothing are shown as a dash, never as zero.
+        </p>
+      )}
+      {fromSwaps && !r.complete && (
         <p className="jb-tiny jb-bad" style={{ marginTop: 6 }}>
           Only {r.swapSigs.length} swap transaction{r.swapSigs.length === 1 ? '' : 's'} could be matched to this ticket, so
-          the rungs without a figure are unknown rather than zero.
+          the rungs without a figure are shown as a dash rather than zero.
         </p>
       )}
 
@@ -70,8 +89,9 @@ function ReceiptBody({ t }: { t: TicketRow }) {
       </div>
 
       <p className="jb-tiny" style={{ marginTop: 8 }}>
-        Read as token deltas out of the swap transactions themselves, which is what the buyer received. Not from a token balance:
-        a wallet can hold several accounts for the same mint, and a balance carries every earlier ticket with it.
+        {fromSwaps
+          ? 'Read as token deltas out of the swap transactions themselves, which is what the buyer received. Not from a token balance: a wallet can hold several accounts for the same mint, and a balance carries every earlier ticket with it.'
+          : 'Read from the ticket account (ticket account ↗ below), which the program wrote from the YES balances the buys left. Not from a token balance of the wallet, which carries every earlier ticket with it.'}
       </p>
     </div>
   );

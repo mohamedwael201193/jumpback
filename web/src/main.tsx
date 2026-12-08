@@ -15,6 +15,7 @@ import TicketRoute from './routes/Ticket';
 import Landing from './routes/Landing';
 import Activity from './routes/Activity';
 import Proof from './routes/Proof';
+import Risk from './routes/Risk';
 import NotFound from './routes/NotFound';
 
 // Devnet only. The app has no mainnet endpoint anywhere.
@@ -72,6 +73,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             <Route path="ticket" element={<TicketRoute />} />
             <Route path="activity" element={<Activity />} />
             <Route path="proof" element={<Proof />} />
+            <Route path="risk" element={<Risk />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

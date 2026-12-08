@@ -70,6 +70,13 @@ export default function Shell() {
           </svg>
           Public repo
         </a>
+        <Link to="/app/risk" className="jb-rail__item jb-focus">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z" />
+            <path d="M12 9v4M12 16h.01" />
+          </svg>
+          Risk and terms
+        </Link>
       </aside>
 
       {/* The header carries the wordmark and the wallet. Navigation lives in the
