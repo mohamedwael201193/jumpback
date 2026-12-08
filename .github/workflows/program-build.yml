@@ -1,0 +1,46 @@
+name: program-build
+
+# Builds the on-chain program with the SBF toolchain and keeps the .so as an
+# artifact, so an upgrade never depends on a laptop that happens to have Solana
+# installed. Nothing here deploys anything.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'program/**'
+      - '.github/workflows/program-build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the Solana (Agave) toolchain
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+
+      - name: Show toolchain versions
+        run: |
+          cargo-build-sbf --version
+          solana --version
+
+      - name: Build the program (SBF)
+        run: cargo-build-sbf --manifest-path program/Cargo.toml
+
+      - name: Hash and size of the artifact
+        run: |
+          SO=program/target/deploy/resolver.so
+          ls -l "$SO"
+          sha256sum "$SO" | tee program-hash.txt
+          stat -c '%s bytes' "$SO" | tee program-size.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resolver-so
+          path: |
+            program/target/deploy/resolver.so
+            program-hash.txt
+            program-size.txt
+          if-no-files-found: error
