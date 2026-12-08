@@ -1,0 +1,9 @@
+{
+  "name": "jumpback-crank",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Permissionless settlement crank for the Payday Ticket resolver (devnet only).",
+  "scripts": { "start": "node service.mjs" },
+  "dependencies": { "@solana/web3.js": "^1.98.0" }
+}
