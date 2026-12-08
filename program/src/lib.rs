@@ -16,6 +16,12 @@
 //!                    stays open until an in-window print is recorded, and if none ever is it never
 //!                    settles (resolve reverts NoPrint, 23) and nothing refunds the money. A
 //!                    non-crossing print is never accepted.
+//!                    Reaching a round after its window needs a guardian-signed Pyth update posted
+//!                    through the receiver: read_pyth accepts any Full PriceUpdateV2 owned by the
+//!                    receiver, including one a keeper posts. This repo cannot obtain one (the
+//!                    signed-update endpoint needs a Pyth API key) and the archiver stores raw
+//!                    push-account bytes, which the receiver rejects, so in practice a missed
+//!                    window stays missed. See README, traction.
 //! resolve (1):       permissionless. Needs now >= end and a stored print. YES iff print price > strike.
 //!                    CPIs pm-AMM resolve_market with the auth PDA signing.
 //! create_ticket (4): receipt/index only. Ticket PDA (owner, ladder, planned_amount,

@@ -3,8 +3,13 @@
 // The sponsored Pyth account holds one update at a time, so the print stamped at a
 // ladder's expiry second is gone a second later. This service polls that account,
 // stores every distinct update (its exact bytes, its publish_time and the
-// prev_publish_time it carries), and serves the one stamped at a given second, so a
-// keeper can post it to record_print whenever it likes.
+// prev_publish_time it carries), and serves the one stamped at a given second.
+//
+// This is evidence, not a recovery path. What it stores are the raw bytes of the push
+// account, and the Pyth receiver will not accept those back: it takes a guardian-signed
+// VAA. The signed-update endpoint needs a Pyth API key, which this repo has none of, so
+// an archived update cannot be turned into one the program would accept. See the note
+// under the README's traction table.
 //
 // Endpoints
 //   GET /health              liveness and counters
