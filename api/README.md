@@ -78,10 +78,13 @@ evidence, and anything not on it is classified only by what the chain shows:
   drip amount, which is the shape of a wallet created in a visitor's browser.
 - `unknown` - no evidence either way. This is the default for anything unproven.
 
-The drip amount is part of that definition: change `DRIP_SOL` or `DRIP_USDC` in
-the drip function and the `drip` block here has to change in the same commit, or
-every wallet funded at the old amount is classified by a rule that no longer
-matches the drip.
+The drip amount is part of that definition, and the classifier reads it from the
+`drip` block in that file (`solLamports`, `usdcRaw`, plus the `solLamportsHistoric`
+/ `usdcRawHistoric` lists), never from the endpoint. `web/api/drip.ts` is what a
+visitor is actually paid, and the block has to match it: change `DRIP_SOL` or
+`DRIP_USDC` in the drip function and move the old amount to the historic list and
+the new one into the block, in the same commit, or every wallet funded at the old
+amount is classified by a rule that no longer matches the drip.
 
 Read at 2026-12-08T05:14Z: 19 tickets across 5 buyer wallets - 1 wallet on the
 record as team (10 tickets), 1 as team-not-held (1 ticket), 3 as team-funded

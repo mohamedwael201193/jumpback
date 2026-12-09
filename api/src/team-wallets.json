@@ -3,13 +3,20 @@
   "drip": {
     "funder": "7D6eq5DupJVyYxPiEBHGzhyLDnEqcccLmkYpZSGp3dp8",
     "solLamports": 20000000,
-    "usdcRaw": 5000000,
-    "source": "web/api/drip.ts defaults DRIP_SOL and DRIP_USDC; the funder is the DEMO_FUNDER_KEYPAIR the service reports from GET /api/drip. Read from chain: 7D6eq5DupJVyYxPiEBHGzhyLDnEqcccLmkYpZSGp3dp8 pays 20,000,000 lamports to each new visitor wallet.",
+    "usdcRaw": 8000000,
+    "solLamportsHistoric": [
+      10000000
+    ],
+    "usdcRawHistoric": [
+      5000000,
+      12000000
+    ],
+    "source": "web/api/drip.ts is the endpoint and its defaults are DRIP_SOL 0.02 SOL and DRIP_USDC 8 mUSDC; GET /api/drip reports the same pair as perVisitSol 0.02 and perVisitUsdc 8 (read 2026-12-09). The funder is the DEMO_FUNDER_KEYPAIR that endpoint signs with. Read from chain: 7D6eq5DupJVyYxPiEBHGzhyLDnEqcccLmkYpZSGp3dp8 pays 20,000,000 lamports to each new visitor wallet, and 8,000,000 raw mUSDC on the second half of the drip. These are the numbers the classifier matches; the file is the record, the endpoint is what a visitor is actually paid.",
     "why": "A visitor wallet is created in the visitor's browser and funded by this key at exactly these amounts, so funding from it at this amount means the key was created in a browser, not by the team. Funding is evidence, not classification: the classifier is the address list below.",
     "previous": {
       "funder": "2rmj1bzRSiGTq6eBdQYJ8YVvEXh7r7Y7vBw1EaWNyFWq",
       "solLamports": 10000000,
-      "note": "earlier drip funder at 0.01 SOL; the drip moved to 7D6eq5Du... at 0.02 SOL"
+      "note": "earlier drip funder at 0.01 SOL; the drip moved to 7D6eq5Du... at 0.02 SOL. The mUSDC half has paid 5, then 12, then 8 per visit; the older shapes are listed under usdcRawHistoric and solLamportsHistoric so a wallet funded at an old drip amount still classifies as a drip wallet instead of shifting to team-funded."
     }
   },
   "wallets": [
@@ -134,10 +141,11 @@
     }
   ],
   "rule": [
-    "team: on the recorded list below, or funded directly by the drip funder at a non-drip amount (that is how our own test wallets were funded).",
-    "funded by us, not operated by us: not on the list, and funded by the drip funder at exactly the drip amount, which is the shape of a wallet created in a visitor's browser.",
+    "team / team-not-held: on the recorded list below, with the class that entry names.",
+    "funded by us, not operated by us: not on the list, and funded by the drip funder in the drip shape (0.02 SOL or 8 mUSDC today; 0.01 SOL, 5 mUSDC or 12 mUSDC from earlier revisions), which is the shape of a wallet created in a visitor's browser.",
+    "team-funded: not on the list, funded by the drip funder at any other amount. Funded by us and nothing more is known; never counted as traction.",
     "unknown: anything else. There is no default of 'independent'.",
-    "THE DRIP AMOUNT IS PART OF THE DEFINITION. If DRIP_SOL (0.01 SOL) or DRIP_USDC (5 mUSDC) changes in web/api/drip.ts, update the drip block here in the same commit: every wallet funded at the old amount, and every future visitor, would otherwise be classified by a rule that no longer matches the drip. If the drip ever pays in the same shape we use to fund our own test wallets, the two cannot be told apart from chain and both must be reported as 'unknown'."
+    "THE DRIP AMOUNT IS PART OF THE DEFINITION, AND IT LIVES IN THIS BLOCK. solLamports and usdcRaw must equal what web/api/drip.ts pays today; the classifier reads them from here, not from the endpoint. If DRIP_SOL or DRIP_USDC changes, put the new amount in solLamports / usdcRaw and move the old one into solLamportsHistoric / usdcRawHistoric in the same commit, or every wallet funded at the old amount is classified by a rule that no longer matches the drip. If the drip ever pays in the same shape we use to fund our own test wallets, the two cannot be told apart from chain and both must be reported as 'unknown'."
   ],
   "classes": {
     "team": "a key the team holds, or a wallet the team demonstrably operates (it created our ladders or upgraded the program).",

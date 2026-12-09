@@ -114,20 +114,29 @@ async function index() {
 // chain or it stays 'unknown'. There is no default of 'independent'.
 const TEAM = new Map((teamFile.wallets || []).map((w) => [w.pubkey, w]));
 const DRIP = teamFile.drip || {};
-// The demo drip sends exactly these amounts (web/api/drip.ts: DRIP_SOL=0.01,
-// DRIP_USDC=5). A transfer from the funder in exactly that shape is a demo
-// wallet the visitor's browser created; a plain transfer in any other amount is
-// one of ours. That is the only on-chain difference between the two.
+// The demo drip pays 0.02 SOL and 8 mUSDC per visit (web/api/drip.ts: DRIP_SOL,
+// DRIP_USDC; GET /api/drip reports the same pair). A transfer from the funder in
+// that shape is a demo wallet the visitor's browser created; a plain transfer in
+// any other amount is one of ours. That is the only on-chain difference between
+// the two.
+//
+// The amounts are read from team-wallets.json, never from the endpoint: that file
+// is the record, and its numbers are what the endpoint actually pays. The drip has
+// paid 0.01 SOL, 5 mUSDC and 12 mUSDC in earlier revisions, so the block also lists
+// those shapes under solLamportsHistoric / usdcRawHistoric: a wallet funded at an
+// old drip amount is still a visitor wallet, and dropping the old shape would
+// reclassify it as one of ours.
 //
 // READ THIS BEFORE CHANGING THE DRIP. If DRIP_SOL or DRIP_USDC in web/api/drip.ts
-// changes, this rule silently reclassifies every wallet funded at the old amount
-// and every future visitor: change these two numbers and team-wallets.json's
-// drip block in the SAME commit, or "independent" stops meaning what it says.
-// If the drip ever starts paying in a shape that matches how we fund our own test
-// wallets, the classification cannot be made from chain alone and the honest
-// answer becomes 'unknown' for both.
-const DRIP_SOL_LAMPORTS = Number(DRIP.solLamports || 10_000_000);
-const DRIP_USDC_RAW = Number(DRIP.usdcRaw || 5_000_000);
+// changes, put the new amount in team-wallets.json's solLamports / usdcRaw and move
+// the old one to the historic list in the SAME commit, or "independent" stops
+// meaning what it says. If the drip ever starts paying in a shape that matches how
+// we fund our own test wallets, the classification cannot be made from chain alone
+// and the honest answer becomes 'unknown' for both.
+const DRIP_SOL_LAMPORTS = Number(DRIP.solLamports || 20_000_000);
+const DRIP_SOL_LAMPORTS_HISTORIC = (DRIP.solLamportsHistoric || []).map(Number);
+const DRIP_USDC_RAW = Number(DRIP.usdcRaw || 8_000_000);
+const DRIP_USDC_RAW_HISTORIC = (DRIP.usdcRawHistoric || []).map(Number);
 const DRIP_FUNDER = DRIP.funder || null;
 
 const fundCache = new Map(); // pubkey -> { at, evidence }
@@ -211,8 +220,11 @@ function classifyFrom(pubkey, evidence) {
   if (!evidence || !evidence.funded) {
     return { walletClass: 'unknown', basis: 'no recorded identity and no readable funding history', evidence: evidence ? evidence.reason : null };
   }
-  const dripShaped = DRIP_FUNDER && evidence.source === DRIP_FUNDER
-    && ((evidence.lamports === DRIP_SOL_LAMPORTS) || (evidence.mint === cfg.MUSDC_MINT && Number(evidence.amount) === DRIP_USDC_RAW));
+  const dripLamports = Number(evidence.lamports);
+  const dripAmount = Number(evidence.amount);
+  const dripShaped = !!DRIP_FUNDER && evidence.source === DRIP_FUNDER
+    && ((dripLamports === DRIP_SOL_LAMPORTS || DRIP_SOL_LAMPORTS_HISTORIC.includes(dripLamports))
+      || (evidence.mint === cfg.MUSDC_MINT && (dripAmount === DRIP_USDC_RAW || DRIP_USDC_RAW_HISTORIC.includes(dripAmount))));
   if (dripShaped) {
     return {
       walletClass: 'funded by us, not operated by us',
@@ -229,7 +241,7 @@ function classifyFrom(pubkey, evidence) {
     // operate it) and not independent (it is our money that created it).
     return {
       walletClass: 'team-funded',
-      basis: 'funded directly by the team funder wallet at a non-drip amount, before the demo drip existed; nothing else is known about who operates it',
+      basis: 'funded directly by the team funder wallet at an amount that is not the drip shape; nothing else is known about who operates it',
       evidence: `${evidence.lamports} lamports from ${evidence.source} in tx ${evidence.sig} at ${evidence.blockTime ? new Date(evidence.blockTime * 1000).toISOString() : 'unknown time'}`,
     };
   }
@@ -330,5 +342,5 @@ function counts(idx, nowSec) {
 }
 
 module.exports = {
-  getConn, index, classify, firstPurchase, rungRows, counts, fundingEvidence, b58, TAG, LEN, TEAM, DRIP_FUNDER,
+  getConn, index, classify, classifyFrom, firstPurchase, rungRows, counts, fundingEvidence, b58, TAG, LEN, TEAM, DRIP_FUNDER,
 };
