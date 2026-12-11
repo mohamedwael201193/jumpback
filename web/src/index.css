@@ -424,3 +424,257 @@ button { font: inherit; color: inherit; }
 
 /* The header already carries the wallet on mobile; one connect control per screen. */
 @media (max-width: 900px) { .jb-inline-connect { display: none; } }
+
+/* ---------- proof page: reading order, then evidence ---------- */
+/* The first screen answers three questions: what settled, what is still open,
+   and where the proof is. Everything verbose lives behind a disclosure below. */
+.jb-verdict{
+  display:grid; grid-template-columns:minmax(0,auto) minmax(0,1fr); gap:18px;
+  align-items:center; padding:18px 18px 16px;
+  background:linear-gradient(180deg, rgba(21,19,13,0.035), rgba(21,19,13,0));
+  border:1px solid var(--rule); border-radius:var(--radius-card);
+}
+.jb-verdict__n{
+  font-family:var(--font-mono); font-size:clamp(44px,9vw,68px); line-height:0.95;
+  letter-spacing:-0.03em; color:var(--ink);
+}
+.jb-verdict__of{ font-size:0.44em; color:var(--ink-3); letter-spacing:-0.01em; }
+.jb-verdict__l{
+  margin-top:6px; font-size:13.5px; color:var(--ink-2); max-width:26ch;
+}
+.jb-verdict__side{ display:flex; flex-direction:column; gap:8px; }
+.jb-verdict__row{ display:flex; justify-content:space-between; gap:14px; align-items:baseline;
+  border-bottom:1px solid var(--rule); padding-bottom:7px; }
+.jb-verdict__k{ font-size:13.5px; color:var(--ink-2); }
+.jb-verdict__v{ font-family:var(--font-mono); font-size:17px; color:var(--ink); }
+.jb-cta{
+  display:inline-flex; align-items:center; gap:6px; align-self:flex-start; margin-top:4px;
+  min-height:44px; padding:0 16px; border-radius:999px; text-decoration:none;
+  background:var(--ink); color:var(--paper); font-size:14px; font-weight:600;
+  transition:transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+.jb-cta:hover{ transform:translateY(-1px); box-shadow:0 6px 18px rgba(21,19,13,0.18); }
+.jb-cta:active{ transform:translateY(0); }
+
+/* each recovered round reads as one step of a sequence */
+.jb-round{
+  position:relative; margin-top:12px; padding:14px 16px 12px 18px;
+  background:var(--surface); border:1px solid var(--rule); border-radius:var(--radius-card);
+}
+.jb-round::before{
+  content:""; position:absolute; left:0; top:14px; bottom:14px; width:2px;
+  background:var(--ink); opacity:0.16; border-radius:2px;
+}
+.jb-round__head{ display:flex; align-items:flex-start; gap:12px; }
+.jb-round__no{
+  font-family:var(--font-mono); font-size:12px; letter-spacing:0.08em; color:var(--ink-3);
+  padding-top:2px; min-width:2ch;
+}
+.jb-round__id{ min-width:0; flex:1 1 auto; }
+.jb-round__k{ font-size:15px; font-weight:650; letter-spacing:-0.01em; overflow-wrap:anywhere; }
+.jb-round__v{ font-family:var(--font-mono); font-size:12.5px; color:var(--ink-2); margin-top:2px; }
+.jb-round__tally{ display:flex; gap:6px; flex:none; }
+.jb-tag{
+  font-family:var(--font-mono); font-size:11.5px; letter-spacing:0.04em;
+  padding:3px 8px; border-radius:999px; border:1px solid var(--rule); white-space:nowrap;
+}
+.jb-tag--no{ color:var(--ink-2); }
+.jb-round__pays{ margin-top:8px; font-size:13.5px; color:var(--ink-2); }
+
+/* disclosure: the evidence is one press away and animates open */
+.jb-ev, .jb-more{ margin-top:10px; border-top:1px solid var(--rule); }
+.jb-more{ margin-top:14px; padding-top:2px; }
+.jb-ev__sum{
+  list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px;
+  min-height:44px; font-size:13.5px; color:var(--ink-2);
+  transition:color 160ms var(--ease-out);
+}
+.jb-ev__sum::-webkit-details-marker{ display:none; }
+.jb-ev__sum::before{
+  content:"+"; font-family:var(--font-mono); font-size:15px; line-height:1; color:var(--ink-3);
+  transition:transform 220ms var(--ease-out), color 160ms var(--ease-out);
+}
+details[open] > .jb-ev__sum::before{ transform:rotate(45deg); color:var(--ink); }
+.jb-ev__sum:hover{ color:var(--ink); }
+.jb-ev__body{
+  display:grid; grid-template-rows:0fr; opacity:0;
+  transition:grid-template-rows 260ms var(--ease-out), opacity 200ms var(--ease-out);
+}
+.jb-ev__body > *{ overflow:hidden; }
+details[open] > .jb-ev__body{ grid-template-rows:1fr; opacity:1; }
+
+@media (max-width:760px){
+  .jb-verdict{ grid-template-columns:1fr; gap:14px; }
+  .jb-verdict__n{ font-size:clamp(48px,15vw,64px); }
+  .jb-round{ padding:14px 14px 12px 14px; }
+  .jb-round__head{ flex-wrap:wrap; }
+  .jb-round__tally{ order:3; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .jb-round{ animation:none; }
+  .jb-ev__body{ transition:none; }
+  .jb-cta:hover{ transform:none; box-shadow:none; }
+}
+
+/* the settlement meter: one cell per rung, so the result is a picture, not a sentence */
+.jb-meter{ margin-top:4px; }
+.jb-meter__cells{ display:flex; flex-wrap:wrap; gap:3px; }
+.jb-meter__c{
+  width:14px; height:14px; border-radius:3px; border:1px solid var(--rule);
+  background:transparent; animation:jb-cell 300ms var(--ease-out) both;
+}
+.jb-meter__c.is-settled{ background:var(--ink); border-color:var(--ink); }
+.jb-meter__c:nth-child(5n){ margin-right:6px; }
+.jb-meter__key{ display:flex; gap:16px; margin-top:8px; font-size:12.5px; color:var(--ink-2); }
+.jb-dot{ display:inline-block; width:9px; height:9px; border-radius:2px; border:1px solid var(--rule); margin-right:6px; vertical-align:middle; }
+.jb-dot--settled{ background:var(--ink); border-color:var(--ink); }
+@keyframes jb-cell{ from{ transform:scale(0.6); opacity:0; } to{ transform:none; opacity:1; } }
+
+/* per-round YES/NO split as a bar */
+.jb-round__tally{ display:flex; align-items:center; gap:8px; flex:none; }
+.jb-split{ display:flex; width:64px; height:8px; border-radius:999px; overflow:hidden; border:1px solid var(--rule); }
+.jb-split__yes{ background:var(--ink); }
+.jb-split__no{ background:rgba(21,19,13,0.12); }
+
+@media (max-width:760px){
+  .jb-meter__c{ width:12px; height:12px; }
+  .jb-split{ width:52px; }
+}
+@media (prefers-reduced-motion: reduce){
+  .jb-meter__c{ animation:none; }
+}
+
+/* grace state shares the meter's grammar: same square, lighter fill */
+.jb-meter__c.is-grace{ background:rgba(21,19,13,0.28); border-color:rgba(21,19,13,0.28); }
+.jb-meter__key i.jb-meter__c{ display:inline-block; width:10px; height:10px; margin-right:6px; vertical-align:middle; }
+.jb-verdict--unread .jb-verdict__n{ color:var(--ink-3); }
+@media (max-width:760px){
+  .jb-verdict__k{ font-size:14px; }
+  .jb-verdict__v{ font-size:18px; }
+  .jb-round__k{ font-size:16px; }
+  .jb-round__pays{ font-size:14px; }
+  .jb-ev__sum{ font-size:14px; }
+}
+
+/* anchor targets clear the sticky header, and show focus when the jump lands */
+#evidence{ scroll-margin-top: calc(var(--topbar) + 18px); }
+#evidence:focus-visible{ outline:2px solid var(--ink); outline-offset:4px; border-radius:2px; }
+.jb-ev__sum:focus-visible, .jb-cta:focus-visible{ outline:2px solid var(--ink); outline-offset:3px; }
+.jb-meter__key span{ display:inline-flex; align-items:center; gap:2px; }
+
+/* four meter states, all from the page's own palette: solid, faded, outlined, striped */
+.jb-meter__c.is-before{ background:transparent; border-color:rgba(21,19,13,0.35); }
+.jb-meter__c.is-overdue{
+  border-color:var(--ink);
+  background:repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 4px);
+}
+.jb-meter__key{ flex-wrap:wrap; row-gap:6px; column-gap:14px; max-width:60ch; }
+.jb-meter__key span{ font-size:12px; }
+
+/* cards arrive as the reader reaches them */
+.jb-round{ opacity:0; transform:translateY(10px); transition:opacity 320ms var(--ease-out), transform 320ms var(--ease-out); transition-delay:calc(var(--step, 0) * 80ms); }
+.jb-round.is-in{ opacity:1; transform:none; }
+@media (prefers-reduced-motion: reduce){
+  .jb-round{ opacity:1; transform:none; transition:none; }
+}
+
+/* the window as a dated timeline: three rows, no tense that goes stale */
+.jb-tl{ border:1px solid var(--rule); border-radius:var(--radius-card); padding:12px 14px; background:rgba(21,19,13,0.02); }
+.jb-tl__head{ font-family:var(--font-mono); font-size:11.5px; letter-spacing:0.12em; text-transform:uppercase; color:var(--ink-3); }
+.jb-tl__row{ display:grid; grid-template-columns:max-content minmax(0,1fr); gap:12px; align-items:baseline; padding:9px 0; border-top:1px solid var(--rule); }
+.jb-tl__row:first-of-type{ border-top:0; }
+.jb-tl__t{ font-family:var(--font-mono); font-size:12.5px; color:var(--ink); white-space:nowrap; }
+.jb-tl__d{ font-size:13.5px; color:var(--ink-2); }
+@media (max-width:520px){
+  .jb-tl__row{ grid-template-columns:1fr; gap:2px; }
+}
+
+/* print-shop controls: square corners, mono caps, the same rules as the buttons */
+.jb-cta{
+  border-radius:2px; background:var(--ink); color:var(--paper);
+  font-family:var(--font-mono); font-size:12.5px; letter-spacing:0.08em; text-transform:uppercase;
+  padding:0 18px; min-height:44px; border:1px solid var(--ink);
+}
+.jb-cta:hover{ background:var(--paper); color:var(--ink); box-shadow:none; transform:none; }
+
+/* outcome colours come from the app's own --yes / --no */
+.jb-tag--yes{ background:transparent; color:var(--yes); border-color:var(--yes); font-weight:700; }
+.jb-tag--no{ background:transparent; color:var(--no); border-color:var(--no); }
+.jb-split__yes{ background:var(--yes); }
+.jb-split__no{ background:var(--no); opacity:0.55; }
+
+/* large facts replace the mono walls */
+.jb-facts{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; }
+.jb-fact__n{ font-family:var(--font-mono); font-size:clamp(26px,4.6vw,34px); line-height:1.05; letter-spacing:-0.02em; }
+.jb-fact__l{ margin-top:6px; font-size:13.5px; color:var(--ink-2); }
+@media (max-width:760px){ .jb-facts{ grid-template-columns:1fr; gap:12px; } }
+/* ---------- legibility floor -------------------------------------------
+   The app has two grounds: paper cards and the dark field. A muted line has
+   to clear 4.5:1 against the ground it actually sits on, so there are two
+   muted values. Darkening the paper value made field text worse (3.2:1 down
+   to 2.2:1), which is why the field gets its own, lighter one. */
+html:root{
+  --ink-3:#52493D;         /* muted on paper: 7.5:1 on #F4EDDF (was #6E6355, 5.4:1) */
+  --ink-4:#6E6355;         /* the old muted value, kept for rules and marks only */
+  --ink-field-3:#A79C88;   /* muted on the field: 7.0:1 on #141009 */
+  --ink-field-2:#D8CFBC;   /* secondary on the field: 12.3:1 on #141009 */
+  --yes:#69430A;           /* the ochre every 15px row value is set in: 7.5:1 on paper,
+                              8.1:1 on the surface (was #8A5A0F, 5.5:1) */
+}
+
+/* The size floor is a minimum, not a fixed value: max() lifts a class that
+   renders under 13px and leaves a class that already reads larger alone, so
+   buttons stay at 14.5px and the small button at 13.5px. Each line states the
+   size the class declares today. */
+html .jb-eyebrow{ font-size:max(13px,11px) }
+html .jb-fig__l{ font-size:max(13px,11px) }
+html .jb-foot__h{ font-size:max(13px,11px) }
+html .jb-price__tag{ font-size:max(13px,10px) }
+html .jb-step__dot{ font-size:max(13px,11px) }
+html .jb-chip{ font-size:max(13px,11px) }
+html .jb-kpi__label{ font-size:max(13px,12px) }
+html .jb-rail__label{ font-size:max(13px,12px); color:var(--ink-field-3) }
+html .jb-tiny{ font-size:max(13px,12px) }
+html .jb-round__no{ font-size:max(13px,12px) }
+html .jb-meter__key span{ font-size:max(13px,12px) }
+html .jb-bottomnav a{ font-size:max(13px,12px) }
+html .jb-step__label{ font-size:max(13px,11.5px) }
+html .jb-tag{ font-size:max(13px,11.5px) }
+html .jb-chart__key{ font-size:max(13px,11.5px) }
+html .jb-tl__head{ font-size:max(13px,11.5px) }
+html details.jb-tiny summary{ font-size:max(13px,11.5px) }
+html body .jb-mono > div > a,
+html body .jb-machine a,
+html body .jb-machine > div > a{ font-size:max(13px,11.5px); line-height:1.5; overflow-wrap:anywhere }
+html .jb-machine{ font-size:max(13px,12.5px); line-height:1.7 }
+html .jb-nowrap{ font-size:max(13px,12.5px) }
+html .jb-cta{ font-size:max(13px,12.5px) }
+html .jb-round__v{ font-size:max(13px,12.5px) }
+html .jb-tl__t{ font-size:max(13px,12.5px) }
+html .jb-tl__d{ font-size:max(13px,12.5px) }
+html .jb-row__sub{ font-size:max(13px,12.5px) }
+html .jb-step__hint{ font-size:max(13px,12.5px) }
+html body .jb-row__sub{ font-size:max(13px,11.5px) }  /* the narrow-screen rule drops it to 11.5 */
+html body .jb-rows > .jb-row:has(> div:nth-child(4)) .jb-row__sub{ font-size:max(13px,11.5px) }
+html .jb-tiny{ line-height:1.55 }
+html .jb-btn{ font-size:max(13px,14.5px) }
+html .jb-btn--sm{ font-size:max(13px,13.5px) }
+/* a chip can be the only control in the phone header, so it must shrink, not push */
+html .jb-chip--btn{ cursor:pointer; max-width:46vw; min-width:0 }
+
+/* Controls and copy that sit on the field take field ink. The base button
+   colour is ink, which is invisible on the field ground (1.01:1). */
+html .jb-btn--onfield{ color:var(--paper); border-color:rgba(244,237,223,.45) }
+html .jb-btn--onfield:hover{ color:var(--field); background:var(--paper); border-color:var(--paper); box-shadow:3px 3px 0 rgba(244,237,223,.28) }
+html .jb-topbar .jb-chip--stamp,html .jb-rail .jb-chip--stamp{ color:#F4EDDF; border-color:rgba(244,237,223,.5) }
+
+/* Two settle sections open straight onto the field instead of inside a paper
+   card, so their heads were dark ink on the dark ground (1.01:1 on the 25px
+   headings). They keep their place on the field and take field ink. */
+html .jb-fieldnote > .jb-card__head .jb-h2{ color:var(--paper) }
+html .jb-fieldnote > .jb-card__head .jb-eyebrow{ color:var(--ink-field-3) }
+html .jb-fieldnote > .jb-sub{ color:var(--ink-field-2) }
+html .jb-fieldnote > .jb-tiny{ color:var(--ink-field-3) }
+/* the ladder's own empty-state line sits inside the grid wrapper, not beside it */
+html .jb-fieldnote__note{ color:var(--ink-field-3) }

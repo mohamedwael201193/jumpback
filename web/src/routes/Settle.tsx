@@ -347,7 +347,7 @@ export default function Settle() {
         </p>
       </section>
 
-      <section>
+      <section className="jb-fieldnote">
         <div className="jb-card__head" style={{ margin: '4px 0 8px' }}>
           <div>
             <div className="jb-eyebrow">The live ladder</div>
@@ -359,11 +359,11 @@ export default function Settle() {
             <RoundPanel key={r.roundPda} round={r} read={read!} send={send} signerAddress={signerPk.toBase58()}
               checkAddress={checkAddress} positions={positions} seenPub={seen[String(r.roundId)] ?? null} onDone={refresh} />
           ))}
-          {live.length === 0 && <p className="jb-tiny">Reading the four rounds…</p>}
+          {live.length === 0 && <p className="jb-tiny jb-fieldnote__note">Reading the four rounds…</p>}
         </div>
       </section>
 
-      <section>
+      <section className="jb-fieldnote">
         <div className="jb-card__head" style={{ margin: '4px 0 8px' }}>
           <div>
             <div className="jb-eyebrow">Every other round on devnet</div>

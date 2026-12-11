@@ -192,7 +192,7 @@ export default function Activity() {
         </section>
       )}
 
-      <Link className="jb-btn jb-btn--ghost" to="/app">Back to overview</Link>
+      <Link className="jb-btn jb-btn--ghost jb-btn--onfield" to="/app">Back to overview</Link>
     </div>
   );
 }

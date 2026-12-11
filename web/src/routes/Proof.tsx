@@ -126,10 +126,32 @@ export default function Proof() {
       .catch(() => { if (live) setStatsFailed(true); });
     return () => { live = false; };
   }, []);
+  // Cards arrive as the reader reaches them, and never stay hidden: a fallback timer reveals
+  // everything if the observer is unavailable, and reduced motion skips the transform entirely.
+  useEffect(() => {
+    const cards = Array.from(document.querySelectorAll('.jb-round'));
+    if (!cards.length) return;
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      cards.forEach((el) => el.classList.add('is-in'));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.15 });
+    cards.forEach((el) => io.observe(el));
+    const fallback = window.setTimeout(() => cards.forEach((el) => el.classList.add('is-in')), 10000);
+    return () => { io.disconnect(); window.clearTimeout(fallback); };
+  }, [stats]);
+
   const c = stats?.counts;
+  // The grace fields are newer than the rest of the payload. When they are absent the
+  // breakdown is unknown, never zero, and the segmented meter is not drawn at all.
+  const breakdown = c && typeof c.inGrace === 'number' && typeof c.openBeforeEnd === 'number' && typeof c.late === 'number'
+    ? { grace: c.inGrace, before: c.openBeforeEnd, overdue: c.late }
+    : null;
   // The settlement sentence comes from the same rule the API uses, so this page and /api/stats
   // cannot describe a grace-window rung differently. Absent fields mean an older read: no sentence.
-  const settle = c && typeof c.inGrace === 'number' && typeof c.openBeforeEnd === 'number'
+  const settle = c && typeof c.inGrace === 'number' && typeof c.openBeforeEnd === 'number' && typeof c.late === 'number'
     ? { settled: c.settled, openBeforeEnd: c.openBeforeEnd, inGrace: c.inGrace, overdue: c.late, pastEndOpen: c.inGrace + c.late }
     : null;
   const split = (() => {
@@ -161,10 +183,87 @@ export default function Proof() {
       <section className="jb-card">
         <div className="jb-eyebrow">Proof</div>
         <h1 className="jb-h2" style={{ marginTop: 4 }}>What is proven, and where to check it</h1>
-        <p className="jb-lead" style={{ marginTop: 10 }}>
-          Nothing on this page is a claim you have to take from us. Each line is either an account you can open in the
-          explorer or a measurement with the method and the date printed next to it.
+        <p className="jb-lead" style={{ marginTop: 8 }}>
+          Nothing on this page is a claim you have to take from us. The live counts are decoded from the program&apos;s own
+          accounts at page load; the historical cards further down are separate, and each carries its own date and
+          signatures.
         </p>
+        {c ? (
+          <div className="jb-verdict" style={{ marginTop: 16 }}>
+            <div className="jb-verdict__main">
+              <div className="jb-verdict__n">
+                {c.settled}<span className="jb-verdict__of">/{c.rungs}</span>
+              </div>
+              <div className="jb-verdict__l">rungs settled on chain, Yes or No, by the program itself</div>
+            </div>
+            <div className="jb-verdict__side">
+              <div className="jb-verdict__row">
+                <span className="jb-verdict__k">Before expiry</span>
+                <span className="jb-verdict__v">{breakdown ? breakdown.before : 'unknown'}</span>
+              </div>
+              <div className="jb-verdict__row">
+                <span className="jb-verdict__k">Waiting to settle, inside the grace</span>
+                <span className="jb-verdict__v">{breakdown ? breakdown.grace : 'unknown'}</span>
+              </div>
+              <div className="jb-verdict__row">
+                <span className="jb-verdict__k">Still open after the grace period</span>
+                <span className="jb-verdict__v">{breakdown ? breakdown.overdue : 'unknown'}</span>
+              </div>
+              <a className="jb-cta" href="#evidence">See the evidence<span aria-hidden="true"> →</span></a>
+            </div>
+          </div>
+        ) : (
+          <div className="jb-verdict jb-verdict--unread" style={{ marginTop: 16 }}>
+            <div className="jb-verdict__main">
+              <div className="jb-verdict__n">—</div>
+              <div className="jb-verdict__l">the read did not answer</div>
+            </div>
+            <div className="jb-verdict__side">
+              <p className="jb-sub" style={{ margin: 0 }}>
+                {statsFailed
+                  ? 'Nothing on this page is a count while the chain read is down: the numbers are unknown, not zero.'
+                  : 'Reading the program’s accounts…'}
+              </p>
+            </div>
+          </div>
+        )}
+        {c && (
+          <div className="jb-meter" style={{ marginTop: 14 }}>
+            {breakdown === null ? (
+              <p className="jb-tiny" style={{ margin: 0 }}>
+                This read did not return the grace fields, so the breakdown is unknown rather than zero.
+              </p>
+            ) : (
+            <>
+            <div className="jb-meter__cells">
+              {Array.from({ length: c.rungs }).map((_, i) => (
+                <span
+                  key={i}
+                  className={
+                    i < c.settled
+                      ? 'jb-meter__c is-settled'
+                      : i < c.settled + breakdown.grace
+                        ? 'jb-meter__c is-grace'
+                        : i < c.settled + breakdown.grace + breakdown.before
+                          ? 'jb-meter__c is-before'
+                          : 'jb-meter__c is-overdue'
+                  }
+                />
+              ))}
+            </div>
+            <div className="jb-meter__key">
+              <span><i className="jb-meter__c is-settled" /> settled {c.settled}</span>
+              <span><i className="jb-meter__c is-grace" /> waiting to settle {breakdown.grace}</span>
+              <span><i className="jb-meter__c is-before" /> before expiry {breakdown.before}</span>
+              <span><i className="jb-meter__c is-overdue" /> open past the grace {breakdown.overdue}</span>
+            </div>
+            </>
+            )}
+          </div>
+        )}
+        {c && settle && (settle.overdue > 0 || settle.inGrace > 0) && (
+          <p className="jb-tiny" style={{ marginTop: 12 }}>{settlementLine(settle)}</p>
+        )}
       </section>
 
       <section className="jb-card">
@@ -201,17 +300,14 @@ export default function Proof() {
                 <div className="jb-fig__n">{c.prints}</div>
                 <p className="jb-fig__note">Rungs with a settlement print written on chain.</p>
               </div>
-              <div className="jb-fig">
-                <div className="jb-fig__l">Settled</div>
-                <div className="jb-fig__n">{c.settled}</div>
-                <p className="jb-fig__note">Rungs the program has settled, Yes or No.</p>
-              </div>
-              <div className="jb-fig">
-                <div className="jb-fig__l">Past the resolve grace, still open</div>
-                <div className="jb-fig__n">{c.late}</div>
-                <p className="jb-fig__note">Rungs whose end passed more than 600 seconds ago with no settlement. Settling is legal on them; inside the grace the program refuses to resolve, which is normal.</p>
-              </div>
             </div>
+            <p className="jb-tiny" style={{ marginTop: 12 }}>
+              Independent users: unknown. Wallets are matched against two recorded lists, and a wallet on neither is
+              unclassified, never counted as a user.
+            </p>
+            <details className="jb-more">
+              <summary className="jb-ev__sum">How these figures were read, and who the wallets are</summary>
+              <div className="jb-ev__body">
             <div className="jb-foot">
               <p className="jb-foot__h">The read behind those figures</p>
               <p className="jb-tiny">
@@ -262,6 +358,8 @@ export default function Proof() {
                 </p>
               )}
             </div>
+              </div>
+            </details>
           </>
         ) : (
           <p className="jb-sub" style={{ marginTop: 8 }}>
@@ -273,45 +371,86 @@ export default function Proof() {
       </section>
 
       <section className="jb-card">
-        <div className="jb-eyebrow">Recovery: frozen rungs, settled on chain</div>
-        <p className="jb-sub" style={{ marginTop: 8 }}>
-          The program refuses to settle on a print it cannot verify, so a rung whose ten-minute settlement window passed
-          with nobody recording a print stays open until someone posts a price update for it from outside the program.
-          That is a real failure and it happened here. <b>{c ? `${c.settled} of ${c.rungs} rungs are settled` : 'The read did not answer, so the settled count is unknown rather than zero'}</b>.{' '}
-          {settle ? settlementLine(settle) : 'The count of rungs past the resolve grace and still open fills in above when the read succeeds.'}{' '}
-          The live ladder&apos;s rungs open on {utcTime(FRIDAY.endTs)}. The three ladders
-          below were closed by hand with an update the pusher had already posted, and without upgrading the program; the 22
-          that had been stuck past their end were closed with signed historical updates fetched from the price service,
-          described under the limit below.
+        <h2 className="jb-h2" id="evidence" tabIndex={-1} style={{ marginTop: 0, marginBottom: 6 }}>
+          Recovery: three frozen rounds, settled on chain
+        </h2>
+        <p className="jb-sub" style={{ marginTop: 10 }}>
+          <b>This was a real failure.</b> Nobody recorded a print inside those ten-minute windows, so the rounds sat open
+          with nothing the program could settle them on. Each was closed afterwards with a signed price update posted from
+          outside the program, and without upgrading the program.
         </p>
-        {RECOVERED.map((r) => (
-          <div key={r.ladder} className="jb-machine" style={{ marginTop: 14 }}>
-            <div><b>Ladder {r.ladder}</b> · window end {r.endTs} · print <b>{r.print}</b> published {r.printPub} ({r.lagSeconds} s after the end)</div>
-            <div>Signed update reused: <a href={explorer(r.vaa)} target="_blank" rel="noreferrer">{r.vaa}</a></div>
-            <div>{r.printTxLabel ?? 'print + record_print ×4'} · <a href={txLink(r.printTx)} target="_blank" rel="noreferrer">{r.printTx}</a> · slot {r.printSlot}</div>
-            {r.resolveTx && (
-              <div>resolve ×4 · <a href={txLink(r.resolveTx)} target="_blank" rel="noreferrer">{r.resolveTx}</a> · slot {r.resolveSlot}</div>
-            )}
-            {r.resolves?.map(([sig, slot], i) => (
-              <div key={sig}>
-                resolve {r.rungs[i]?.[0]} · <a href={txLink(sig)} target="_blank" rel="noreferrer">{sig}</a> · slot {slot}
-              </div>
-            ))}
-            <div>
-              {r.rungs.map(([id, strike, out]) => (
-                <span key={id} className="jb-nowrap" style={{ marginRight: 14 }}>{id}: strike {strike} → {out}</span>
-              ))}
-            </div>
-            <div>Ticket payout on those rungs: {r.pays}</div>
+        <div className="jb-tl" style={{ marginTop: 12 }}>
+          <div className="jb-tl__head">The live ladder&apos;s print window, {utcTime(FRIDAY.endTs).slice(0, 10)}</div>
+          <div className="jb-tl__row">
+            <span className="jb-tl__t">{utcTime(FRIDAY.endTs)}</span>
+            <span className="jb-tl__d">window opens: a Pyth print stamped from this moment can settle the round</span>
           </div>
-        ))}
+          <div className="jb-tl__row">
+            <span className="jb-tl__t">{utcTime(FRIDAY.endTs + 600)}</span>
+            <span className="jb-tl__d">window closes: a print stamped inside it still counts if it is recorded later</span>
+          </div>
+          <div className="jb-tl__row">
+            <span className="jb-tl__t">{utcTime(FRIDAY.endTs + 600)}</span>
+            <span className="jb-tl__d">resolve becomes legal, once a print is stored: before that the program refuses (TooEarly, 21)</span>
+          </div>
+        </div>
+        {RECOVERED.map((r, i) => {
+          const yes = r.rungs.filter(([, , out]) => /yes/i.test(out)).length;
+          const no = r.rungs.length - yes;
+          return (
+            <article key={r.ladder} className="jb-round" style={{ ['--step' as string]: i }}>
+              <div className="jb-round__head">
+                <span className="jb-round__no">{String(i + 1).padStart(2, '0')}</span>
+                <div className="jb-round__id">
+                  <div className="jb-round__k">Ladder {r.ladder}</div>
+                  <div className="jb-round__v">print {r.print} · {r.lagSeconds} s after the end</div>
+                </div>
+                <div className="jb-round__tally">
+                  <div className="jb-split" aria-hidden="true">
+                    <span className="jb-split__yes" style={{ flexGrow: yes || 0.0001 }} />
+                    <span className="jb-split__no" style={{ flexGrow: no || 0.0001 }} />
+                  </div>
+                  <span className="jb-tag jb-tag--yes">{yes} YES</span>
+                  <span className="jb-tag jb-tag--no">{no} NO</span>
+                </div>
+              </div>
+              <p className="jb-round__pays">Payout on those rungs: {r.pays}</p>
+              <details className="jb-ev">
+                <summary className="jb-ev__sum">The update, the print and the resolves</summary>
+                <div className="jb-ev__body">
+                  <div className="jb-machine">
+                    <div>Window end {r.endTs} · print <b>{r.print}</b> published {r.printPub}</div>
+                    <div>Signed update reused: <a href={explorer(r.vaa)} target="_blank" rel="noreferrer">{r.vaa}</a></div>
+                    <div>{r.printTxLabel ?? 'print + record_print ×4'} · <a href={txLink(r.printTx)} target="_blank" rel="noreferrer">{r.printTx}</a> · slot {r.printSlot}</div>
+                    {r.resolveTx && (
+                      <div>resolve ×4 · <a href={txLink(r.resolveTx)} target="_blank" rel="noreferrer">{r.resolveTx}</a> · slot {r.resolveSlot}</div>
+                    )}
+                    {r.resolves?.map(([sig, slot], k) => (
+                      <div key={sig}>
+                        resolve {r.rungs[k]?.[0]} · <a href={txLink(sig)} target="_blank" rel="noreferrer">{sig}</a> · slot {slot}
+                      </div>
+                    ))}
+                    <div>
+                      {r.rungs.map(([id, strike, out]) => (
+                        <span key={id} className="jb-nowrap" style={{ marginRight: 14 }}>{id}: strike {strike} → {out}</span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </article>
+          );
+        })}
         <p className="jb-tiny" style={{ marginTop: 12 }}>
           The price is not ours, and the outcome follows from the print rather than from anyone&apos;s say-so: <code>record_print</code> accepts a print only when
           <span className="jb-nowrap"> end ≤ publish_time ≤ end + 600 s</span>, and every print above sits inside that bound
           (11 s, 26 s and 284 s after their end). On ladder 1796651749 an earlier in-window print had already gone by the time we
           reached it; the one we could recover gives the same three-Yes-one-No outcome.
         </p>
-        <p className="jb-sub" style={{ marginTop: 10 }}>
+        <details className="jb-more">
+          <summary className="jb-ev__sum">How the recovery was done, and what it does not prove</summary>
+          <div className="jb-ev__body">
+        <p className="jb-sub">
           <b>The limit, stated plainly.</b> This recovery is not permissionless in the way that matters: it needs a price
           source from outside the program. Closing a missed window means obtaining a signed update for that window&apos;s
           seconds, and for the last 22 rungs that was a keyed historical call to the Hermes-compatible endpoint, one signed
@@ -344,99 +483,160 @@ export default function Proof() {
           instead; the pm-AMM returned <span className="jb-mono">&quot;Settled: 1607420 USDC paid&quot;</span> and the
           same for the other two rungs. A simulation is not a payment, and this page does not claim one.
         </p>
+          </div>
+        </details>
       </section>
 
       <section className="jb-card">
-        <div className="jb-eyebrow">What the ticket's maximum actually is</div>
+        <div className="jb-eyebrow">What the ticket&apos;s maximum actually is</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
-          The rungs are independent pools, so the ticket&apos;s advertised maximum is a price artefact rather than a
-          product feature: the same $4 buys 6.69 YES at a parity open and 21.34 on the live ladder. The payout moves with
-          every trade and is not a fixed return. Saying so is cheaper than being asked, and it makes the live figure below
-          mean something.
+          The advertised maximum is a price artefact, not a fixed return: the payout moves with every trade.
         </p>
+        <details className="jb-more">
+          <summary className="jb-ev__sum">Why the maximum moves</summary>
+          <div className="jb-ev__body">
+            <p className="jb-sub">
+              The rungs are independent pools, so the same $4 buys 6.69 YES at a parity open and 21.34 on the live ladder.
+              Saying so is cheaper than being asked, and it makes the live figure above mean something.
+            </p>
+          </div>
+        </details>
       </section>
 
       <section className="jb-card">
         <div className="jb-eyebrow">The rule, run over 52 weeks of real prices</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
-          Over the 52 weeks from 12 December 2025 to 4 December 2026, the resolution rule settled 208 rung-rounds on
-          real Pyth SOL/USD prices: 34 YES and 174 NO. The +3% rung cleared 17 times in 52 weeks, +6% nine times, +9%
-          five and +12% three. Every week produced a print inside its ten-minute window, so the rule never failed for
-          want of data; the devnet rounds that went unsettled did so because nobody recorded a print, which is an
-          operator failure and not a property of the rule. Twenty-six of the 52 weeks settle on the exact signed update
-          the program would consume; the other twenty-six predate Pyth&apos;s historical update store and use
-          Pyth&apos;s own one-minute bar open instead, which at the minute boundaries these ladders use matches the
-          signed print exactly in every case where both exist. This is a backtest of the rule, not a record of trading:
-          it contains no positions, no payouts and no counterparties, and it is not evidence that anyone used the
-          product.
+          208 rung-rounds on real Pyth SOL/USD prices: 34 YES and 174 NO, and every week produced a print inside its window.
+          This is a backtest of the rule, not a record of trading: no positions, no payouts, no counterparties, and not
+          evidence that anyone used the product.
         </p>
-        <p className="jb-sub" style={{ marginTop: 8 }}>
-          One difference between the backtest and the shipped product, stated rather than left out: the backtest opens
-          each ladder at the moment the previous one settled, so each ladder runs a full week, while the shipped
-          product opens ladders by hand a few days before expiry and so gives the strike a shorter runway.
-        </p>
-        <p className="jb-tiny" style={{ marginTop: 8 }}>
-          The script and its output are in the repo:{' '}
-          <a className="jb-tiny jb-link" href={BACKTEST_HREF} target="_blank" rel="noreferrer">backtest/README.md</a>, with{' '}
-          <a className="jb-tiny jb-link" href="https://github.com/mohamedwael201193/jumpback/blob/main/backtest/resolve-backtest.json" target="_blank" rel="noreferrer">the row-by-row JSON</a>{' '}
-          it produces. Every row can be checked without a key; the script only needs PYTH_API_KEY to re-fetch.
-        </p>
+        <details className="jb-more">
+          <summary className="jb-ev__sum">The full backtest, its method and its limits</summary>
+          <div className="jb-ev__body">
+            <p className="jb-sub">
+              Over the 52 weeks from 12 December 2025 to 4 December 2026 the resolution rule settled 208 rung-rounds: 34 YES
+              and 174 NO. The +3% rung cleared 17 times in 52 weeks, +6% nine times, +9% five and +12% three. Every week
+              produced a print inside its ten-minute window, so the rule never failed for want of data; the devnet rounds
+              that went unsettled did so because nobody recorded a print, which is an operator failure and not a property
+              of the rule. Twenty-six of the 52 weeks settle on the exact signed update the program would consume; the other
+              twenty-six predate Pyth&apos;s historical update store and use Pyth&apos;s own one-minute bar open instead,
+              which at the minute boundaries these ladders use matches the signed print exactly in every case where both
+              exist. This is a backtest of the rule, not a record of trading: it contains no positions, no payouts and no
+              counterparties, and it is not evidence that anyone used the product.
+            </p>
+            <p className="jb-sub">
+              One difference from the shipped product, stated rather than left out: the backtest opens each ladder at the
+              moment the previous one settled, so each ladder runs a full week, while the shipped product opens ladders by
+              hand a few days before expiry and so gives the strike a shorter runway.
+            </p>
+            <p className="jb-tiny">
+              The script and its output are in the repo:{' '}
+              <a className="jb-tiny jb-link" href={BACKTEST_HREF} target="_blank" rel="noreferrer">backtest/README.md</a>, with{' '}
+              <a className="jb-tiny jb-link" href="https://github.com/mohamedwael201193/jumpback/blob/main/backtest/resolve-backtest.json" target="_blank" rel="noreferrer">the row-by-row JSON</a>{' '}
+              it produces. Every row can be checked without a key; the script only needs PYTH_API_KEY to re-fetch.
+            </p>
+          </div>
+        </details>
       </section>
 
       <section className="jb-card">
         <div className="jb-eyebrow">The programs</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
-          Jumpback is three on-chain programs and nothing else: this ticket program, the pm-AMM pricing program, and the
-          Pyth receiver that holds the price. Every signature on this page resolves on devnet; `npm run verify:chain`
-          re-derives the program&apos;s build hash and re-checks the recorded transactions.
+          Three on-chain programs and nothing else: this ticket program, the pm-AMM that prices it, and the Pyth receiver
+          that holds the price. Every address opens in the explorer.
         </p>
-        <div className="jb-machine" style={{ marginTop: 10 }}>
-          <div>Ladders and tickets · <a href={explorer(PROGRAM_ID)} target="_blank" rel="noreferrer">{PROGRAM_ID}</a></div>
-          <div>pm-AMM pricing · <a href={explorer(PMAMM)} target="_blank" rel="noreferrer">{PMAMM}</a></div>
-          <div>Pyth SOL/USD feed · <a href={explorer(PYTH)} target="_blank" rel="noreferrer">{PYTH}</a></div>
-        </div>
+        <details className="jb-more">
+          <summary className="jb-ev__sum">The addresses, and how to re-check the build</summary>
+          <div className="jb-ev__body">
+            <p className="jb-sub">
+              Every signature on this page resolves on devnet; <code>npm run verify:chain</code> re-derives the
+              program&apos;s build hash and re-checks the recorded transactions.
+            </p>
+            <div className="jb-machine" style={{ marginTop: 10 }}>
+              <div>Ladders and tickets · <a href={explorer(PROGRAM_ID)} target="_blank" rel="noreferrer">{PROGRAM_ID}</a></div>
+              <div>pm-AMM pricing · <a href={explorer(PMAMM)} target="_blank" rel="noreferrer">{PMAMM}</a></div>
+              <div>Pyth SOL/USD feed · <a href={explorer(PYTH)} target="_blank" rel="noreferrer">{PYTH}</a></div>
+            </div>
+          </div>
+        </details>
       </section>
 
       <section className="jb-card">
         <div className="jb-eyebrow">The settle rule</div>
-        <p className="jb-sub" style={{ marginTop: 8 }}>
-          Each rung is a separate binary market with its own pools: it pays $1.00 per YES token if the settlement price
-          printed after the ladder ends is above that rung&apos;s strike, and $0.00 if it is not. The four rungs do not
-          share a pool and are not a spread, so one rung can pay while the others do not. A ticket holds YES on all four
-          and settles rung by rung; it never pays less than zero. The $4.05 maximum cost is the app&apos;s own guard, not the
-          program&apos;s: the program compares the spend against a pre-buy balance the client supplies, so its check can only
-          be as accurate as that number, and there is no cap the chain enforces.
-        </p>
-        <p className="jb-tiny" style={{ marginTop: 8 }}>
-          A binary market converges to 0 or 1 as the settlement print approaches, not to the strike. What the pm-AMM&apos;s
-          liquidity scaling buys is a thinner price impact earlier in the week, which is the reason this product is
-          weekly rather than hourly.
-        </p>
+        <div className="jb-facts" style={{ marginTop: 10 }}>
+          <div className="jb-fact">
+            <div className="jb-fact__n">$1.00</div>
+            <div className="jb-fact__l">paid per YES token when the printed price finishes above that rung&apos;s strike, and $0.00 when it does not</div>
+          </div>
+          <div className="jb-fact">
+            <div className="jb-fact__n">4</div>
+            <div className="jb-fact__l">separate pools, settled rung by rung, so one can pay while the others do not</div>
+          </div>
+          <div className="jb-fact">
+            <div className="jb-fact__n">$4.05</div>
+            <div className="jb-fact__l">the app&apos;s own cost guard, not a limit the chain enforces</div>
+          </div>
+        </div>
+        <details className="jb-more">
+          <summary className="jb-ev__sum">How the payout and the cost guard actually work</summary>
+          <div className="jb-ev__body">
+            <p className="jb-sub">
+              Each rung is a separate binary market with its own pools: it pays $1.00 per YES token if the settlement price
+              printed after the ladder ends is above that rung&apos;s strike, and $0.00 if it is not. The four rungs do not
+              share a pool and are not a spread. A ticket holds YES on all four and settles rung by rung; it never pays less
+              than zero. The maximum cost is the app&apos;s guard, not the program&apos;s: the program compares the spend
+              against a pre-buy balance the client supplies, so its check can only be as accurate as that number.
+            </p>
+            <p className="jb-tiny">
+              A binary market converges to 0 or 1 as the settlement print approaches, not to the strike. What the
+              pm-AMM&apos;s liquidity scaling buys is a thinner price impact earlier in the week, which is the reason this
+              product is weekly rather than hourly.
+            </p>
+          </div>
+        </details>
       </section>
 
       <section className="jb-card">
         <div className="jb-eyebrow">Recorded measurements, frozen and dated</div>
         <p className="jb-sub" style={{ marginTop: 8 }}>
-          This block is a capture, not a live read, and nothing in it is a statement about now. It was taken on
-          2026-12-08 at 05:31:21 UTC at finalized slot 530718240. The live block above is the number to quote; this one is
-          here so the earlier read can be checked against the same accounts.
+          A capture from 2026-12-08 at 05:31:21 UTC, at finalized slot 530718240: not a live read, and not a statement
+          about now. The live block above is the number to quote; this one lets the earlier read be checked against the
+          same accounts.
         </p>
-        <div className="jb-machine" style={{ marginTop: 10 }}>
-          <div>Live now: {c ? `${c.tickets} tickets from ${c.wallets} buying wallets` : 'not read'} at the slot in the block above. This capture, 2026-12-08 05:31:21 UTC, recorded 19 tickets from 5 buying wallets, 76.000000 mUSDC of reported spend and 1.520000 mUSDC of fee derived as 76.000000 x 2%</div>
-          <div>34 rounds were past their end time and still open, has_print 0 on every one, across 9 ladders · read from the program at 2026-12-08T05:44:30Z, finalized slot 530721531</div>
-          <div>2,627 transactions had come back with an error · 2,433 of them were one probe loop we ran on 7 December · then 161 PriceBeforeEnd, 15 TooEarly, 7 TicketTokensMissing, 7 MaxCostExceeded, 3 PrintNotEarlier, 1 NotOpen</div>
-          <div>Each of those refusals was the program declining something it could not verify: a print stamped before the end, a print past the settlement window, a reported spend over the cap the caller passed in, a token account it could not read. The cost check reads a pre-buy balance the caller supplies, so the cap is the app's, twice over: the app refuses to build the purchase and the program refuses the number it is given.</div>
-          <div>The published buyer wallet was funded in one transaction signed by the mUSDC mint authority: 1,000 mUSDC,
-            5Y21kDPwfFyypW4GXVQoV91VSsjubavffES6oDqSFsR4yBs4gM2k2gufdaopKaumtmhm74aVVgf6smKCQbbzUASN</div>
+        <div className="jb-facts" style={{ marginTop: 10 }}>
+          <div className="jb-fact">
+            <div className="jb-fact__n">19</div>
+            <div className="jb-fact__l">tickets from 5 buying wallets at 2026-12-08 05:31:21 UTC</div>
+          </div>
+          <div className="jb-fact">
+            <div className="jb-fact__n">76.000000</div>
+            <div className="jb-fact__l">mUSDC of reported spend, with 1.520000 mUSDC of fee derived as 76.000000 × 2%</div>
+          </div>
+          <div className="jb-fact">
+            <div className="jb-fact__n">34</div>
+            <div className="jb-fact__l">rounds past their end and still open at that capture, has_print 0 on every one</div>
+          </div>
         </div>
-        <p className="jb-tiny" style={{ marginTop: 8 }}>
+        <p className="jb-sub" style={{ marginTop: 10 }}>
           The recovery section above is why this capture no longer matches: it recorded 34 open past-end rungs, and every
-          one of them has since been settled. Who bought is classified live in the block above, against both records, and is
-          the only place to read it.
+          one of them has since been settled. Who bought is classified live in the block above, against both records, and
+          that block is the only place to read it.
         </p>
+        <details className="jb-more">
+          <summary className="jb-ev__sum">The refusals, the buyer wallet and the exact slots</summary>
+          <div className="jb-ev__body">
+            <div className="jb-machine">
+              <div>34 rounds were past their end time and still open, has_print 0 on every one, across 9 ladders · read from the program at 2026-12-08T05:44:30Z, finalized slot 530721531</div>
+              <div>2,627 transactions had come back with an error · 2,433 of them were one probe loop we ran on 7 December · then 161 PriceBeforeEnd, 15 TooEarly, 7 TicketTokensMissing, 7 MaxCostExceeded, 3 PrintNotEarlier, 1 NotOpen</div>
+              <div>Each of those refusals was the program declining something it could not verify: a print stamped before the end, a print past the settlement window, a reported spend over the cap the caller passed in, a token account it could not read. The cost check reads a pre-buy balance the caller supplies, so the cap is the app&apos;s, twice over: the app refuses to build the purchase and the program refuses the number it is given.</div>
+              <div>The published buyer wallet was funded in one transaction signed by the mUSDC mint authority: 1,000 mUSDC,
+                5Y21kDPwfFyypW4GXVQoV91VSsjubavffES6oDqSFsR4yBs4gM2k2gufdaopKaumtmhm74aVVgf6smKCQbbzUASN</div>
+            </div>
+          </div>
+        </details>
       </section>
 
-      <Link className="jb-btn jb-btn--ghost" to="/app">Back to overview</Link>
+      <Link className="jb-btn jb-btn--ghost jb-btn--onfield" to="/app">Back to overview</Link>
     </div>
   );
 }
