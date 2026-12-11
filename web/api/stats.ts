@@ -8,7 +8,7 @@
 // Nothing is cached and nothing is typed by hand: every figure below is decoded at request
 // time from the accounts on devnet, and readSlot says where.
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { RESOLVE_GRACE_SECONDS, settlementCounts, settlementLine } from "../src/chain/settlement";
+import { RESOLVE_GRACE_SECONDS, settlementCounts, settlementLine } from "../src/chain/settlement.js";
 
 const RPC = process.env.SOLANA_RPC_URL || "https://api.devnet.solana.com";
 const PROGRAM = "9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa";
