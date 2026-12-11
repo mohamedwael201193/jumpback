@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { explorer, PROGRAM_ID } from '../chain/census';
 import { FRIDAY } from '../chain/friday';
 import { utcTime } from '../chain/settle';
+import { settlementLine } from '../chain/settlement';
 
 const PMAMM = 'GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y';
 const PYTH = '7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE';
@@ -18,7 +19,7 @@ type AuditPurchase = { wallet: string; ticket: string; createdAt: string; note?:
 // One live read of the API, which reads the program's own accounts on every request.
 // Every count on this page comes from this object; nothing is typed in.
 interface Stats {
-  counts: { tickets: number; rungs: number; prints: number; settled: number; late: number; ladders: number; wallets: number };
+  counts: { tickets: number; rungs: number; prints: number; settled: number; late: number; inGrace?: number; openBeforeEnd?: number; ladders: number; wallets: number };
   buyingWallets?: string[];
   records?: { team: { pubkey: string; class?: string }[] | null; audit: AuditPurchase[] | null };
   readSlot: number;
@@ -126,6 +127,11 @@ export default function Proof() {
     return () => { live = false; };
   }, []);
   const c = stats?.counts;
+  // The settlement sentence comes from the same rule the API uses, so this page and /api/stats
+  // cannot describe a grace-window rung differently. Absent fields mean an older read: no sentence.
+  const settle = c && typeof c.inGrace === 'number' && typeof c.openBeforeEnd === 'number'
+    ? { settled: c.settled, openBeforeEnd: c.openBeforeEnd, inGrace: c.inGrace, overdue: c.late, pastEndOpen: c.inGrace + c.late }
+    : null;
   const split = (() => {
     const list = stats?.buyingWallets;
     const teamList = stats?.records?.team;
@@ -201,9 +207,9 @@ export default function Proof() {
                 <p className="jb-fig__note">Rungs the program has settled, Yes or No.</p>
               </div>
               <div className="jb-fig">
-                <div className="jb-fig__l">Past end, still open</div>
+                <div className="jb-fig__l">Past the resolve grace, still open</div>
                 <div className="jb-fig__n">{c.late}</div>
-                <p className="jb-fig__note">Rungs whose window has closed with no settlement.</p>
+                <p className="jb-fig__note">Rungs whose end passed more than 600 seconds ago with no settlement. Settling is legal on them; inside the grace the program refuses to resolve, which is normal.</p>
               </div>
             </div>
             <div className="jb-foot">
@@ -271,10 +277,9 @@ export default function Proof() {
         <p className="jb-sub" style={{ marginTop: 8 }}>
           The program refuses to settle on a print it cannot verify, so a rung whose ten-minute settlement window passed
           with nobody recording a print stays open until someone posts a price update for it from outside the program.
-          That is a real failure and it happened here. <b>Every rung whose window has closed is settled:{' '}
-          {c ? `${c.settled} of ${c.rungs}` : 'all of them'}</b>. The {c ? c.rungs - c.settled : 'few'} that are not settled are
-          the live ladder&apos;s rungs, whose windows have not opened yet: they open on {utcTime(FRIDAY.endTs)}, and the count
-          of rungs past their end and still open in the block above is the number to check that against. The three ladders
+          That is a real failure and it happened here. <b>{c ? `${c.settled} of ${c.rungs} rungs are settled` : 'The read did not answer, so the settled count is unknown rather than zero'}</b>.{' '}
+          {settle ? settlementLine(settle) : 'The count of rungs past the resolve grace and still open fills in above when the read succeeds.'}{' '}
+          The live ladder&apos;s rungs open on {utcTime(FRIDAY.endTs)}. The three ladders
           below were closed by hand with an update the pusher had already posted, and without upgrading the program; the 22
           that had been stuck past their end were closed with signed historical updates fetched from the price service,
           described under the limit below.

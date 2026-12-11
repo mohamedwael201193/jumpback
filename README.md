@@ -19,6 +19,7 @@ Live on devnet: **[jumpback-rho.vercel.app](https://jumpback-rho.vercel.app)** �
 
 - [What it looks like](#what-it-looks-like)
 - [How it works](#how-it-works)
+- [Why the pm-AMM](#why-the-pm-amm)
 - [How a ladder moves](#how-a-ladder-moves)
 - [Where the money goes](#where-the-money-goes)
 - [Who bought](#who-bought)
@@ -47,7 +48,7 @@ Five screens of the running app, captured on 8 December 2026.
 
 ![The proof page](docs/images/proof.jpg)
 
-*The proof page, read from the program's own accounts at page load: `28` tickets bought, `12` buying wallets, `20` ladders created, `50` rungs, `46` prints recorded, `46` settled, `0` past their end and still open. The line under the counters is the same read at finalized slot `530873133`, 2026-12-08 15:50:34 UTC, with the buying wallets split by what the repo can prove about each one.*
+*The proof page, read from the program's own accounts at page load: `28` tickets bought, `12` buying wallets, `20` ladders created, `50` rungs, `46` prints recorded, `46` settled, and `0` under the label this capture carries, "Past end, still open" (the page now labels that figure "Past the resolve grace, still open", and the wording under it no longer calls an open rung a defect). The line under the counters is the same read at finalized slot `530873133`, 2026-12-08 15:50:34 UTC, with the buying wallets split by what the repo can prove about each one.*
 
 ![The settle page](docs/images/settle.jpg)
 
@@ -67,6 +68,18 @@ The ladder opens on one Pyth SOL/USD print, which the program stores on chain as
 
 From the pools. Each rung is a plain binary market on the official pm-AMM, and a rung's YES price is whatever its pool quotes: the app asks each pool what 1 mUSDC buys, prints the answer with the slot it read it at, and that is the price you pay. `create_round` sets each market's opening price through the pm-AMM's `initial_price_bps` argument, within the program's bounds and on the correct side of parity for that rung's offset, and trading moves it from there. The four pools are shallow, so a $4.00 ticket moves them, which is why the app quotes all four together and stamps the slot rather than printing a price that ages.
 
+### Why the pm-AMM
+
+A ticket needs four binary claims on one print, each priced at the moment a buyer looks, each buyable without a counterparty waiting on the other side, and each settleable by a program rather than by us. The pm-AMM is what this build uses for those four markets, and the integration is the settlement path rather than a wrapper around it:
+
+- One Pyth print sets four strikes, and each strike is its own binary market on the pm-AMM, created by CPI from the round's own `auth` PDA.
+- Each buy is a swap into YES against that market's own pool, and the price the app shows is that pool's quote at the slot it was read, not a model's probability.
+- `resolve` takes no outcome from its caller: the program derives the side from the stored print and the strike and passes it to the pm-AMM's `resolve_market`, signed by the same `auth` PDA.
+- A winning token redeems at 1 mUSDC through `claim_winnings`, which the holder signs.
+- The pm-AMM's 2 percent fee sits inside each swap. On the swaps we decoded from the chain, a 1.00 mUSDC swap moved 0.98 into the pool vault and 0.01 to each of the two fee accounts the pm-AMM keeps, which is the 2 percent split in the program's own numbers rather than ours.
+
+What this build does not claim about the market maker: we did not benchmark it against other mechanisms, and nothing here is a measured comparison. The pools are ours and they are shallow, so a $4 ticket moves them; that is why the app quotes all four together, stamps the slot, and prints the payout it would actually fill rather than a fixed return.
+
 ### What the print is
 
 The print is a Pyth SOL/USD price whose `publish_time` falls inside `[end, end + 600 s]`: the ladder's end, plus up to ten minutes. `record_print` is permissionless and takes a full `PriceUpdateV2` from the Pyth receiver with the SOL/USD feed id and a confidence of at most 1 percent; it stores the price and its `publish_time` in the round. It refuses a print stamped before the end (`PriceBeforeEnd`, 22), a print more than 600 seconds past it (`PrintTooLate`, 31), and a print stamped at or after the one already stored (`PrintNotEarlier`, 24). Resolution is what closes the choice: `resolve` refuses to settle until `end + 600 s` has passed (`TooEarly`, 21), so the window is over before any outcome is written, and once a round is settled `record_print` refuses with `NotOpen` (20).
@@ -77,7 +90,7 @@ The window bounds the print's timestamp, not the moment it is recorded: `record_
 
 ### How a payout is claimed
 
-`resolve` settles each rung's pm-AMM market and takes no outcome argument: the program reads the stored print and the strike, decides YES when the print is strictly above the strike (a tie is NO), and signs the pm-AMM's `resolve_market` with that round's own `auth` PDA. A winning token then redeems at 1 mUSDC. `claim_winnings` pays it, closes the position so the same winnings cannot be claimed twice, and the pm-AMM requires the signature of the token account's owner, so the payout is always the holder's own transaction. The [settle page](https://jumpback-rho.vercel.app/app/settle) builds that call for the wallet it holds, shows the amount that wallet holds on the winning side, and prints the signature it lands with.
+`resolve` settles each rung's pm-AMM market and takes no outcome from its caller: the program reads the stored print and the strike, derives YES when the print is strictly above the strike (a tie is NO), and passes that derived side to the pm-AMM's `resolve_market`, signed by that round's own `auth` PDA. A winning token then redeems at 1 mUSDC. `claim_winnings` pays it, closes the position so the same winnings cannot be claimed twice, and the pm-AMM requires the signature of the token account's owner, so the payout is always the holder's own transaction. The [settle page](https://jumpback-rho.vercel.app/app/settle) builds that call for the wallet it holds, shows the amount that wallet holds on the winning side, and prints the signature it lands with.
 
 ## How a ladder moves
 
@@ -172,10 +185,11 @@ Counted by running the suites on 8 December 2026, not by reading the files.
 | Resolver, in LiteSVM against the deployed binaries | [`program/tests/resolver.test.mjs`](program/tests/resolver.test.mjs) | 18 | The ladder's minimum duration; S0 captured from the Pyth account; the strike computed on chain; the pm-AMM market created by CPI; a buy that records what was paid; a print accepted exactly at `end` and exactly at `end + 600`; a print before the end refused (22); a print past the window refused (31); a later print refused and an earlier one replacing it (24); permissionless resolve setting YES above the strike and refusing a second resolve; a print exactly on the strike settling NO with a claim that pays nothing; a claim paying exactly `tokens_per_rung` on a winner and zero on a loser; a buy above `max_cost` refused (28); a ticket refused when a rung holds too few YES (29); `record_print` refused once the round is resolved (20); `resolve` refused until the recording window has closed (21); a claim closing the position so the same winnings cannot be claimed twice; the pm-AMM's 2 percent fee taken out of the buy and split DAO, creator, pool | `cd program/tests && npm test` |
 | Opening price | [`program/tests/initial-price.test.mjs`](program/tests/initial-price.test.mjs) | 2 | `create_round` passes an explicit opening price through, with four prices monotone in the strike, and still accepts a caller that omits the field | `cd program/tests && npm test` |
 | Settlement ports | [`web/src/chain/settle.test.ts`](web/src/chain/settle.test.ts) | 7 | The app's `claim_winnings` instruction is byte-identical to the SDK's; the claim amount is the last u64 of the data; `record_print` is tag 2 with the caller signing; `resolve` is tag 1 with no outcome argument; the window is closed before the end, open inside `[end, end + 600]`, and closed one second past it | `cd web && npm test` |
+| Settlement state rule | [`web/src/chain/settlement.test.ts`](web/src/chain/settlement.test.ts) | 7 | The one rule the API and the pages share for an open rung: an unread census counts as nothing rather than as a problem; a rung whose end has not arrived is not counted; the first 600 seconds after the end are the resolve grace, its last second included; past that a rung is counted as still open; a settled rung is never counted; one mixed read keeps grace and still-open apart | `cd web && npm test` |
 | Ladder and ticket ports | [`web/src/chain/friday.test.ts`](web/src/chain/friday.test.ts) | 4 | The strikes match `S0 × (10000 + bps) / 10000` exactly; u64 little-endian encoding; the rung-1 swap instruction is byte-identical to the SDK's; `create_ticket` carries the right discriminator, key order and data length | `cd web && npm test` |
 | Purchase runner | [`web/src/ui/purchase.test.ts`](web/src/ui/purchase.test.ts) | 4 | A stale blockhash is retried and the landing signature returned; a program refusal is not retried; nothing is resent when the wallet never answered; the signature is kept on the error when a sent transaction never confirms | `cd web && npm test` |
 
-Totals from those runs: **20 program cases, 15 app cases, 35 in all, none failing.** The program suite is pinned to the binary devnet is running: `fetch-binaries.mjs` pulls the deployed resolver and refuses to run if its sha256 is not `9077f825…` at 113,168 bytes. The same suite runs in CI on every push that touches `program/` (`.github/workflows/program-build.yml`, job `tests`); the workflow's other job builds the program with the SBF toolchain and publishes the `.so` as an artifact. Nothing in that workflow deploys anything.
+Totals from those runs: **20 program cases, 22 app cases, 42 in all, none failing.** The program suite is pinned to the binary devnet is running: `fetch-binaries.mjs` pulls the deployed resolver and refuses to run if its sha256 is not `9077f825…` at 113,168 bytes. The same suite runs in CI on every push that touches `program/` (`.github/workflows/program-build.yml`, job `tests`); the workflow's other job builds the program with the SBF toolchain and publishes the `.so` as an artifact. Nothing in that workflow deploys anything.
 
 ## Run it yourself
 
@@ -200,7 +214,7 @@ A successful run prints the Vite banner and the local address: `VITE v5.4.21  re
 cd web && npm test
 ```
 
-A successful run prints `Test Files  3 passed (3)` and `Tests  15 passed (15)`, in about four seconds.
+A successful run prints `Test Files  4 passed (4)` and `Tests  22 passed (22)`, in about four seconds.
 
 **Run the program tests against the deployed binary.**
 

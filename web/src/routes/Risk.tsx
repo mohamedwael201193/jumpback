@@ -74,7 +74,8 @@ export default function RiskPage() {
           method. It needs a price source outside the program, which is not something the program can do for itself. If
           none is ever recorded, the rung never settles, resolve reverts with NoPrint (23), and nothing refunds the money.
           This is not hypothetical: rounds on devnet have been in that state, and each has since been closed that way. The
-          proof page's live count, under "Past end, still open", is the number to quote, and at the last read it was 0.
+          proof page's live count, under "Past the resolve grace, still open", is the number to quote; this page does not
+          restate it, because a number written here would go stale while the chain moved.
         </Risk>
         <Risk n={2} title="The print rule bounds the choice; it does not make the deciding print unique.">
           Inside the window a later print is refused (PrintNotEarlier, Custom 24) and an earlier one replaces it, so the
@@ -105,7 +106,7 @@ export default function RiskPage() {
           fixed amount" would be the wrong sentence; this is what the amount does.
         </Risk>
         <Risk n={5} title="The program is upgradeable.">
-          The settlement path has no team key: resolve takes no outcome argument and is signed by a program PDA. The
+          The settlement path has no team key: resolve takes no outcome from its caller (it derives the side from the stored print and passes it to the market maker) and is signed by a program PDA. The
           upgrade path does: the ProgramData authority is a burner key we hold, and whoever holds it can replace the code.
           That is a real trust assumption for anything that depends on this program, and it is stated rather than glossed.
         </Risk>
@@ -150,7 +151,7 @@ export default function RiskPage() {
         <Risk n={13} title="The build warns about stack frames in a dependency.">
           The SBF verifier prints stack-frame warnings for the ed25519 functions in crypto_common, frames of roughly 4.2k
           to 8.3k bytes against a 4k limit. They are in dependency code, they were present before the opening-price change,
-          and the binary that carries them passes all seventeen tests. They are left alone deliberately rather than tidied
+          and the binary that carries them passes all twenty program tests. They are left alone deliberately rather than tidied
           at the deadline, and they are stated here rather than left for a reader of the build log to find.
         </Risk>
       </section>

@@ -251,6 +251,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     seen.add(key);
     return res.status(200).json({ sig: sent, mode, amount: mode === "sol" ? DRIP_SOL : DRIP_USDC });
   } catch (e: any) {
-    return res.status(502).json({ error: String(e?.message || e).slice(0, 220), stack: String(e?.stack || "").split("\n").slice(0,5).join(" | ") });
+    return res.status(502).json({ error: String(e?.message || e).slice(0, 220) });
   }
 }

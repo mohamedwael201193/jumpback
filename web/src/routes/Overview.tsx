@@ -10,6 +10,7 @@ import DemoBudget from '../ui/DemoBudget';
 import { impliedFair } from '../landing/card';
 import Journey, { type Step } from '../ui/Journey';
 import { useCountdown, useFridayQuote, useLivePrice } from '../ui/useLive';
+import { settlementCounts, settlementLine } from '../chain/settlement';
 import { FRIDAY, endClock, endLabel, ticketPda } from '../chain/friday';
 import { fetchCensus, type Census } from '../chain/census';
 import TractionSplit from '../ui/TractionSplit';
@@ -49,12 +50,17 @@ export default function Overview() {
   const counts = useMemo(() => {
     const rounds = census?.rounds ?? [];
     const now = Date.now() / 1000;
+    // The same rule the API uses: inside the 600 s resolve grace an unsettled rung is
+    // normal, and only a rung past the grace is counted as late.
+    const settle = settlementCounts(rounds.map((r) => ({ endTs: r.endTs, settled: r.state === 1 })), now);
     return {
       tickets: census?.tickets.length ?? 0,
       rungs: rounds.length,
       prints: rounds.filter((r) => r.hasPrint).length,
-      settled: rounds.filter((r) => r.state === 1).length,
-      late: rounds.filter((r) => r.state === 0 && r.endTs < now).length,
+      settled: settle.settled,
+      late: settle.overdue,
+      inGrace: settle.inGrace,
+      settle,
       wallets: new Set((census?.tickets ?? []).map((t) => t.owner)).size,
     };
   }, [census]);
@@ -308,14 +314,18 @@ export default function Overview() {
                 ? '—'
                 : censusUnread
                   ? 'The chain read did not answer. These are not counts of anything.'
-                  : `${counts.tickets} tickets bought · ${counts.rungs} rungs created · ${counts.prints} prints recorded · ${counts.settled} settled · ${counts.late} open past their end`}
+                  : `${counts.tickets} tickets bought · ${counts.rungs} rungs created · ${counts.prints} prints recorded · ${counts.settled} settled · ${counts.late} open past the resolve grace`}
             </div>
             <p className="jb-tiny">
-              {censusUnread
-                ? 'read from the program at page load, and that read failed, so nothing in this panel is a count; it retries every fifteen seconds.'
-                : `read from the program at page load: ${counts.tickets} tickets from ${counts.wallets} wallets.`} Which wallet is ours and which is a visitor's is classified on the proof page against the recorded list in api/src/team-wallets.json, and that page prints the split with the slot it was read at. Every rung is an account you can open in the{' '}
-              <a className="jb-link" href="https://explorer.solana.com/address/9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa?cluster=devnet" target="_blank" rel="noreferrer">devnet explorer</a>.
-              The rungs past their end are the settlement defect, stated rather than hidden.
+              {censusUnread ? (
+                'read from the program at page load, and that read failed, so nothing in this panel is a count; it retries every fifteen seconds.'
+              ) : (
+                <>
+                  {`read from the program at page load: ${counts.tickets} tickets from ${counts.wallets} wallets.`} Which wallets are ours, which we funded, and which purchases we ran ourselves is matched on the proof page against the two recorded lists, api/src/team-wallets.json and api/src/audit-purchases.json, and that page prints the split with the slot it was read at. A wallet on neither list is only one we cannot place: that is not evidence that anyone outside bought. Every rung is an account you can open in the{' '}
+                  <a className="jb-link" href="https://explorer.solana.com/address/9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa?cluster=devnet" target="_blank" rel="noreferrer">devnet explorer</a>.{' '}
+                  {settlementLine(counts.settle)}
+                </>
+              )}
             </p>
           </div>
         </section>

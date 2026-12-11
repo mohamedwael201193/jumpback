@@ -303,8 +303,8 @@ export default function Settle() {
         </div>
         <p className="jb-lead">
           Three presses, three different signers, and no team key among them. <b>Record the print</b> writes the
-          Pyth price the round settles on and anyone may send it. <b>Resolve</b> takes no outcome argument: the
-          program reads the stored print and signs for itself with the round&apos;s auth PDA. <b>Collect</b> is
+          Pyth price the round settles on and anyone may send it. <b>Resolve</b> takes no outcome from its caller: it reads the stored print, derives the side, passes that side to the market
+          maker&apos;s resolve instruction, and signs with the round&apos;s own auth PDA. <b>Collect</b> is
           claim_winnings on the pm-AMM, and only the wallet holding the winning side can sign it.
         </p>
         <div className="jb-rows" style={{ marginTop: 10 }}>

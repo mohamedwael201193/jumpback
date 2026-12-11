@@ -8,6 +8,7 @@
 // Nothing is cached and nothing is typed by hand: every figure below is decoded at request
 // time from the accounts on devnet, and readSlot says where.
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { RESOLVE_GRACE_SECONDS, settlementCounts, settlementLine } from "../src/chain/settlement";
 
 const RPC = process.env.SOLANA_RPC_URL || "https://api.devnet.solana.com";
 const PROGRAM = "9Gcq1FxxE4sPwL3E4cZJtw5Djq28t9wPuC5RitQYyYpa";
@@ -84,12 +85,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
     const owners = ticketsRaw.map(({ account }) => b58(bytesOf(account.data[0]).subarray(10, 42)));
     const wallets = [...new Set(owners)];
+    // Settlement state comes from the one shared rule: an unsettled rung inside the
+    // 600-second resolve grace is normal, and only a rung past the grace is late.
+    const settle = settlementCounts(rounds.map((r) => ({ endTs: r.endTs, settled: r.state === 1 })), now);
     const counts = {
       tickets: ticketsRaw.length,
       rungs: rounds.length,
       prints: rounds.filter((r) => r.hasPrint).length,
-      settled: rounds.filter((r) => r.state === 1).length,
-      late: rounds.filter((r) => r.state === 0 && r.endTs < now).length,
+      settled: settle.settled,
+      late: settle.overdue,
+      inGrace: settle.inGrace,
+      openBeforeEnd: settle.openBeforeEnd,
       ladders: laddersRaw.length,
       wallets: wallets.length,
     };
@@ -119,10 +125,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       statement:
         `Decoded from the program's own accounts at finalized slot ${slot}: ${counts.tickets} tickets bought, ` +
         `${counts.rungs} rungs created, ${counts.prints} with a print recorded, ${counts.settled} settled, ` +
-        `${counts.late} open past their end, across ${counts.ladders} ladders and ${counts.wallets} buying wallets. ` +
-        "Each buying wallet is classified in api/src/team-wallets.json; a wallet counts as ours only if that list " +
-        "names it, and the ones it does not name are not claimed. The rungs past their end are the settlement " +
-        "defect, counted rather than hidden.",
+        `${counts.late} open past the ${RESOLVE_GRACE_SECONDS}-second resolve grace, across ${counts.ladders} ladders and ${counts.wallets} buying wallets. ` +
+        "Each buying wallet is matched against two recorded lists: api/src/team-wallets.json (keys we hold, " +
+        "wallets we operate, wallets we funded) and api/src/audit-purchases.json (purchases we ran from a wallet " +
+        "on neither list). Being on neither list means only that we cannot place the wallet, so it is counted as " +
+        "unclassified and never as an outside user: the lists identify our own wallets, they cannot prove a " +
+        "stranger used the product. " +
+        settlementLine(settle),
     });
   } catch (e: any) {
     return res.status(502).json({
