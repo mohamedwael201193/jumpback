@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchLivePrice, type LivePrice } from '../chain/live';
-import { fetchFridayQuote, type FridayQuoteResult } from '../chain/friday';
+import { fetchFridayQuote, FRIDAY, type FridayQuoteResult } from '../chain/friday';
+import { fetchSettleRead, type SettleRound } from '../chain/settle';
 
 export interface Point { time: number; value: number }
 
@@ -77,4 +78,71 @@ export function useCountdown(endTs: number) {
   const m = Math.floor((left % 3600) / 60);
   const s = left % 60;
   return { left, d, h, m, s };
+}
+
+/** The four rungs of this ladder, as the program holds them.
+ *
+ *  The ticket page needs one fact the quote cannot give it: whether the ladder is
+ *  already settled. A resolved pm-AMM zeroes its reserves, so the quote read answers
+ *  UNAVAILABLE for a finished ladder and the page used to wait on it forever. This
+ *  reads the four round accounts and says which state the ladder is in, with the
+ *  print that settled it when there is one. Every number comes from the program. */
+export type LadderSettlement =
+  | {
+    tag: 'SETTLED'; rounds: SettleRound[]; printUsd: number | null; printPub: number | null;
+    yesRungs: number; noRungs: number; mixedPrints: boolean; readAt: string; slot: number;
+  }
+  | { tag: 'OPEN'; rounds: SettleRound[]; readAt: string; slot: number }
+  | { tag: 'UNREAD'; reasons: string[]; readAt: string };
+
+export function useLadderSettlement() {
+  const [state, setState] = useState<LadderSettlement | null>(null);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const read = await fetchSettleRead();
+        if (!alive) return;
+        const want = new Set(FRIDAY.rungs.map((r) => r.roundId));
+        const rounds = read.rounds
+          .filter((r) => want.has(r.roundId))
+          .sort((a, b) => a.roundId - b.roundId);
+        if (rounds.length !== FRIDAY.rungs.length) {
+          setState({
+            tag: 'UNREAD',
+            reasons: [`The program returned ${rounds.length} of this ladder's ${FRIDAY.rungs.length} rounds.`],
+            readAt: read.readAt,
+          });
+          return;
+        }
+        if (!rounds.every((r) => r.state === 1)) {
+          setState({ tag: 'OPEN', rounds, readAt: read.readAt, slot: read.slot });
+          return;
+        }
+        const printed = rounds.filter((r) => r.hasPrint);
+        const prints = [...new Set(printed.map((r) => r.printUsd))];
+        setState({
+          tag: 'SETTLED',
+          rounds,
+          printUsd: prints.length === 1 ? prints[0] : (printed[0]?.printUsd ?? null),
+          printPub: printed[0]?.printPub ?? null,
+          yesRungs: rounds.filter((r) => r.outcome === 1).length,
+          noRungs: rounds.filter((r) => r.outcome === 2).length,
+          mixedPrints: prints.length > 1,
+          readAt: read.readAt,
+          slot: read.slot,
+        });
+      } catch (e) {
+        if (alive) {
+          setState({
+            tag: 'UNREAD',
+            reasons: [e instanceof Error ? e.message : 'The program read did not come back.'],
+            readAt: new Date().toISOString(),
+          });
+        }
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
+  return state;
 }

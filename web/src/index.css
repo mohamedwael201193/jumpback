@@ -678,3 +678,53 @@ html .jb-fieldnote > .jb-sub{ color:var(--ink-field-2) }
 html .jb-fieldnote > .jb-tiny{ color:var(--ink-field-3) }
 /* the ladder's own empty-state line sits inside the grid wrapper, not beside it */
 html .jb-fieldnote__note{ color:var(--ink-field-3) }
+
+/* ---------- the ticket's ladder, drawn ---------------------------------- */
+.jb-ladder{ position:relative; height:132px; margin:20px 0 4px; }
+.jb-ladder__axis{ position:absolute; left:0; right:0; bottom:38px; height:1px; background:var(--rule-strong); }
+.jb-ladder__band{
+  position:absolute; left:0; bottom:38px; height:12px; transform:translateY(50%);
+  background:linear-gradient(90deg, rgba(12,107,65,.16), rgba(12,107,65,.05));
+  border-right:1.5px solid var(--ink);
+}
+.jb-ladder__tick{ position:absolute; bottom:38px; height:20px; width:0; border-left:1.5px solid var(--ink); transform:translateY(50%); }
+.jb-ladder__tickv{
+  position:absolute; top:-22px; left:0; transform:translateX(-50%);
+  font-family:var(--font-mono); font-size:13px; color:var(--ink-2); white-space:nowrap;
+}
+.jb-ladder__print{
+  position:absolute; bottom:38px; height:66px; width:0; border-left:2px solid var(--red);
+  transform:translateY(50%) scaleY(0); transform-origin:bottom;
+  transition:transform 620ms var(--ease-out);
+}
+.jb-ladder[data-shown="true"] .jb-ladder__print{ transform:translateY(50%) scaleY(1); }
+.jb-ladder__printv{
+  position:absolute; bottom:-4px; left:7px; transform:translateY(100%);
+  font-family:var(--font-mono); font-size:13px; color:var(--red); white-space:nowrap;
+}
+/* the band writes its own boundary value, under the rule it describes */
+.jb-ladder__bandl{
+  position:absolute; bottom:2px; transform:translateX(-50%);
+  font-size:13px; color:var(--ink-3); white-space:nowrap;
+}
+@media (prefers-reduced-motion: reduce){
+  .jb-ladder__print{ transition:none; transform:translateY(50%) scaleY(1); }
+}
+/* Below 560px the axis gives way to the distance chart: four strikes on one axis cannot
+   be labelled without colliding, and unlabelled marks are decoration. */
+.jb-dist{ display:none; margin:18px 0 4px; }
+@media (max-width:560px){
+  .jb-ladder{ display:none; }
+  .jb-dist{ display:block; }
+}
+.jb-dist__row{ display:grid; grid-template-columns:66px 1fr 42px; align-items:center; gap:10px; padding:5px 0; }
+.jb-dist__k{ font-family:var(--font-mono); font-size:13px; color:var(--ink-2); }
+.jb-dist__o{ font-family:var(--font-mono); font-size:13px; color:var(--ink-3); text-align:right; }
+.jb-dist__track{ position:relative; height:14px; background:rgba(22,17,11,.06); border-left:2px solid var(--red); }
+.jb-dist__bar{
+  position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg, rgba(12,107,65,.55), rgba(12,107,65,.28));
+  transform:scaleX(0); transform-origin:left center; transition:transform 620ms var(--ease-out);
+}
+.jb-dist[data-shown="true"] .jb-dist__bar{ transform:scaleX(1); }
+.jb-dist__cap{ margin-top:8px; font-size:13px; color:var(--ink-3); }
+@media (prefers-reduced-motion: reduce){ .jb-dist__bar{ transition:none; transform:scaleX(1); } }

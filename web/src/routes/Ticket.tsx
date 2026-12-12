@@ -13,10 +13,11 @@ import {
   type Landed, type PurchaseRecord, type Step,
 } from '../ui/purchase';
 import Receipt, { Stamp } from '../ui/Receipt';
-import { useFridayQuote } from '../ui/useLive';
+import { useFridayQuote, useLadderSettlement } from '../ui/useLive';
+import TicketState, { SettledRungs } from '../ui/TicketState';
 import {
   BUY_RAW_PER_RUNG, CU_PREP, CU_TICKET, FRIDAY, MIN_OUT_BPS, NEED_SOL_LAMPORTS, USDC_MINT,
-  ata, buildPrepIx, buildSwapIx, buildTicketIx, cuIx, endClock, endLabel, findFreeTicketId, ticketPda,
+  ata, buildPrepIx, buildSwapIx, buildTicketIx, cuIx, endClock, endDateLabel, endLabel, findFreeTicketId, ticketPda,
 } from '../chain/friday';
 import { PROGRAM_ID } from '../chain/friday';
 
@@ -68,7 +69,12 @@ export default function TicketRoute() {
   const demo = useDemoWallet();
   const publicKey = walletPk ?? demo.publicKey;
   const sendTx = walletPk ? sendTransaction : demo.signAndSend;
-  const { quote } = useFridayQuote();
+  const { quote, error: quoteError } = useFridayQuote();
+  // A resolved pm-AMM zeroes its reserves, so a settled ladder quotes nothing at all.
+  // Read the four rounds themselves: the page has to know which state it is in before
+  // it can decide what to say, and it must never wait on a price that cannot arrive.
+  const settlement = useLadderSettlement();
+  const settled = settlement?.tag === 'SETTLED' ? settlement : null;
   // The hero's first call to action lands here with ?try=1: the no-wallet path, already open at
   // the review sheet, so a stranger sees the ticket without installing anything. It opens the
   // sheet and stops there; signing is still a click the person makes.
@@ -573,16 +579,25 @@ export default function TicketRoute() {
       <section className="jb-card">
         <div className="jb-card__head">
           <div>
-            <div className="jb-eyebrow">Your ticket</div>
-            <h1 className="jb-h2">Buy the jump before payday</h1>
+            <div className="jb-eyebrow">{settled ? 'Your ticket · settled' : 'Your ticket'}</div>
+            <h1 className="jb-h2">{settled ? 'This ladder has settled.' : 'Buy the jump before payday'}</h1>
           </div>
           <a className="jb-btn jb-btn--sm jb-btn--ghost" href="https://www.youtube.com/watch?v=0w5yLN9CYOU" target="_blank" rel="noreferrer">The demo film &#8599;</a>
           <Link className="jb-btn jb-btn--sm jb-btn--ghost" to="/app">Back to overview</Link>
         </div>
-        <p className="jb-lead">
-          One ticket, four rungs on the official pm-AMM. Each rung pays if SOL is above its strike at Friday 20:00 UTC.
-          The most you can lose is the ticket price, and the price you see is read from the four markets right now.
-        </p>
+        {settled ? (
+          <p className="jb-lead">
+            All four rungs of the {endDateLabel} ladder settled {settled.noRungs === 4 ? 'No' : settled.yesRungs === 4 ? 'Yes' : `${settled.yesRungs} Yes and ${settled.noRungs} No`}.
+            The print that settled them, what a ticket returned, and each rung's own account are below, read from
+            the program rather than typed into this page.
+          </p>
+        ) : (
+          <p className="jb-lead">
+            One ticket, four rungs on the official pm-AMM. Each rung pays if SOL is above its strike at Friday 20:00 UTC.
+            The most you can lose is the ticket price, and the price you see is read from the four markets right now.
+          </p>
+        )}
+        <TicketState settlement={settlement} quote={q} quoteError={quoteError} />
       </section>
 
       {rec && rec.status !== 'done' && (
@@ -672,48 +687,55 @@ export default function TicketRoute() {
       <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
         <section className="jb-card">
           <div className="jb-card__head">
-            <div className="jb-eyebrow">The four rungs</div>
-            {q && <span className="jb-chip jb-chip--live"><span className="jb-dot jb-dot--pulse" />LIVE QUOTE</span>}
+            <div className="jb-eyebrow">{settled ? 'The four rungs, as the program holds them' : 'The four rungs'}</div>
+            {settled
+              ? <span className="jb-chip">SETTLED</span>
+              : q && <span className="jb-chip jb-chip--live"><span className="jb-dot jb-dot--pulse" />LIVE QUOTE</span>}
           </div>
-          {q ? (
-            <div className="jb-rows">
-              {q.rungs.map((r, i) => (
-                <div className="jb-row" key={r.rung} style={{ gridTemplateColumns: '1.1fr 1fr 1fr 1fr', gap: 8 }}>
-                  <div>
-                    <div className="jb-row__key">+{(r.offsetBps / 100).toFixed(0)}%</div>
-                    <div className="jb-row__sub">{usd(r.strikeUsd, 4)}</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div className="jb-row__val">{(q.payoutPerRungUsd[i] ?? 0).toFixed(2)}</div>
-                    <div className="jb-row__sub">
-                      YES at {((q.payoutPerRungUsd[i] ?? 0) > 0 ? 100 / (q.payoutPerRungUsd[i] as number) : 0).toFixed(1)}c average
+          {settled ? (
+            <SettledRungs settlement={settled} />
+          ) : q ? (
+            <>
+              <div className="jb-rows">
+                {q.rungs.map((r, i) => (
+                  <div className="jb-row" key={r.rung} style={{ gridTemplateColumns: '1.1fr 1fr 1fr 1fr', gap: 8 }}>
+                    <div>
+                      <div className="jb-row__key">+{(r.offsetBps / 100).toFixed(0)}%</div>
+                      <div className="jb-row__sub">{usd(r.strikeUsd, 4)}</div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div className="jb-row__val">{(q.payoutPerRungUsd[i] ?? 0).toFixed(2)}</div>
+                      <div className="jb-row__sub">
+                        YES at {((q.payoutPerRungUsd[i] ?? 0) > 0 ? 100 / (q.payoutPerRungUsd[i] as number) : 0).toFixed(1)}c average
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div className="jb-row__val">{usd(BUY_RAW_PER_RUNG / 1e6)}</div>
+                      <div className="jb-row__sub">cost</div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div className="jb-row__val jb-good">{usd(q.payoutPerRungUsd[i] ?? 0)}</div>
+                      <div className="jb-row__sub">pays if it lands, $1 a YES</div>
                     </div>
                   </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div className="jb-row__val">{usd(BUY_RAW_PER_RUNG / 1e6)}</div>
-                    <div className="jb-row__sub">cost</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div className="jb-row__val jb-good">{usd(q.payoutPerRungUsd[i] ?? 0)}</div>
-                    <div className="jb-row__sub">pays if it lands, $1 a YES</div>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+              <p className="jb-tiny" style={{ marginTop: 10 }}>
+                Every ticket buys in all four markets at once, so all four have moved together, and the quote above is how
+                far. The near rung sits highest because more YES has been taken out of it: its pool holds less YES than each
+                of the other three does. That is the pm-AMM working with a thin pool, not a pricing error.
+              </p>
+              <p className="jb-tiny" style={{ marginTop: 10 }}>
+                Prices are the pm-AMM's own implied YES for 1 mUSDC in, computed from the live reserves. The payout column is
+                the YES you would actually receive, not a projection.
+              </p>
+            </>
           ) : (
             <p className="jb-sub">Reading the four markets. No price is shown until a real one comes back.</p>
           )}
-          <p className="jb-tiny" style={{ marginTop: 10 }}>
-            Every ticket buys in all four markets at once, so all four have moved together, and the quote above is how
-            far. The near rung sits highest because more YES has been taken out of it: its pool holds less YES than each
-            of the other three does. That is the pm-AMM working with a thin pool, not a pricing error.
-          </p>
-          <p className="jb-tiny" style={{ marginTop: 10 }}>
-            Prices are the pm-AMM's own implied YES for 1 mUSDC in, computed from the live reserves. The payout column is
-            the YES you would actually receive, not a projection.
-          </p>
         </section>
 
+      {!settled && (
         <section className="jb-card">
           <div className="jb-card__head">
             <div className="jb-eyebrow">Before you sign</div>
@@ -735,12 +757,6 @@ export default function TicketRoute() {
               <span className="jb-row__key">Most you can lose (the app's cap)</span>
               <span className="jb-row__val">{q ? usd(q.maxPayUsd) : '—'}</span>
             </div>
-            <div className="jb-row" style={{ gridTemplateColumns: '1fr' }}>
-              <span className="jb-row__sub">
-                If no print published inside the ten minutes after Friday 20:00 UTC is ever recorded, that rung never
-                settles and nothing refunds it.
-              </span>
-            </div>
             <div className="jb-row" style={{ gridTemplateColumns: '1fr auto' }}>
               <span className="jb-row__key">Your mUSDC</span>
               <span className="jb-row__val">{balances.usdc === null ? '—' : usd(balances.usdc / 1e6)}</span>
@@ -750,6 +766,13 @@ export default function TicketRoute() {
               <span className="jb-row__val">{balances.sol === null ? '—' : balances.sol.toFixed(4)}</span>
             </div>
           </div>
+          <details className="jb-more" style={{ marginTop: 10 }}>
+            <summary className="jb-ev__sum">If no print is ever recorded</summary>
+            <p className="jb-tiny" style={{ marginTop: 6 }}>
+              If no print published inside the ten minutes after Friday 20:00 UTC is ever recorded, that rung never
+              settles and nothing refunds it.
+            </p>
+          </details>
 
           {/* Only a connected wallet is told to switch networks. The demo wallet is generated in
               this page and funded at purchase time, so it reads 0 SOL on devnet by design, and
@@ -807,6 +830,26 @@ export default function TicketRoute() {
             )}
           </div>
         </section>
+      )}
+      {settled && (
+        <section className="jb-card">
+          <div className="jb-card__head">
+            <div className="jb-eyebrow">Nothing to buy on this ladder</div>
+          </div>
+          <p className="jb-sub">
+            This ladder settled on {endDateLabel}. A ticket is quoted while its four markets are open, so on a settled
+            ladder there is nothing to buy and nothing to sign. The evidence for what it paid is above.
+          </p>
+          <details className="jb-more" style={{ marginTop: 10 }}>
+            <summary className="jb-ev__sum">If no print is ever recorded</summary>
+            <p className="jb-tiny" style={{ marginTop: 6 }}>
+              If no print published inside the ten minutes after Friday 20:00 UTC is ever recorded, that rung never
+              settles and nothing refunds it.
+            </p>
+          </details>
+        </section>
+      )}
+
       </div>
 
       {(lines.length > 0 || !!error) && (
