@@ -327,11 +327,11 @@ details.jb-tiny p{font-size:12.5px;color:var(--ink-2);padding:8px 0 2px}
 }
 
 /* ---------- 13. reveal, and the motion switch --------------------------- */
-html.jb-motion .jb-card{
-  opacity:0;transform:translateY(12px);
-  transition:opacity .5s var(--ease-out),transform .5s var(--ease-out);
-}
-html.jb-motion .jb-card.is-in{opacity:1;transform:none}
+/* A card is visible by default. The entrance is an animation on .is-in, never a hidden
+   base state: a card created after boot (a route change, or content that arrives with a
+   chain read) must be readable whether or not the reveal ever reaches it. */
+html.jb-motion .jb-card.is-in{animation:jb-card-in .5s var(--ease-out) both}
+@keyframes jb-card-in{from{opacity:.001;transform:translateY(12px)}to{opacity:1;transform:none}}
 
 @media (prefers-reduced-motion:reduce){
   html.jb-motion .jb-card{opacity:1 !important;transform:none !important;transition:none !important}

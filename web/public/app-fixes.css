@@ -39,11 +39,10 @@ html:not(.jb-price-ready) .jb-chip.jb-chip--live{font-size:14px}
    animation with fill forwards outranks that static opacity, so a card is
    visible on first load and after every route change, and still rises and fades
    once. */
-@keyframes jb-card-in{to{opacity:1;transform:none}}
-html.jb-motion .jb-card{animation:jb-card-in .5s ease .18s forwards}
-/* Under reduced motion it still ends at opacity 1, it just does not travel. */
+/* The base state is now visible (identity.css), so this file only has to keep the
+   entrance; the rule is left in the same shape so the two cannot disagree again. */
 @media (prefers-reduced-motion: reduce){
-  html.jb-motion .jb-card{animation-duration:.01s}
+  html.jb-motion .jb-card.is-in{animation:none}
 }
 
 /* 5. A wide screen keeps its measure but not the empty field beside it: the

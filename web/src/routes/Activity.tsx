@@ -3,13 +3,35 @@ import { Link } from 'react-router-dom';
 import { fetchCensus, explorer, PROGRAM_ID, type Census, type TicketRow } from '../chain/census';
 import { fetchPurchase, explorerTx, type PurchaseReceipt } from '../chain/receipt';
 import { FRIDAY } from '../chain/friday';
+import { usdExact } from '../ui/format';
+import type { RoundRow } from '../chain/census';
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
 const when = (unix: number) =>
   new Date(unix * 1000).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 
+/** A rung's strike offset as a person reads it: +3%, -0.2%. */
+function offsetLabel(bps: number) {
+  const pct = bps / 100;
+  return `${pct > 0 ? '+' : ''}${pct.toFixed(Number.isInteger(pct) ? 0 : 1)}%`;
+}
+
+/** One ladder's rungs and what they resolved to, read from the round accounts themselves.
+ *  `settled` needs every rung of the ladder resolved and the print recorded; anything less is
+ *  reported as no outcome rather than as a result. */
+function summarise(rs: RoundRow[]) {
+  const sorted = [...rs].sort((a, b) => a.offsetBps - b.offsetBps);
+  const settled = sorted.length > 0 && sorted.every((r) => r.state === 1 && r.hasPrint);
+  const print = sorted.find((r) => r.hasPrint)?.printUsd ?? 0;
+  return {
+    rs: sorted, settled, print,
+    yes: sorted.filter((r) => r.outcome === 1).length,
+    no: sorted.filter((r) => r.outcome === 2).length,
+  };
+}
+
 /** One purchase, rebuilt from its transactions. Nothing here is derived from a balance. */
-function ReceiptBody({ t }: { t: TicketRow }) {
+function ReceiptBody({ t, rungs }: { t: TicketRow; rungs: RoundRow[] }) {
   const [r, setR] = useState<PurchaseReceipt | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -45,25 +67,44 @@ function ReceiptBody({ t }: { t: TicketRow }) {
   // yes is raw 6-decimal units, dollars is raw too, so both sides are scaled the same way
   const cents = (yes: number, dollars: number) => (yes > 0 ? (dollars / yes) * 100 : 0);
   const fig = (yes: number) => (yes > 0 ? (yes / 1e6).toFixed(6) : '—');
+  const ladder = summarise(rungs);
 
   return (
     <div style={{ marginTop: 10 }}>
+      <p className="jb-tiny" style={{ margin: '0 0 2px' }}>
+        Per rung: strike offset, YES received, what it cost, price per YES.
+      </p>
       <div className="jb-rows">
         {rows.map((yes, i) => (
-          <div className="jb-row" key={i} style={{ gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, padding: '6px 0' }}>
-            <span className="jb-row__key">+{(FRIDAY.rungs[i].offsetBps / 100).toFixed(0)}%</span>
-            <span className="jb-row__val" style={{ textAlign: 'right' }}>{fig(yes)}</span>
-            <span className="jb-row__val" style={{ textAlign: 'right' }}>{yes > 0 ? usd(paidPerRung / 1e6) : '—'}</span>
-            <span className="jb-row__sub" style={{ textAlign: 'right' }}>{yes > 0 ? `${cents(yes, paidPerRung).toFixed(1)}c a YES` : '—'}</span>
+          <div className="jb-row jb-rung" key={i}>
+            <span className="jb-row__key jb-rung__off">
+              {offsetLabel(ladder.rs.length === rows.length ? ladder.rs[i].offsetBps : FRIDAY.rungs[i].offsetBps)}
+            </span>
+            <span className="jb-row__val jb-rung__tok">{fig(yes)}</span>
+            <span className="jb-row__val jb-rung__paid">{yes > 0 ? usd(paidPerRung / 1e6) : '—'}</span>
+            <span className="jb-row__sub jb-rung__cents">{yes > 0 ? `${cents(yes, paidPerRung).toFixed(1)}c a YES` : '—'}</span>
           </div>
         ))}
-        <div className="jb-row" style={{ gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, borderTop: '1px solid var(--rule)', paddingTop: 8 }}>
-          <span className="jb-row__key">all four</span>
-          <b className="jb-row__val" style={{ textAlign: 'right' }}>{fig(yesTotal)}</b>
-          <b className="jb-row__val" style={{ textAlign: 'right' }}>{usd(paidRaw / 1e6)}</b>
-          <span className="jb-row__sub" style={{ textAlign: 'right' }}>{known ? `${cents(yesTotal, paidRaw).toFixed(1)}c a YES` : '—'}</span>
+        <div className="jb-row jb-rung jb-rung--total">
+          <span className="jb-row__key jb-rung__off">all four</span>
+          <b className="jb-row__val jb-rung__tok">{fig(yesTotal)}</b>
+          <b className="jb-row__val jb-rung__paid">{usd(paidRaw / 1e6)}</b>
+          <span className="jb-row__sub jb-rung__cents">{known ? `${cents(yesTotal, paidRaw).toFixed(1)}c a YES` : '—'}</span>
         </div>
       </div>
+
+      {ladder.settled && (
+        <p className="jb-tiny" style={{ marginTop: 8 }}>
+          This ladder settled at a print of {usdExact(ladder.print)}. Its {ladder.rs.length} rungs, lowest strike first,
+          resolved {ladder.rs.map((r) => (r.outcome === 1 ? 'YES' : r.outcome === 2 ? 'NO' : 'no outcome')).join(', ')}.
+        </p>
+      )}
+      {!ladder.settled && ladder.rs.length > 0 && (
+        <p className="jb-tiny" style={{ marginTop: 8 }}>
+          This ladder has no outcome to show: {ladder.rs.filter((r) => r.state === 1).length} of its {ladder.rs.length} rungs
+          are resolved and {ladder.rs.filter((r) => r.hasPrint).length === 0 ? 'no print is recorded' : 'its print is recorded'}.
+        </p>
+      )}
 
       {!fromSwaps && (
         <p className="jb-tiny" style={{ marginTop: 6 }}>
@@ -109,25 +150,50 @@ export default function Activity() {
     return () => { live = false; };
   }, []);
 
-  const tickets = census?.tickets ?? [];
+  const tickets = [...(census?.tickets ?? [])].sort((a, b) => b.createdAt - a.createdAt);
   const ladders = census?.ladders ?? [];
+  const owners = new Set(tickets.map((t) => t.owner)).size;
+  const ladderCount = new Set(tickets.map((t) => t.ladderId)).size;
   const endOf = (id: number) => ladders.find((l) => l.ladderId === id)?.endTs ?? 0;
-
-  // The app keeps the previous route's scroll position, so this page used to land
-  // already scrolled: the newest row sat above the fold and the receipt it opens
-  // never appeared on screen. Land at the top of the page, then, when a link named
-  // a ticket, bring that row and its open receipt to the top of the viewport.
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    const id = typeof window === 'undefined' ? '' : window.location.hash.replace('#', '');
-    if (!id) return;
-    const t = window.setTimeout(() => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 12, behavior: 'auto' });
-    }, 350);
-    return () => window.clearTimeout(t);
-  }, [tickets.length]);
+  // The ladder-to-rungs link, read the way Settle reads it: the round account carries its
+  // ladder id, so a ticket's ladder can be answered with the rungs that actually decided it.
+  const rungsOf = (id: number) => (census?.rounds ?? []).filter((r) => r.ladderId === id);
+  const perLadder = [...new Set(tickets.map((t) => t.ladderId))].map((id) => ({
+    id, tickets: tickets.filter((t) => t.ladderId === id).length, ...summarise(rungsOf(id)),
+  }));
+  const settledLadders = perLadder.filter((l) => l.settled);
+  const unsettledLadders = perLadder.filter((l) => !l.settled);
+  const rungsHeld = settledLadders.reduce((a, l) => a + l.tickets * l.rs.length, 0);
+  const rungsYes = settledLadders.reduce((a, l) => a + l.tickets * l.yes, 0);
+  const prints = settledLadders.map((l) => l.print).filter((p) => p > 0);
+  const printLow = prints.length ? Math.min(...prints) : 0;
+  const printHigh = prints.length ? Math.max(...prints) : 0;
+  const outcomeSentence = () => {
+    if (!settledLadders.length) {
+      return `None of those ${perLadder.length} ladders has settled yet, so none of these tickets has an outcome to show.`;
+    }
+    const all = settledLadders.length === perLadder.length;
+    const head = all
+      ? `All ${perLadder.length} have closed and settled`
+      : `${settledLadders.length} of those ${perLadder.length} ladders have closed and settled, and ${unsettledLadders.length} ${unsettledLadders.length === 1 ? 'has' : 'have'} no outcome yet`;
+    const spread = !prints.length
+      ? ''
+      : printLow === printHigh
+        ? ` on a print of ${usdExact(printLow)}`
+        : ` on prints from ${usdExact(printLow)} to ${usdExact(printHigh)}`;
+    return `${head}. Of the ${rungsHeld} rungs their tickets hold on settled ladders, ${rungsYes} resolved YES and ${rungsHeld - rungsYes} resolved NO${spread}.`;
+  };
+  // Terse on purpose: 25 of these tickets sit on one ladder, so the same outcome would
+  // otherwise be printed 25 times. The full sentence lives in the receipt it belongs to.
+  const rowOutcome = (t: TicketRow) => {
+    const l = summarise(rungsOf(t.ladderId));
+    const end = endOf(t.ladderId);
+    if (!l.rs.length) return 'no rung accounts on devnet, so no outcome';
+    if (l.settled) return `settled at ${usdExact(l.print)} \u00b7 ${l.yes} of ${l.rs.length} rungs YES`;
+    return end > 0 && end * 1000 < Date.now()
+      ? 'no print recorded, so no outcome yet'
+      : `no outcome yet \u00b7 closes ${end ? when(end) : 'not recorded'}`;
+  };
 
   return (
     <div className="jb-stack" style={{ gap: 14 }}>
@@ -136,14 +202,14 @@ export default function Activity() {
         <h1 className="jb-h2" style={{ marginTop: 4 }}>
           {census === null ? 'Reading the program…' : census.source === 'unavailable'
             ? 'The chain read failed'
-            : `${tickets.length} ticket${tickets.length === 1 ? '' : 's'} bought on devnet`}
+            : `${tickets.length} ticket${tickets.length === 1 ? '' : 's'} from ${owners} wallet${owners === 1 ? '' : 's'}${ladderCount === ladders.length ? ` across all ${ladderCount} ladders` : ` on ${ladderCount} of the ${ladders.length} ladders`}`}
         </h1>
         <p className="jb-lead" style={{ marginTop: 10 }}>
           {census === null
             ? 'Every row here is a real devnet account. This page reads the program when it loads, so it cannot show anything that is not on chain.'
             : census.source === 'unavailable'
               ? 'The devnet RPC did not answer, so this page cannot tell you what is on chain. It is not saying there is nothing: reload to try again.'
-              : 'Read from the program account itself when this page loaded. Each receipt is rebuilt from that purchase\u2019s own transactions, so it shows a fill, not a quote.'}
+              : `${outcomeSentence()} Read from the program account itself when this page loaded, so every figure here is what the chain recorded, not a quote. The newest purchase is ${when(tickets[0].createdAt)}, the oldest ${when(tickets[tickets.length - 1].createdAt)}.`}
         </p>
         {census?.source === 'live' && (
           <p className="jb-tiny" style={{ marginTop: 8 }}>
@@ -157,6 +223,7 @@ export default function Activity() {
         <section className="jb-card" style={{ padding: 0 }}>
           {tickets.map((t) => {
             const end = endOf(t.ladderId);
+            const closed = end > 0 && end * 1000 < Date.now();
             const isOpen = open === t.pubkey;
             return (
               <div key={t.pubkey} id={t.pubkey} className="jb-row" style={{ padding: '14px 16px', borderTop: '1px solid var(--line)', display: 'block' }}>
@@ -164,22 +231,21 @@ export default function Activity() {
                   <div style={{ minWidth: 0 }}>
                     <div className="jb-mono" style={{ fontSize: 14 }}>{when(t.createdAt)}</div>
                     <div className="jb-row__sub" style={{ marginTop: 3 }}>
-                      Four rungs on ladder {t.ladderId}
-                      {end ? ` · settles ${when(end)}` : ''} · paid {usd(t.paidUsd)}
+                      {t.owner.slice(0, 4)}…{t.owner.slice(-4)} bought four rungs on ladder {t.ladderId}
+                      {end ? (closed ? ` · window closed ${when(end)}` : ` · settles ${when(end)}`) : ''}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="jb-mono" style={{ fontSize: 13 }}>cap {usd(t.capUsd)}</span>
-                    <button
-                      className="jb-btn jb-btn--sm jb-btn--ghost"
-                      aria-expanded={isOpen}
-                      onClick={() => setOpen(isOpen ? null : t.pubkey)}
-                    >
-                      {isOpen ? 'Hide receipt' : 'Receipt'}
-                    </button>
+                    <span className="jb-mono" style={{ fontSize: 13 }}>paid {usd(t.paidUsd)} · cap {usd(t.capUsd)}</span>
                   </div>
                 </div>
-                {isOpen && <ReceiptBody t={t} />}
+                <p className="jb-mono" style={{ fontSize: 13, marginTop: 6 }}>{rowOutcome(t)}</p>
+                <details className="jb-more" open={isOpen} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open ? t.pubkey : null)}>
+                  <summary className="jb-ev__sum jb-tiny">The receipt for this purchase</summary>
+                  <div className="jb-ev__body">
+                    <ReceiptBody t={t} rungs={rungsOf(t.ladderId)} />
+                  </div>
+                </details>
               </div>
             );
           })}

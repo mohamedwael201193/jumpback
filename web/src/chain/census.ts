@@ -36,7 +36,17 @@ export interface TicketRow {
 }
 export interface LadderRow { pubkey: string; ladderId: number; endTs: number; creator: string; baseUsd: number }
 
-export interface RoundRow { pubkey: string; roundId: number; endTs: number; state: number; hasPrint: boolean; strikeUsd: number; printUsd: number }
+export interface RoundRow {
+  pubkey: string; roundId: number; endTs: number; state: number; hasPrint: boolean;
+  strikeUsd: number; printUsd: number;
+  /** The ladder this rung belongs to, read from the round account at offset 11, the same field
+   *  Settle reads. It is what links a ticket's ladder to the rungs that decided it. */
+  ladderId: number;
+  /** The rung's own strike offset in bps, from offset 103. */
+  offsetBps: number;
+  /** 0 none, 1 YES, 2 NO, from offset 116: the side this rung resolved to, as the program recorded it. */
+  outcome: number;
+}
 
 export interface Census { tickets: TicketRow[]; ladders: LadderRow[]; rounds: RoundRow[]; source: 'live' | 'unavailable' }
 
@@ -63,6 +73,8 @@ export async function fetchCensus(): Promise<Census> {
       const rounds = rRaw.map(({ pubkey, data }) => ({
         pubkey, roundId: u64(data, 3), endTs: i64(data, 83), state: data[115],
         hasPrint: data[133] === 1, strikeUsd: i64(data, 107) / 1e8, printUsd: i64(data, 117) / 1e8,
+        ladderId: u64(data, 11), offsetBps: new DataView(data.buffer, data.byteOffset).getInt32(103, true),
+        outcome: data[116],
       })).sort((a, b) => b.roundId - a.roundId);
       return { tickets, ladders, rounds, source: 'live' };
     } catch { /* try the next RPC path */ }

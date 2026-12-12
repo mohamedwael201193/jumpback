@@ -382,7 +382,7 @@ button { font: inherit; color: inherit; }
 .jb-focus:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* scroll reveal: visible by default, the animation only adds the entrance */
-.jb-reveal { opacity: 0; transform: translateY(14px); }
+.jb-reveal { /* visible by default; the entrance only plays when the reveal reaches it */ }
 .jb-reveal.is-in { animation: jb-reveal 480ms var(--ease-out) both; }
 @keyframes jb-reveal { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
@@ -573,8 +573,9 @@ details[open] > .jb-ev__body{ grid-template-rows:1fr; opacity:1; }
 .jb-meter__key span{ font-size:12px; }
 
 /* cards arrive as the reader reaches them */
-.jb-round{ opacity:0; transform:translateY(10px); transition:opacity 320ms var(--ease-out), transform 320ms var(--ease-out); transition-delay:calc(var(--step, 0) * 80ms); }
-.jb-round.is-in{ opacity:1; transform:none; }
+.jb-round{ /* visible by default, for the same reason as .jb-card */ }
+.jb-round.is-in{ animation:jb-round-in 320ms var(--ease-out) both; animation-delay:calc(var(--step, 0) * 80ms); }
+@keyframes jb-round-in{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
 @media (prefers-reduced-motion: reduce){
   .jb-round{ opacity:1; transform:none; transition:none; }
 }
@@ -791,3 +792,17 @@ html .jb-fieldnote__note{ color:var(--ink-field-3) }
 .jb-etable{ table-layout:fixed; }
 .jb-etable th, .jb-etable td{ overflow-wrap:anywhere; }
 .jb-etable td:last-child, .jb-etable th:last-child{ padding-right:0; }
+
+/* Activity receipt: four figures per rung. On a phone they become one block per rung
+   instead of four squeezed columns, and a figure never breaks in the middle of its digits. */
+.jb-rung{ display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; align-items:baseline; padding:6px 0; }
+.jb-rung__off{ text-align:left; }
+.jb-rung__tok,.jb-rung__paid,.jb-rung__cents{ text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.jb-rung--total{ border-top:1px solid var(--rule); padding-top:8px; }
+@media (max-width:560px){
+  .jb-rung{ grid-template-columns:auto 1fr; grid-template-areas:"off cents" "tok paid"; row-gap:2px; column-gap:10px; }
+  .jb-rung__off{ grid-area:off; }
+  .jb-rung__cents{ grid-area:cents; }
+  .jb-rung__tok{ grid-area:tok; text-align:left; font-size:15px; }
+  .jb-rung__paid{ grid-area:paid; }
+}
