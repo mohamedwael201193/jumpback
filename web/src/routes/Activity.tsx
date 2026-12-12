@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchCensus, explorer, PROGRAM_ID, type Census, type TicketRow } from '../chain/census';
 import { fetchPurchase, explorerTx, type PurchaseReceipt } from '../chain/receipt';
-import { FRIDAY } from '../chain/friday';
 import { usdExact } from '../ui/format';
 import type { RoundRow } from '../chain/census';
 
@@ -68,6 +67,10 @@ function ReceiptBody({ t, rungs }: { t: TicketRow; rungs: RoundRow[] }) {
   const cents = (yes: number, dollars: number) => (yes > 0 ? (dollars / yes) * 100 : 0);
   const fig = (yes: number) => (yes > 0 ? (yes / 1e6).toFixed(6) : '—');
   const ladder = summarise(rungs);
+  // A row can only be labelled with an offset when this ladder's own rungs line up with the
+  // rows shown. When they do not, the row says it is unplaced: borrowing the product ladder's
+  // +3/+6/+9/+12 would put another ladder's strikes under this ticket's figures.
+  const placed = ladder.rs.length === rows.length;
 
   return (
     <div style={{ marginTop: 10 }}>
@@ -78,7 +81,7 @@ function ReceiptBody({ t, rungs }: { t: TicketRow; rungs: RoundRow[] }) {
         {rows.map((yes, i) => (
           <div className="jb-row jb-rung" key={i}>
             <span className="jb-row__key jb-rung__off">
-              {offsetLabel(ladder.rs.length === rows.length ? ladder.rs[i].offsetBps : FRIDAY.rungs[i].offsetBps)}
+              {placed ? offsetLabel(ladder.rs[i].offsetBps) : '—'}
             </span>
             <span className="jb-row__val jb-rung__tok">{fig(yes)}</span>
             <span className="jb-row__val jb-rung__paid">{yes > 0 ? usd(paidPerRung / 1e6) : '—'}</span>
@@ -93,6 +96,13 @@ function ReceiptBody({ t, rungs }: { t: TicketRow; rungs: RoundRow[] }) {
         </div>
       </div>
 
+      {!placed && (
+        <p className="jb-tiny" style={{ marginTop: 6 }}>
+          These rows could not be placed against this ladder's rungs ({ladder.rs.length} rung account
+          {ladder.rs.length === 1 ? '' : 's'} read for {rows.length} rows), so no strike offset is shown
+          rather than another ladder's.
+        </p>
+      )}
       {ladder.settled && (
         <p className="jb-tiny" style={{ marginTop: 8 }}>
           This ladder settled at a print of {usdExact(ladder.print)}. Its {ladder.rs.length} rungs, lowest strike first,
