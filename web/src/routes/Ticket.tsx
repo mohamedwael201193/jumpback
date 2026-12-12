@@ -15,13 +15,13 @@ import {
 import Receipt, { Stamp } from '../ui/Receipt';
 import { useFridayQuote, useLadderSettlement } from '../ui/useLive';
 import TicketState, { SettledRungs } from '../ui/TicketState';
+import { usd } from '../ui/format';
 import {
   BUY_RAW_PER_RUNG, CU_PREP, CU_TICKET, FRIDAY, MIN_OUT_BPS, NEED_SOL_LAMPORTS, USDC_MINT,
   ata, buildPrepIx, buildSwapIx, buildTicketIx, cuIx, endClock, endDateLabel, endLabel, findFreeTicketId, ticketPda,
 } from '../chain/friday';
 import { PROGRAM_ID } from '../chain/friday';
 
-const usd = (n: number, d = 2) => `$${n.toFixed(d)}`;
 /** One pm-AMM swap measures at 698k-751k compute; 900k leaves room and still fits a transaction. */
 const CU_SWAP = 900_000;
 const solscan = (sig: string) => `https://solscan.io/tx/${sig}?cluster=devnet`;

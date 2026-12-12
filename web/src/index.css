@@ -728,3 +728,53 @@ html .jb-fieldnote__note{ color:var(--ink-field-3) }
 .jb-dist[data-shown="true"] .jb-dist__bar{ transform:scaleX(1); }
 .jb-dist__cap{ margin-top:8px; font-size:13px; color:var(--ink-3); }
 @media (prefers-reduced-motion: reduce){ .jb-dist__bar{ transition:none; transform:scaleX(1); } }
+
+/* Settle: the three presses stated once, and the round evidence as tables. */
+.jb-presses{ margin-top:14px; border-top:1px solid var(--rule); }
+.jb-press{ display:grid; grid-template-columns:168px minmax(0,1fr) 190px; gap:14px; align-items:baseline; padding:10px 0; border-bottom:1px solid var(--rule); }
+.jb-press:last-child{ border-bottom:0; }
+.jb-press__k{ font-family:var(--font-mono); font-size:13px; font-weight:600; color:var(--ink); }
+.jb-press__d{ font-size:13.5px; line-height:1.55; color:var(--ink-2); }
+.jb-press__w{ font-size:13px; color:var(--ink-3); text-align:right; }
+@media (max-width:700px){
+  .jb-press{ grid-template-columns:1fr; gap:3px; }
+  .jb-press__w{ text-align:left; }
+}
+.jb-etable{ width:100%; border-collapse:collapse; }
+.jb-etable th{
+  text-align:left; font-family:var(--font-mono); font-size:11px; font-weight:600; letter-spacing:0.1em;
+  text-transform:uppercase; color:var(--ink-3); padding:0 12px 8px 0; border-bottom:1px solid var(--rule);
+}
+.jb-etable th, .jb-etable__sub, .jb-press__w, .jb-etable td::before{ font-size:13px;
+  /* the app's floor: no label under 13px */
+}
+.jb-etable td{ padding:11px 12px 11px 0; border-bottom:1px solid var(--rule); vertical-align:top; font-size:13.5px; color:var(--ink-2); }
+.jb-etable tr:last-child td{ border-bottom:0; }
+.jb-etable__num{ font-family:var(--font-mono); font-size:13px; color:var(--ink); }
+.jb-etable__sub{ font-family:var(--font-mono); color:var(--ink-3); margin-top:2px; }
+.jb-etable__why{ margin-top:0; border-top:0; }
+.jb-etable__why > .jb-ev__sum{ min-height:0; padding:0; font-size:13px; }
+@media (max-width:560px){
+  .jb-etable thead{ display:none; }
+  .jb-etable, .jb-etable tbody{ display:block; width:100%; }
+  .jb-etable tr{
+    display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px 10px;
+    padding:12px 0; border-bottom:1px solid var(--rule);
+  }
+  .jb-etable tr:last-child{ border-bottom:0; }
+  .jb-etable td{ display:block; border:0; padding:0; min-width:0; }
+  .jb-etable td::before{
+    content:attr(data-k); display:block; font-family:var(--font-mono); letter-spacing:0.1em;
+    text-transform:uppercase; color:var(--ink-3); margin-bottom:1px;
+  }
+  .jb-etable__sub a{ white-space:nowrap; }
+  .jb-etable td[data-k="Rung"]{
+    grid-column:1 / -1; display:flex; align-items:baseline; gap:4px 10px; flex-wrap:wrap;
+  }
+  .jb-etable td[data-k="Rung"]::before{ content:none; }
+  .jb-etable td[data-k="Rung"] .jb-etable__sub{ margin-top:0; }
+  .jb-etable td[data-k="Window"]{ grid-column:1 / -1; }
+  .jb-etable td[data-k="Presses"]{ grid-column:1 / -1; justify-self:end; }
+  .jb-etable td[data-k="Presses"]::before{ content:none; }
+  .jb-etable__why > .jb-ev__sum{ font-size:13px; }
+}

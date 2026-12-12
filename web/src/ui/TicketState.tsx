@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { FRIDAY, roundPda, type FridayQuote } from '../chain/friday';
 import { utcTime } from '../chain/settle';
 import type { LadderSettlement } from './useLive';
+import { usd, usdExact, usdReading } from './format';
 
-const usd = (n: number, d = 2) => `$${n.toFixed(d)}`;
 const explorer = (addr: string) => `https://explorer.solana.com/address/${addr}?cluster=devnet`;
 
 /**
@@ -49,7 +49,7 @@ function LadderDiagram({ strikes, printUsd }: { strikes: number[]; printUsd: num
       ))}
       {printUsd !== null && (
         <div className="jb-ladder__print" style={{ left: `${x(printUsd)}%` }}>
-          <span className="jb-ladder__printv">print {usd(printUsd, 6)}</span>
+          <span className="jb-ladder__printv">print {usdReading(printUsd)}</span>
         </div>
       )}
       <span className="jb-ladder__bandl" style={{ left: `${x(lowest)}%` }}>
@@ -78,7 +78,7 @@ function DistanceChart({ strikes, offsets, printUsd }: { strikes: number[]; offs
           <span className="jb-dist__o">+{(offsets[i] / 100).toFixed(0)}%</span>
         </div>
       ))}
-      <p className="jb-dist__cap">all four measured from the print {usd(printUsd, 6)}</p>
+      <p className="jb-dist__cap">all four measured from the print {usdReading(printUsd)}</p>
     </div>
   );
 }
@@ -119,7 +119,7 @@ export default function TicketState({ settlement, quote, quoteError }: Props) {
             <div className="jb-verdict__row">
               <span className="jb-verdict__k">The print that settled them</span>
               <span className="jb-verdict__v">
-                {printUsd === null ? 'not readable from the program' : `${usd(printUsd, 6)}${printPub ? ` · ${utcTime(printPub)}` : ''}`}
+                {printUsd === null ? 'not readable from the program' : `${usdReading(printUsd)}${printPub ? ` · ${utcTime(printPub)}` : ''}`}
               </span>
             </div>
             <div className="jb-verdict__row">
@@ -240,14 +240,14 @@ export function SettledRungs({ settlement }: { settlement: Extract<LadderSettlem
           <div className="jb-row" key={r.roundPda} style={{ gridTemplateColumns: '1.1fr 1fr 1fr auto', gap: 10 }}>
             <div>
               <div className="jb-row__key">Rung {i + 1} · +{(r.offsetBps / 100).toFixed(0)}%</div>
-              <div className="jb-row__sub">strike {usd(r.strikeUsd, 4)}</div>
+              <div className="jb-row__sub">strike {usdExact(r.strikeUsd)}</div>
             </div>
             <div>
               <div className="jb-row__val">{r.outcome === 1 ? 'Yes won' : r.outcome === 2 ? 'No won' : 'not resolved'}</div>
               <div className="jb-row__sub">read from the round account</div>
             </div>
             <div>
-              <div className="jb-row__val">{r.hasPrint ? usd(r.printUsd, 6) : 'no print'}</div>
+              <div className="jb-row__val">{r.hasPrint ? usdExact(r.printUsd) : 'no print'}</div>
               <div className="jb-row__sub">{r.hasPrint ? `stamped ${utcTime(r.printPub)}` : 'nothing to settle on'}</div>
             </div>
             <div style={{ textAlign: 'right' }}>

@@ -4,6 +4,10 @@
 // winning YES had to build claim_winnings by hand. Everything here is one of the three
 // instructions the program already exposes, signed by the key the program says must sign it.
 // The buy path is untouched: nothing on this page can create a ticket or a swap.
+//
+// The page states its own condition first: how many presses it can actually take right now,
+// or that none is left. A round that cannot be pressed renders no button; its refusals sit
+// behind a label, in the program's own words and error codes.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PublicKey, Transaction, type TransactionInstruction } from '@solana/web3.js';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
@@ -11,33 +15,39 @@ import { FRIDAY, roundPda } from '../chain/friday';
 import { explorerTx } from '../chain/receipt';
 import {
   buildClaimWinningsIx, buildRecordPrintIx, buildResolveIx, fetchSettleRead, humanGap, MAX_SETTLE_LAG,
-  noteSeen, noMintPda, positionMap, resolveRefusal, seenPrints, usd, utcTime, windowState,
+  noteSeen, noMintPda, positionMap, resolveRefusal, seenPrints, utcTime, windowState,
   yesMintPda, type SettleRead, type SettleRound,
 } from '../chain/settle';
+import { usd, usdExact, usdReading } from '../ui/format';
 import { useDemoWallet } from '../ui/demoWallet';
 import { confirmSig, withTimeout } from '../ui/purchase';
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const yes6 = (raw: number) => (raw / 1e6).toFixed(6);
+const explorer = (addr: string) => `https://explorer.solana.com/address/${addr}?cluster=devnet`;
 
 type Send = (ixs: TransactionInstruction[]) => Promise<string>;
 
-interface PanelProps {
-  round: SettleRound;
-  read: SettleRead;
-  send: Send | null;
-  signerAddress: string | null;
-  checkAddress: string | null;
-  positions: Map<string, number> | null;
-  seenPub: number | null;
-  onDone: () => void;
+/** What the program says about one round, and whether each of the three presses would go through. */
+interface Facts {
+  win: ReturnType<typeof windowState>;
+  yesRaw: number;
+  noRaw: number;
+  winningRaw: number;
+  proof: boolean;
+  recordReason: string | null;
+  resolveReason: string | null;
+  collectReason: string | null;
 }
 
-/** One round: its strike, its print, its window, its outcome, and the three presses. */
-function RoundPanel({ round, read, send, signerAddress, checkAddress, positions, seenPub, onDone }: PanelProps) {
-  const [busy, setBusy] = useState<string | null>(null);
-  const [sig, setSig] = useState<{ what: string; value: string } | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+function factsFor(
+  round: SettleRound,
+  read: SettleRead,
+  positions: Map<string, number> | null,
+  seenPub: number | null,
+  checkAddress: string | null,
+  signerAddress: string | null,
+): Facts {
   const now = Math.floor(Date.now() / 1000);
   const win = windowState(round.endTs, now);
   const yesRaw = positions?.get(yesMintPda(new PublicKey(round.market)).toBase58()) ?? 0;
@@ -75,6 +85,27 @@ function RoundPanel({ round, read, send, signerAddress, checkAddress, positions,
     return null;
   })();
 
+  return { win, yesRaw, noRaw, winningRaw, proof, recordReason, resolveReason, collectReason };
+}
+
+interface PanelProps {
+  round: SettleRound;
+  read: SettleRead;
+  send: Send | null;
+  signerAddress: string | null;
+  checkAddress: string | null;
+  positions: Map<string, number> | null;
+  seenPub: number | null;
+  onDone: () => void;
+}
+
+/** A round with a press available now: the one place on this page that carries buttons. */
+function RoundPanel({ round, read, send, signerAddress, checkAddress, positions, seenPub, onDone }: PanelProps) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [sig, setSig] = useState<{ what: string; value: string } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const f = factsFor(round, read, positions, seenPub, checkAddress, signerAddress);
+
   const run = async (what: string, build: () => TransactionInstruction[]) => {
     if (!send) return;
     setBusy(what);
@@ -93,7 +124,7 @@ function RoundPanel({ round, read, send, signerAddress, checkAddress, positions,
 
   const chip = round.state === 1
     ? `Resolved · ${round.outcome === 1 ? 'YES won' : round.outcome === 2 ? 'NO won' : 'no outcome'}`
-    : win.phase === 'open' ? 'Window open' : win.phase === 'before' ? 'Window not open' : 'Window closed';
+    : f.win.phase === 'open' ? 'Window open' : f.win.phase === 'before' ? 'Window not open' : 'Window closed';
 
   return (
     <article className="jb-card" style={{ padding: 14 }}>
@@ -102,9 +133,9 @@ function RoundPanel({ round, read, send, signerAddress, checkAddress, positions,
           <div className="jb-eyebrow">
             {round.offsetBps === 0 ? 'at the print' : `${round.offsetBps > 0 ? '+' : '−'}${(Math.abs(round.offsetBps) / 100).toFixed(1)}%`}
             {' · '}round {round.roundId}
-            {proof ? ' · short-tenor proof round' : ''}
+            {f.proof ? ' · short-tenor proof round' : ''}
           </div>
-          <h3 className="jb-h3" style={{ margin: '2px 0 0' }}>Strike {usd(round.strikeUsd, 8)}</h3>
+          <h3 className="jb-h3" style={{ margin: '2px 0 0' }}>Strike {usdExact(round.strikeUsd)}</h3>
         </div>
         <span className="jb-chip">{chip}</span>
       </div>
@@ -113,29 +144,21 @@ function RoundPanel({ round, read, send, signerAddress, checkAddress, positions,
         <div className="jb-row" style={{ padding: '6px 0' }}>
           <span className="jb-row__key">Window</span>
           <span className="jb-row__val" style={{ textAlign: 'right' }}>
-            {win.phase === 'before' && `opens ${utcTime(win.opensAt)}, in ${humanGap(win.seconds)}`}
-            {win.phase === 'open' && `open until ${utcTime(win.closesAt)}, ${humanGap(win.seconds)} left`}
-            {win.phase === 'closed' && `closed at ${utcTime(win.closesAt)}, ${humanGap(win.seconds)} ago`}
+            {f.win.phase === 'before' && `opens ${utcTime(f.win.opensAt)}, in ${humanGap(f.win.seconds)}`}
+            {f.win.phase === 'open' && `open until ${utcTime(f.win.closesAt)}, ${humanGap(f.win.seconds)} left`}
+            {f.win.phase === 'closed' && `closed at ${utcTime(f.win.closesAt)}, ${humanGap(f.win.seconds)} ago`}
           </span>
         </div>
         <div className="jb-row" style={{ padding: '6px 0' }}>
           <span className="jb-row__key">Print stored</span>
           <span className="jb-row__val" style={{ textAlign: 'right' }}>
-            {round.hasPrint ? `${usd(round.printUsd, 8)} · ${utcTime(round.printPub)}` : 'none'}
-          </span>
-        </div>
-        <div className="jb-row" style={{ padding: '6px 0' }}>
-          <span className="jb-row__key">Outcome</span>
-          <span className="jb-row__val" style={{ textAlign: 'right' }}>
-            {round.state === 1
-              ? `${round.outcome === 1 ? 'YES' : round.outcome === 2 ? 'NO' : '—'} · market ${round.marketResolved ? (round.winningSide === 1 ? 'YES' : round.winningSide === 2 ? 'NO' : 'unresolved') : 'unresolved'}`
-              : 'not resolved'}
+            {round.hasPrint ? `${usdExact(round.printUsd)} · ${utcTime(round.printPub)}` : 'none'}
           </span>
         </div>
         <div className="jb-row" style={{ padding: '6px 0' }}>
           <span className="jb-row__key">{checkAddress ? `${short(checkAddress)} holds` : 'Position'}</span>
           <span className="jb-row__val" style={{ textAlign: 'right' }}>
-            {checkAddress ? `${yes6(yesRaw)} YES · ${yes6(noRaw)} NO` : '—'}
+            {checkAddress ? `${yes6(f.yesRaw)} YES · ${yes6(f.noRaw)} NO` : '—'}
           </span>
         </div>
       </div>
@@ -144,7 +167,7 @@ function RoundPanel({ round, read, send, signerAddress, checkAddress, positions,
         <Action
           label="Record the print"
           note="permissionless · reads the Pyth feed now"
-          reason={recordReason}
+          reason={f.recordReason}
           busy={busy === 'record'}
           disabled={!send}
           onClick={() => void run('record', () => [buildRecordPrintIx(new PublicKey(signerAddress!), roundPda(round.roundId))])}
@@ -152,20 +175,20 @@ function RoundPanel({ round, read, send, signerAddress, checkAddress, positions,
         <Action
           label="Resolve"
           note="permissionless · the round's auth PDA signs the pm-AMM call"
-          reason={resolveReason}
+          reason={f.resolveReason}
           busy={busy === 'resolve'}
           disabled={!send}
           onClick={() => void run('resolve', () => [buildResolveIx(new PublicKey(signerAddress!), roundPda(round.roundId), new PublicKey(round.auth), new PublicKey(round.market))])}
         />
         <Action
-          label={`Collect${winningRaw > 0 ? ` ${yes6(winningRaw)}` : ''}`}
-          note={winningRaw > 0
-            ? `claim_winnings · ${usd(winningRaw / 1e6)} to the holder`
+          label={`Collect${f.winningRaw > 0 ? ` ${yes6(f.winningRaw)}` : ''}`}
+          note={f.winningRaw > 0
+            ? `claim_winnings · ${usd(f.winningRaw / 1e6)} to the holder`
             : 'claim_winnings · signed by the holder'}
-          reason={collectReason}
+          reason={f.collectReason}
           busy={busy === 'claim'}
           disabled={!send}
-          onClick={() => void run('claim', () => [buildClaimWinningsIx(new PublicKey(checkAddress!), new PublicKey(round.market), winningRaw)])}
+          onClick={() => void run('claim', () => [buildClaimWinningsIx(new PublicKey(checkAddress!), new PublicKey(round.market), f.winningRaw)])}
         />
       </div>
 
@@ -196,6 +219,67 @@ function Action({ label, note, reason, busy, disabled, onClick }: {
     </div>
   );
 }
+
+/** One round as a row: what the program holds, and its refusals behind a label. */
+function RoundRow({ round, f, label }: { round: SettleRound; f: Facts; label: string }) {
+  const line = (name: string, reason: string | null) => (
+    <span key={name}><b>{name}</b>: {reason ?? 'available now, no refusal from the program.'}</span>
+  );
+  return (
+    <tr>
+      <td data-k="Rung">
+        <div className="jb-etable__num">
+          {round.offsetBps === 0 ? 'at the print' : `${round.offsetBps > 0 ? '+' : '−'}${(Math.abs(round.offsetBps) / 100).toFixed(1)}%`}
+        </div>
+        <div className="jb-etable__sub">round {round.roundId}</div>
+        {f.proof && <div className="jb-etable__sub">short-tenor proof round</div>}
+      </td>
+      <td data-k="Strike"><span className="jb-etable__num">{usdExact(round.strikeUsd)}</span></td>
+      <td data-k="Print">
+        <span className="jb-etable__num">{round.hasPrint ? usdExact(round.printUsd) : 'no print'}</span>
+        {round.hasPrint && <div className="jb-etable__sub">{utcTime(round.printPub)}</div>}
+      </td>
+      <td data-k="Outcome">
+        {round.state === 1
+          ? `${round.outcome === 1 ? 'YES won' : round.outcome === 2 ? 'NO won' : 'no outcome'}`
+          : 'not resolved'}
+        <div className="jb-etable__sub">
+          {round.state === 1
+            ? `market ${round.marketResolved ? (round.winningSide === 1 ? 'YES' : round.winningSide === 2 ? 'NO' : 'unresolved') : 'unresolved'}`
+            : 'still open'}
+        </div>
+      </td>
+      <td data-k="Window">
+        {f.win.phase === 'before' && `opens ${utcTime(f.win.opensAt)}, in ${humanGap(f.win.seconds)}`}
+        {f.win.phase === 'open' && `open until ${utcTime(f.win.closesAt)}, ${humanGap(f.win.seconds)} left`}
+        {f.win.phase === 'closed' && `closed ${utcTime(f.win.closesAt)}, ${humanGap(f.win.seconds)} ago`}
+        <div className="jb-etable__sub">
+          <a className="jb-link" href={explorer(roundPda(round.roundId).toBase58())} target="_blank" rel="noreferrer">the round ↗</a>
+        </div>
+      </td>
+      <td data-k="Presses">
+        <details className="jb-more jb-etable__why">
+          <summary className="jb-ev__sum jb-tiny">{label}</summary>
+          <div className="jb-ev__body">
+            <div className="jb-tiny" style={{ display: 'grid', gap: 4, paddingTop: 6 }}>
+              {line('Record the print', f.recordReason)}
+              {line('Resolve', f.resolveReason)}
+              {line('Collect', f.collectReason)}
+              <span className="jb-tiny">
+                {round.hasPrint
+                  ? `the program's own print ${usdExact(round.printUsd)} at ${utcTime(round.printPub)}`
+                  : 'the program holds no print for this round'}
+              </span>
+            </div>
+          </div>
+        </details>
+      </td>
+    </tr>
+  );
+}
+
+
+
 
 export default function Settle() {
   const { connection } = useConnection();
@@ -285,9 +369,70 @@ export default function Settle() {
   const rounds = read?.rounds ?? [];
   const live = rounds.filter((r) => r.ladderId === FRIDAY.ladderId).slice().sort((a, b) => a.offsetBps - b.offsetBps);
   const others = rounds.filter((r) => r.ladderId !== FRIDAY.ladderId).slice(0, 8);
-  // A round counts as actionable only once the program would actually settle it: the print
-  // window has to have closed, or the count promises a press that reverts TooEarly.
-  const needsAction = rounds.filter((r) => r.state === 0 && r.hasPrint && Math.floor(Date.now() / 1000) >= r.endTs + MAX_SETTLE_LAG).length;
+  const now = Math.floor(Date.now() / 1000);
+
+  const facts = useMemo(() => {
+    const out = new Map<string, Facts>();
+    if (!read) return out;
+    for (const r of rounds) {
+      out.set(r.roundPda, factsFor(r, read, positions, seen[String(r.roundId)] ?? null, checkAddress, signerPk.toBase58()));
+    }
+    return out;
+  }, [read, rounds, positions, seen, checkAddress, signerPk]);
+
+  // A press counts only when the program would actually accept it, and only when this page can
+  // sign: the demo wallet or a connected one. Nothing else renders a button.
+  const pressable = send ? rounds.filter((r) => {
+    const f = facts.get(r.roundPda);
+    if (!f) return false;
+    return !f.recordReason || !f.resolveReason || (positions !== null && !f.collectReason);
+  }) : [];
+  const openNow = rounds.filter((r) => r.state === 0 && now >= r.endTs && now <= r.endTs + 600);
+  const waiting = rounds.filter((r) => r.state === 0 && r.hasPrint && now >= r.endTs + MAX_SETTLE_LAG);
+  const pressLabel = (f: Facts): string => {
+    const names = availableFor(f);
+    if (names.length === 0) return 'Why no press';
+    return send ? names.join(' · ') : `${names.join(' · ')} · connect a wallet`;
+  };
+  const availableFor = (f: Facts): string[] => [
+    !f.recordReason ? 'Record the print' : null,
+    !f.resolveReason ? 'Resolve' : null,
+    positions !== null && !f.collectReason ? 'Collect' : null,
+  ].filter((x): x is string => x !== null);
+  const ladderSettled = live.length > 0 && live.every((r) => r.state === 1);
+  const ladderPrint = live.find((r) => r.hasPrint) ?? null;
+  const yesWon = live.filter((r) => r.outcome === 1).length;
+  const noWon = live.filter((r) => r.outcome === 2).length;
+
+  const headline = (() => {
+    if (err) return 'The chain read failed.';
+    if (!read) return 'Reading the chain.';
+    if (pressable.length > 0) return `${pressable.length} round${pressable.length === 1 ? '' : 's'} can take a press now.`;
+    if (waiting.length > 0) return `${waiting.length} print${waiting.length === 1 ? '' : 's'} waiting to be resolved.`;
+    if (openNow.length > 0) return 'A window is open; no print is stored yet.';
+    return 'Nothing left to press.';
+  })();
+
+  const lead = (() => {
+    if (err) return `The chain read returned an error, so no round is shown below: this page prints what it read or nothing at all.`;
+    if (!read) return 'The first read has not answered yet. Every number below comes from that read.';
+    if (pressable.length > 0) {
+      return `${pressable.length} of the ${rounds.length} rounds this page reads will take one of the three presses right now. Those rounds carry the buttons; every other round shows its evidence and its refusals instead.`;
+    }
+    if (waiting.length > 0) {
+      const base = `${waiting.length} round${waiting.length === 1 ? ' holds a print and can be resolved' : 's hold a print and can be resolved'}`;
+      return send ? `${base}. The presses are on those rounds below.` : `${base}. Connect a wallet to send the press.`;
+    }
+    if (openNow.length > 0) {
+      return send
+        ? 'The window is open and the feed has not yet stamped a print inside it. Record the print is the press that moves this round, and anyone may send it.'
+        : 'The window is open and the feed has not yet stamped a print inside it. Connect a wallet to send the press.';
+    }
+    if (ladderSettled && ladderPrint) {
+      return `Every round this page reads is resolved. The ladder that closed at ${utcTime(ladderPrint.endTs + MAX_SETTLE_LAG)} settled at print ${usdReading(ladderPrint.printUsd)}: ${yesWon} Yes · ${noWon} No, ${humanGap(now - (ladderPrint.endTs + MAX_SETTLE_LAG))} ago.`;
+    }
+    return 'Every round this page reads is resolved, so nothing on this page can be pressed.';
+  })();
 
   return (
     <div className="jb-stack" style={{ gap: 14 }}>
@@ -295,18 +440,13 @@ export default function Settle() {
         <div className="jb-card__head" style={{ marginBottom: 6 }}>
           <div>
             <div className="jb-eyebrow">Settlement</div>
-            <h1 className="jb-h2">Settle the round. Collect the payout.</h1>
+            <h1 className="jb-h2">{headline}</h1>
           </div>
           <span className="jb-chip">
-            {read ? `read at slot ${read.slot}` : 'reading the chain'}
+            {read ? `read at slot ${read.slot}` : err ? 'read failed' : 'reading the chain'}
           </span>
         </div>
-        <p className="jb-lead">
-          Three presses, three different signers, and no team key among them. <b>Record the print</b> writes the
-          Pyth price the round settles on and anyone may send it. <b>Resolve</b> takes no outcome from its caller: it reads the stored print, derives the side, passes that side to the market
-          maker&apos;s resolve instruction, and signs with the round&apos;s own auth PDA. <b>Collect</b> is
-          claim_winnings on the pm-AMM, and only the wallet holding the winning side can sign it.
-        </p>
+        <p className="jb-lead">{lead}</p>
         <div className="jb-rows" style={{ marginTop: 10 }}>
           <div className="jb-row" style={{ padding: '6px 0' }}>
             <span className="jb-row__key">Read</span>
@@ -317,7 +457,7 @@ export default function Settle() {
           <div className="jb-row" style={{ padding: '6px 0' }}>
             <span className="jb-row__key">Pyth feed now</span>
             <span className="jb-row__val" style={{ textAlign: 'right' }}>
-              {read ? `${usd(read.feed.priceUsd, 8)} · ${utcTime(read.feed.publishTime)}` : '—'}
+              {read ? `${usdExact(read.feed.priceUsd)} · ${utcTime(read.feed.publishTime)}` : '—'}
             </span>
           </div>
           <div className="jb-row" style={{ padding: '6px 0' }}>
@@ -341,29 +481,66 @@ export default function Settle() {
             </span>
           </div>
         </div>
-        {err && <p className="jb-tiny jb-bad" role="alert" style={{ marginTop: 8 }}>The chain read failed ({err}), so no round is shown: this page prints what it read or nothing at all.</p>}
-        <p className="jb-tiny" style={{ marginTop: 10 }}>
-          {needsAction > 0 ? `${needsAction} round${needsAction === 1 ? '' : 's'} hold a print and can be resolved now.` : 'No round holds a print waiting to be resolved right now.'}
-        </p>
+        {err && <p className="jb-tiny jb-bad" role="alert" style={{ marginTop: 8 }}>The chain read failed ({err}).</p>}
+
+        <div className="jb-presses">
+          <div className="jb-press">
+            <span className="jb-press__k">Record the print</span>
+            <span className="jb-press__d">Writes the Pyth price the round settles on. It reads the feed at the moment it lands, so the print is whatever the feed says then.</span>
+            <span className="jb-press__w">anyone may send it</span>
+          </div>
+          <div className="jb-press">
+            <span className="jb-press__k">Resolve</span>
+            <span className="jb-press__d">Takes no outcome from its caller: it reads the stored print, derives the side, and passes that side to the market maker&apos;s resolve instruction.</span>
+            <span className="jb-press__w">anyone may send it · the round&apos;s own auth PDA signs</span>
+          </div>
+          <div className="jb-press">
+            <span className="jb-press__k">Collect</span>
+            <span className="jb-press__d">claim_winnings on the pm-AMM, paying the winning side the holder actually holds. Nothing is paid to any other wallet.</span>
+            <span className="jb-press__w">only the winning-side holder signs</span>
+          </div>
+        </div>
       </section>
 
-      <section className="jb-fieldnote">
+      {pressable.length > 0 && (
+        <section className="jb-fieldnote">
+          <div className="jb-card__head" style={{ margin: '4px 0 8px' }}>
+            <div>
+              <div className="jb-eyebrow">Presses waiting now</div>
+              <h2 className="jb-h2">{pressable.length === 1 ? 'One round can move.' : `${pressable.length} rounds can move.`}</h2>
+            </div>
+          </div>
+          <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+            {pressable.map((r) => (
+              <RoundPanel key={r.roundPda} round={r} read={read!} send={send} signerAddress={signerPk.toBase58()}
+                checkAddress={checkAddress} positions={positions} seenPub={seen[String(r.roundId)] ?? null} onDone={refresh} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="jb-card">
         <div className="jb-card__head" style={{ margin: '4px 0 8px' }}>
           <div>
             <div className="jb-eyebrow">The live ladder</div>
             <h2 className="jb-h2">Four rungs, one print, {utcTime(FRIDAY.endTs)}</h2>
           </div>
         </div>
-        <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
-          {live.map((r) => (
-            <RoundPanel key={r.roundPda} round={r} read={read!} send={send} signerAddress={signerPk.toBase58()}
-              checkAddress={checkAddress} positions={positions} seenPub={seen[String(r.roundId)] ?? null} onDone={refresh} />
-          ))}
-          {live.length === 0 && <p className="jb-tiny jb-fieldnote__note">Reading the four rounds…</p>}
-        </div>
+        {live.length === 0
+          ? <p className="jb-tiny jb-fieldnote__note">{read ? 'This read carried none of the four product rounds.' : 'Reading the four rounds…'}</p>
+          : (
+            <table className="jb-etable">
+              <thead>
+                <tr><th>Rung</th><th>Strike</th><th>Print</th><th>Outcome</th><th>Window</th><th>Presses</th></tr>
+              </thead>
+              <tbody>
+                {live.map((r) => <RoundRow key={r.roundPda} round={r} f={facts.get(r.roundPda)!} label={pressLabel(facts.get(r.roundPda)!)} />)}
+              </tbody>
+            </table>
+          )}
       </section>
 
-      <section className="jb-fieldnote">
+      <section className="jb-card">
         <div className="jb-card__head" style={{ margin: '4px 0 8px' }}>
           <div>
             <div className="jb-eyebrow">Every other round on devnet</div>
@@ -375,23 +552,27 @@ export default function Settle() {
           so a short-tenor proof round settles here too. A round opened and closed inside the hour is labelled as a
           proof round, never as the weekly ticket.
         </p>
-        <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
-          {others.map((r) => (
-            <RoundPanel key={r.roundPda} round={r} read={read!} send={send} signerAddress={signerPk.toBase58()}
-              checkAddress={checkAddress} positions={positions} seenPub={seen[String(r.roundId)] ?? null} onDone={refresh} />
-          ))}
-        </div>
+        {others.length === 0
+          ? <p className="jb-tiny jb-fieldnote__note">{read ? 'This read carried no other rounds.' : 'Reading the other rounds…'}</p>
+          : (
+            <table className="jb-etable">
+              <thead>
+                <tr><th>Round</th><th>Strike</th><th>Print</th><th>Outcome</th><th>Window</th><th>Presses</th></tr>
+              </thead>
+              <tbody>
+                {others.map((r) => <RoundRow key={r.roundPda} round={r} f={facts.get(r.roundPda)!} label={pressLabel(facts.get(r.roundPda)!)} />)}
+              </tbody>
+            </table>
+          )}
       </section>
 
       <section className="jb-card">
         <div className="jb-eyebrow">What this does not change</div>
         <p className="jb-sub" style={{ marginTop: 6 }}>
-          The four limits stay exactly where they are. There is no void and no refund, so a round that never gets an
-          in-window print never settles and the money stays where it is. The deciding print is not unique on chain:
-          the program accepts any print inside the window and keeps the earliest one it is shown, so this app records
-          the earliest print it sees and refuses to resolve on a later one. And the program&apos;s upgrade authority
-          is a single key we do not hold, which is why these defects are stated on the risk page rather than fixed
-          in the program.
+          There is no void and no refund: a round that never gets an in-window print never settles, and the money
+          stays where it is. The deciding print is not unique on chain, so this app records the earliest print it
+          sees and refuses to resolve on a later one. The program&apos;s upgrade authority is a single key we do not
+          hold, which is why these limits are stated on the risk page rather than fixed in the program.
         </p>
       </section>
     </div>
