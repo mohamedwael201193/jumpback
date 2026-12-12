@@ -62,7 +62,7 @@ export default function Shell() {
           <img src="/mark.svg" alt="" width={24} height={24} />
           JUMPBACK
         </Link>
-        <div className="jb-rail__label">The ladder</div>
+        <div className="jb-rail__label">The program</div>
         {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `jb-rail__item jb-focus${isActive ? ' is-active' : ''}`}>
             {n.icon}

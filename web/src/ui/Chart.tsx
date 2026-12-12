@@ -70,6 +70,15 @@ function timeEven(series: Point[]): { data: Bar[]; step: number; prints: number 
   return { data: out.slice(-MAX_BARS), step, prints: printed.size };
 }
 
+/** A tick label is always a real UTC clock: seconds while the window is short. */
+function label(t: number): string {
+  const d = new Date(t * 1000);
+  const hh = String(d.getUTCHours()).padStart(2, '0');
+  const mm = String(d.getUTCMinutes()).padStart(2, '0');
+  const ss = String(d.getUTCSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+
 export default function Chart({ series, height = 320, showStrikes = true }: Props) {
   const box = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -78,6 +87,9 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
   const priceLineRef = useRef<ReturnType<ISeriesApi<'Line'>['createPriceLine']> | null>(null);
   // the printed time span, so the tick formatter can keep labels off the edges
   const spanRef = useRef<{ first: number; last: number }>({ first: 0, last: 0 });
+  // The last tick time a label was drawn for, so a label can be dropped when the next one
+  // would land on top of it. Reset whenever the data changes.
+  const lastTickRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!box.current) return;
@@ -125,18 +137,27 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
         fixLeftEdge: true,
         fixRightEdge: true,
         // A tick label is drawn centred on its tick, so a label wider than half
-        // the gap to the plot edge is cut in half. Over a short window the label
-        // drops the hour and reads mm:ss, which fits inside the first and last
-        // bar instead of overhanging them; a long window keeps hh:mm:ss.
+        // the gap to the plot edge is cut in half. The label is always a real UTC
+        // clock, never a bare mm:ss that could be read as minutes: seconds while the
+        // window is short, minutes once it is longer than an hour, where seconds
+        // would only be noise.
         tickMarkFormatter: (time: unknown) => {
           const t = Number(time);
           const { first, last } = spanRef.current;
-          const d = new Date(t * 1000);
-          const mm = String(d.getUTCMinutes()).padStart(2, '0');
-          const ss = String(d.getUTCSeconds()).padStart(2, '0');
-          if (last - first <= 900) return `${mm}:${ss}`;
-          const hh = String(d.getUTCHours()).padStart(2, '0');
-          return `${hh}:${mm}:${ss}`;
+          const span = Math.max(1, last - first);
+          // Thin the ticks by the room there is for them: a label needs about 96px, so a
+          // narrow plot keeps the first and the last and drops any tick that would land on
+          // top of the one before it. A wide plot keeps every tick.
+          const width = box.current?.clientWidth ?? 600;
+          // Under half a minute of prints there is no room for two honest labels: any two
+          // ticks are a second or two apart. One label, on the last print, and the caption
+          // already says the line starts when you arrive.
+          if (span < 20) return t === last ? label(t) : '';
+          const minGap = Math.max(1, Math.round((span * 96) / Math.max(width, 1)));
+          const prev = lastTickRef.current;
+          if (prev !== null && t !== last && Math.abs(t - prev) < minGap) return '';
+          lastTickRef.current = t;
+          return label(t);
         },
       },
       crosshair: {
@@ -203,6 +224,7 @@ export default function Chart({ series, height = 320, showStrikes = true }: Prop
     domainRef.current = { minValue: lo - pad, maxValue: hi + pad };
     const { data, step, prints } = timeEven(series);
     spanRef.current = { first: Number(data[0]?.time ?? 0), last: Number(data[data.length - 1]?.time ?? 0) };
+    lastTickRef.current = null;
     line.setData(data as never);
     // reported on the element so the interval and the print count can be read
     // off the live page instead of being asserted

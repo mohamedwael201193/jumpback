@@ -778,3 +778,16 @@ html .jb-fieldnote__note{ color:var(--ink-field-3) }
   .jb-etable td[data-k="Presses"]::before{ content:none; }
   .jb-etable__why > .jb-ev__sum{ font-size:13px; }
 }
+
+/* The live print is a number a phone has to hold in full: the chip wraps, the figure scales. */
+.jb-price{ font-size:clamp(28px, 6.2vw, 48.36px); line-height:1; }
+.jb-chip--live{ max-width:100%; flex-wrap:wrap; row-gap:2px; }
+@media (max-width:560px){
+  .jb-price{ font-size:34px; }
+}
+
+/* A table inside a card fits the card: fixed layout keeps the columns inside the box
+   instead of letting an auto column push the content past the card's own edge. */
+.jb-etable{ table-layout:fixed; }
+.jb-etable th, .jb-etable td{ overflow-wrap:anywhere; }
+.jb-etable td:last-child, .jb-etable th:last-child{ padding-right:0; }

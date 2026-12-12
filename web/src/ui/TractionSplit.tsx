@@ -69,7 +69,8 @@ export default function TractionSplit() {
       {!failed && !stats && <p className="jb-tiny">Reading the program&apos;s accounts…</p>}
       {stats && !split && (
         <p className="jb-tiny">
-          {stats.counts.tickets} tickets from {stats.counts.wallets} buying wallets at finalized slot {stats.readSlot}, {stats.readAt}.
+          {stats.counts.tickets} tickets from {stats.counts.wallets} buying wallets, read at finalized slot{' '}
+          {String(stats.readSlot)} on {stats.readAt}.
         </p>
       )}
       {stats && split && (

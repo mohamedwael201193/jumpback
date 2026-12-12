@@ -9,8 +9,9 @@ import Connect from '../ui/Connect';
 import DemoBudget from '../ui/DemoBudget';
 import { impliedFair } from '../landing/card';
 import Journey, { type Step } from '../ui/Journey';
-import { useCountdown, useFridayQuote, useLivePrice } from '../ui/useLive';
+import { useCountdown, useFridayQuote, useLadderSettlement, useLivePrice } from '../ui/useLive';
 import { settlementCounts, settlementLine } from '../chain/settlement';
+import { utcTime } from '../chain/settle';
 import { FRIDAY, endClock, endLabel, ticketPda } from '../chain/friday';
 import { fetchCensus, type Census } from '../chain/census';
 import TractionSplit from '../ui/TractionSplit';
@@ -29,6 +30,22 @@ export default function Overview() {
   const connected = Boolean(publicKey);
   const { connection } = useConnection();
   const cd = useCountdown(FRIDAY.endTs);
+  const settlement = useLadderSettlement();
+  const settled = settlement?.tag === 'SETTLED';
+  const settledPrint = settlement?.tag === 'SETTLED' ? settlement.printUsd : null;
+  const settledYes = settlement?.tag === 'SETTLED' ? settlement.yesRungs : 0;
+  const settledNo = settlement?.tag === 'SETTLED' ? settlement.noRungs : 0;
+  // The clock alone retires the countdown: a ladder whose print window has closed never
+  // settles again, whether or not this read came back. The chain read decides the outcome
+  // sentence; the clock decides that a countdown would be a lie.
+  const windowClosed = Math.floor(Date.now() / 1000) > FRIDAY.endTs + 600;
+  // Every date on this page comes from the read, so a roll to the next ladder cannot leave a
+  // stale one behind. Without a read, the clock still knows when this ladder's window shut.
+  const settledRound = settlement?.tag === 'SETTLED' ? settlement.rounds[0] : null;
+  const closeTs = (settledRound ? settledRound.endTs : FRIDAY.endTs) + 600;
+  const closeLabel = utcTime(closeTs);
+  const closeDate = new Date(closeTs * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const retired = settled || windowClosed;
   const [census, setCensus] = useState<Census | null>(null);
   const [censusTry, setCensusTry] = useState(0);
   useEffect(() => {
@@ -88,6 +105,15 @@ export default function Overview() {
   const strikes = FRIDAY.rungs;
 
   const steps: Step[] = useMemo(() => {
+    if (retired) {
+      return [
+        { label: 'Wallet', hint: 'Demo wallet, made in this page', state: 'done' },
+        { label: 'Price', hint: 'Four markets, one print', state: 'done' },
+        { label: 'Sign', hint: 'Eight approvals, one ticket', state: 'done' },
+        { label: 'Receipt', hint: 'The receipt prints on chain', state: 'done' },
+        { label: 'Settle', hint: settled ? `Settled ${closeLabel}` : `Window closed ${closeLabel}; outcome not read`, state: 'done' },
+      ];
+    }
     const priced = !!q;
     const bought = ticketOnChain === true;
     return [
@@ -97,7 +123,7 @@ export default function Overview() {
       { label: 'Receipt', hint: bought ? 'Held on chain' : 'Prints when the ticket lands', state: bought ? 'done' : 'todo' },
       { label: 'Settle', hint: `${endLabel}, ${endClock}`, state: 'todo' },
     ];
-  }, [connected, q, ticketOnChain]);
+  }, [connected, q, ticketOnChain, retired, settled, closeLabel]);
 
   const nextStep = !connected ? 'connect' : !q ? 'price' : !ticketOnChain ? 'buy' : 'receipt';
   // The fair value is computed from the same quote and the same Pyth print the page
@@ -123,7 +149,13 @@ export default function Overview() {
         <div className="jb-card__head" style={{ marginBottom: 6 }}>
           <div>
             <div className="jb-eyebrow">Your journey</div>
-            <h1 className="jb-h2" id="journey-title">Your pay lands Friday. SOL may not wait.</h1>
+            <h1 className="jb-h2" id="journey-title">
+              {settled
+                ? `This ladder settled on ${closeDate}.`
+                : retired
+                  ? 'This ladder has closed its print window.'
+                  : 'Your pay lands Friday. SOL may not wait.'}
+            </h1>
           </div>
           <span className="jb-chip">
             Opened{' '}
@@ -141,27 +173,31 @@ export default function Overview() {
         {nextStep === 'connect' && <DemoBudget />}
         <div className="flex flex-wrap items-center justify-between gap-3" style={{ borderTop: '1px solid var(--rule)', paddingTop: 12 }}>
           <p className="jb-lead">
-            {nextStep === 'connect' && 'Two ways in, both real devnet transactions: a burner wallet this page makes for you, with nothing to install, or your own wallet. The prices above need neither.'}
-            {nextStep === 'price' && (q
+            {retired && (settled && settledPrint !== null
+              ? `The deciding print was $${settledPrint.toFixed(6)}: ${settledYes} Yes · ${settledNo} No, so all four rungs paid nothing. A ticket is quoted while its four markets are open, and these closed at ${closeLabel}, so there is nothing to buy here now. What the ladder holds is below.`
+              : `The chain read did not answer, so this page cannot say what the ladder settled at. Its print window closed at ${closeLabel}, and a ticket is quoted only while the four markets are open, so there is nothing to buy here now.`)}
+            {!settled && nextStep === 'connect' && 'Two ways in, both real devnet transactions: a burner wallet this page makes for you, with nothing to install, or your own wallet. The prices above need neither.'}
+            {!retired && nextStep === 'price' && (q
               ? `The four rungs are quotable now: the quote is live and the pm-AMM fee is already inside it. Connect a wallet when you are ready to sign.`
               : 'The four markets are being read. If one is not quotable, the reason is shown rather than a made-up price.')}
-            {nextStep === 'buy' && (fair
+            {!retired && nextStep === 'buy' && (fair
               ? `The ticket costs $4.00. At the one volatility that best fits its four prices, ${(fair.sigma * 100).toFixed(0)}% a year, the four rungs are worth about ${usd(fair.fairUsd)}, so the ticket is priced about 6% above that fit. The fit is a property of these pools rather than a forecast: they are thin and were seeded at parity, which is why the implied volatility sits far above the 89% SOL actually realised over the last thirty days.`
               : `The ticket costs $4.00.`)}
-            {nextStep === 'receipt' && 'Your ticket is on chain. You can buy another: each ticket is its own set of four rungs on the same ladder, and the receipt prints below.'}
+            {!retired && nextStep === 'receipt' && 'Your ticket is on chain. You can buy another: each ticket is its own set of four rungs on the same ladder, and the receipt prints below.'}
           </p>
           <div className="flex items-center gap-2" style={{ flexWrap: 'wrap' }}>
-            {nextStep === 'connect' && (
+            {retired && <Link className="jb-btn jb-btn--primary" to="/app/ticket">See what the ticket returned <span className="jb-btn__arrow">→</span></Link>}
+            {!retired && nextStep === 'connect' && (
               <>
                 <Link className="jb-btn jb-btn--primary" to="/app/ticket">Try it now, no wallet <span className="jb-btn__arrow">→</span></Link>
                 <Connect label="Connect wallet" />
               </>
             )}
-            {nextStep === 'price' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Price your ticket <span className="jb-btn__arrow">→</span></Link>}
-            {nextStep === 'buy' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Sign and buy <span className="jb-btn__arrow">→</span></Link>}
-            {nextStep === 'receipt' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Buy another ticket <span className="jb-btn__arrow">→</span></Link>}
+            {!retired && nextStep === 'price' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Price your ticket <span className="jb-btn__arrow">→</span></Link>}
+            {!retired && nextStep === 'buy' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Sign and buy <span className="jb-btn__arrow">→</span></Link>}
+            {!retired && nextStep === 'receipt' && <Link className="jb-btn jb-btn--primary" to="/app/ticket">Buy another ticket <span className="jb-btn__arrow">→</span></Link>}
             {nextStep === 'receipt' && <Link className="jb-btn" to="/app/activity">See your receipt</Link>}
-            {connected && nextStep !== 'connect' && <Connect />}
+            {!retired && connected && nextStep !== 'connect' && <Connect />}
           </div>
         </div>
       </section>
@@ -173,15 +209,15 @@ export default function Overview() {
             <div>
               <div className="jb-eyebrow">The ladder</div>
               <h2 className="jb-card__title" id="ladder-title">
-                SOL/USD, live from Pyth
+                {retired ? 'SOL/USD prints against the four fixed strikes' : 'SOL/USD, live from Pyth'}
               </h2>
             </div>
             <div className="flex items-center gap-2">
-              {price && (
-                <span className={price.tag === 'LIVE' ? 'jb-chip jb-chip--live' : 'jb-chip'}>
-                  {price.tag === 'LIVE' && <span className="jb-dot jb-dot--pulse" />}
-                  {price.tag === 'LIVE' ? 'LIVE' : 'RECORDED'} {usd(price.priceUsd, 4)}
-                  <span className="ml-1 opacity-70">
+              {price && settlement !== null && (
+                <span className={price.tag === 'LIVE' && !retired ? 'jb-chip jb-chip--live' : 'jb-chip'} data-jb-no-live={retired ? '' : undefined}>
+                  {price.tag === 'LIVE' && !retired && <span className="jb-dot jb-dot--pulse" />}
+                  {retired ? 'FEED NOW' : price.tag === 'LIVE' ? 'LIVE' : 'RECORDED'} {usd(price.priceUsd, 4)}
+                  <span className="ml-1">
                     · {new Date(price.fetchedAt).toISOString().slice(11, 19)}Z
                   </span>
                 </span>
@@ -200,23 +236,31 @@ export default function Overview() {
               </span>
             ))}
             <span className="jb-chart__key" style={{ marginLeft: 'auto' }}>
-              settles in {cd.d}d {cd.h}h {cd.m}m
+              {retired ? `window closed ${closeLabel}` : `settles in ${cd.d}d ${cd.h}h ${cd.m}m`}
             </span>
           </div>
 
-          <p className="jb-tiny" style={{ marginTop: 8 }}>
-            Every point is a real Pyth print pulled from the on-chain feed. The line starts when you arrive because the
-            feed keeps no history; nothing here is backfilled or smoothed. The line joins consecutive prints. The dashed lines are the four strikes, fixed
-            from {usd(FRIDAY.baseSolUsd, 4)} when the ladder opened. The four markets opened at the pm-AMM's default price, not at a model's
-            probability, and the price each one quotes now is where trading has left it.
-          </p>
+          <details className="jb-more">
+            <summary className="jb-ev__sum jb-tiny">How to read this chart</summary>
+            <div className="jb-ev__body">
+              <p className="jb-tiny" style={{ marginTop: 6 }}>
+                Every point is a real Pyth print pulled from the on-chain feed. The line starts when you arrive because
+                the feed keeps no history; nothing here is backfilled or smoothed. The dashed lines are the four
+                strikes, fixed from {usd(FRIDAY.baseSolUsd, 4)} when the ladder opened. The four markets opened at the
+                pm-AMM&apos;s default price, not at a model&apos;s probability, and the price each one quotes is where
+                trading has left it.
+              </p>
+            </div>
+          </details>
         </section>
 
         <section className="jb-card" aria-labelledby="quote-title">
           <div className="jb-card__head">
             <div>
               <div className="jb-eyebrow">Your ticket</div>
-              <h2 className="jb-card__title" id="quote-title">Priced live from four pm-AMM markets</h2>
+              <h2 className="jb-card__title" id="quote-title">
+                {settled ? `The four markets resolved on ${closeDate}` : retired ? 'The four markets are closed' : 'Priced live from four pm-AMM markets'}
+              </h2>
             </div>
           </div>
 
@@ -259,16 +303,46 @@ export default function Overview() {
           ) : (
             <div className="jb-stack" style={{ gap: 8 }}>
               <p className="jb-sub">
-                {quote?.tag === 'UNAVAILABLE'
+                {settled
+                  ? 'Each of the four markets is resolved, so none carries a live price to quote. The reason is the same for all four, and it is listed once below.'
+                  : retired
+                  ? `The four markets' quote window closed at ${closeLabel}, so there is nothing to buy here. This page could not read the chain, so it cannot say how they resolved.`
+                  : quote?.tag === 'UNAVAILABLE'
                   ? 'A rung is not quotable right now. The reason is listed, and no price is invented in its place.'
                   : quoteError
                     ? 'The RPC read did not answer. Retrying every 15 seconds.'
                     : 'Reading the four markets.'}
               </p>
-              {quote?.tag === 'UNAVAILABLE' && (
+              {quote?.tag === 'UNAVAILABLE' && settled && (
                 <ul className="jb-tiny" style={{ paddingLeft: 16, margin: 0 }}>
-                  {quote.reasons.slice(0, 4).map((r) => <li key={r}>{r}</li>)}
+                  {(retired ? quote.reasons.slice(0, 1) : quote.reasons.slice(0, 4)).map((r) => <li key={r}>{r}</li>)}
                 </ul>
+              )}
+              {settled && settlement?.tag === 'SETTLED' && (
+                <>
+                  <p className="jb-tiny" style={{ marginTop: 6 }}>
+                    One print settled all four:{' '}
+                    <span className="jb-etable__num">
+                      {(() => { const p = settlement.rounds.find((r) => r.hasPrint); return p ? `${usd(p.printUsd, 8)} at ${utcTime(p.printPub)}` : 'not readable from the read'; })()}
+                    </span>
+                  </p>
+                  <table className="jb-etable" style={{ marginTop: 4 }}>
+                    <thead>
+                      <tr><th>Rung</th><th>Strike</th><th>Outcome</th></tr>
+                    </thead>
+                    <tbody>
+                      {settlement.rounds.map((r) => (
+                        <tr key={r.roundPda}>
+                          <td data-k="Rung">
+                            <span className="jb-etable__num">{r.offsetBps === 0 ? 'at the print' : `${r.offsetBps > 0 ? '+' : '−'}${(Math.abs(r.offsetBps) / 100).toFixed(1)}%`}</span>
+                          </td>
+                          <td data-k="Strike"><span className="jb-etable__num">{usd(r.strikeUsd, 8)}</span></td>
+                          <td data-k="Outcome">{r.outcome === 1 ? 'YES won' : r.outcome === 2 ? 'NO won' : 'no outcome'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
               )}
             </div>
           )}

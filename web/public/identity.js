@@ -20,7 +20,9 @@
   var docEl = document.documentElement;
   var PRICE_RE = /(\$?\d[\d,]*(?:\.\d+)?)/;
 
-  function chip() { return document.querySelector('.jb-chip--live'); }
+  /* a chip can opt out: it keeps the app's own type and the decorator never
+     appends a second copy of the price into it. */
+  function chip() { return document.querySelector('.jb-chip--live:not([data-jb-no-live])'); }
 
   /* the app's own words in the chip: its text nodes, not ours */
   function rawText(c) {
