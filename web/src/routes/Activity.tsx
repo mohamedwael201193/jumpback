@@ -8,6 +8,9 @@ import type { RoundRow } from '../chain/census';
 const usd = (n: number) => `$${n.toFixed(2)}`;
 const when = (unix: number) =>
   new Date(unix * 1000).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+/** A print's own moment, to the second: the time is what ties the number to the chain. */
+const stamp = (unix: number) =>
+  new Date(unix * 1000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 
 /** A rung's strike offset as a person reads it: +3%, -0.2%. */
 function offsetLabel(bps: number) {
@@ -21,9 +24,10 @@ function offsetLabel(bps: number) {
 function summarise(rs: RoundRow[]) {
   const sorted = [...rs].sort((a, b) => a.offsetBps - b.offsetBps);
   const settled = sorted.length > 0 && sorted.every((r) => r.state === 1 && r.hasPrint);
-  const print = sorted.find((r) => r.hasPrint)?.printUsd ?? 0;
+  const printed = sorted.find((r) => r.hasPrint);
+  const print = printed?.printUsd ?? 0;
   return {
-    rs: sorted, settled, print,
+    rs: sorted, settled, print, printPub: printed?.printPub ?? 0,
     yes: sorted.filter((r) => r.outcome === 1).length,
     no: sorted.filter((r) => r.outcome === 2).length,
   };
@@ -168,13 +172,16 @@ export default function Activity() {
   // The ladder-to-rungs link, read the way Settle reads it: the round account carries its
   // ladder id, so a ticket's ladder can be answered with the rungs that actually decided it.
   const rungsOf = (id: number) => (census?.rounds ?? []).filter((r) => r.ladderId === id);
-  const perLadder = [...new Set(tickets.map((t) => t.ladderId))].map((id) => ({
-    id, tickets: tickets.filter((t) => t.ladderId === id).length, ...summarise(rungsOf(id)),
-  }));
+  // One block per ladder, newest first: the tickets are already newest-first, so the order of
+  // first appearance is the order of the newest purchase on each ladder.
+  const perLadder = [...new Set(tickets.map((t) => t.ladderId))].map((id) => {
+    const rows = tickets.filter((t) => t.ladderId === id);
+    return { id, rows, count: rows.length, ...summarise(rungsOf(id)) };
+  });
   const settledLadders = perLadder.filter((l) => l.settled);
   const unsettledLadders = perLadder.filter((l) => !l.settled);
-  const rungsHeld = settledLadders.reduce((a, l) => a + l.tickets * l.rs.length, 0);
-  const rungsYes = settledLadders.reduce((a, l) => a + l.tickets * l.yes, 0);
+  const rungsHeld = settledLadders.reduce((a, l) => a + l.count * l.rs.length, 0);
+  const rungsYes = settledLadders.reduce((a, l) => a + l.count * l.yes, 0);
   const prints = settledLadders.map((l) => l.print).filter((p) => p > 0);
   const printLow = prints.length ? Math.min(...prints) : 0;
   const printHigh = prints.length ? Math.max(...prints) : 0;
@@ -193,18 +200,6 @@ export default function Activity() {
         : ` on prints from ${usdExact(printLow)} to ${usdExact(printHigh)}`;
     return `${head}. Of the ${rungsHeld} rungs their tickets hold on settled ladders, ${rungsYes} resolved YES and ${rungsHeld - rungsYes} resolved NO${spread}.`;
   };
-  // Terse on purpose: 25 of these tickets sit on one ladder, so the same outcome would
-  // otherwise be printed 25 times. The full sentence lives in the receipt it belongs to.
-  const rowOutcome = (t: TicketRow) => {
-    const l = summarise(rungsOf(t.ladderId));
-    const end = endOf(t.ladderId);
-    if (!l.rs.length) return 'no rung accounts on devnet, so no outcome';
-    if (l.settled) return `settled at ${usdExact(l.print)} \u00b7 ${l.yes} of ${l.rs.length} rungs YES`;
-    return end > 0 && end * 1000 < Date.now()
-      ? 'no print recorded, so no outcome yet'
-      : `no outcome yet \u00b7 closes ${end ? when(end) : 'not recorded'}`;
-  };
-
   return (
     <div className="jb-stack" style={{ gap: 14 }}>
       <section className="jb-card">
@@ -229,38 +224,59 @@ export default function Activity() {
         )}
       </section>
 
-      {tickets.length > 0 && (
-        <section className="jb-card" style={{ padding: 0 }}>
-          {tickets.map((t) => {
-            const end = endOf(t.ladderId);
-            const closed = end > 0 && end * 1000 < Date.now();
-            const isOpen = open === t.pubkey;
-            return (
-              <div key={t.pubkey} id={t.pubkey} className="jb-row" style={{ padding: '14px 16px', borderTop: '1px solid var(--line)', display: 'block' }}>
-                <div className="flex items-start justify-between gap-3" style={{ flexWrap: 'wrap' }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div className="jb-mono" style={{ fontSize: 14 }}>{when(t.createdAt)}</div>
-                    <div className="jb-row__sub" style={{ marginTop: 3 }}>
-                      {t.owner.slice(0, 4)}…{t.owner.slice(-4)} bought four rungs on ladder {t.ladderId}
-                      {end ? (closed ? ` · window closed ${when(end)}` : ` · settles ${when(end)}`) : ''}
+      {perLadder.map((g) => {
+        const end = endOf(g.id);
+        const closed = end > 0 && end * 1000 < Date.now();
+        const held = g.count * g.rs.length;
+        return (
+          <section key={g.id} className="jb-card" style={{ padding: 0 }}>
+            <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)' }}>
+              <div className="jb-eyebrow">Ladder {g.id}</div>
+              <h2 className="jb-h3" style={{ marginTop: 4 }}>
+                {g.settled
+                  ? <>Print {usdExact(g.print)} <span className="jb-tiny" style={{ fontWeight: 400, whiteSpace: 'nowrap', wordSpacing: '0.28em' }}>stamped {stamp(g.printPub)}</span></>
+                  : g.rs.length ? 'No print recorded for this ladder' : 'No rung accounts on devnet for this ladder'}
+              </h2>
+              <p className="jb-sub" style={{ marginTop: 4 }}>
+                {g.count} ticket{g.count === 1 ? '' : 's'}
+                {g.settled
+                  ? ` · ${g.yes * g.count} of the ${held} rungs they hold resolved YES`
+                  : ` · ${g.rs.length} rung${g.rs.length === 1 ? '' : 's'} read, no outcome yet`}
+              </p>
+              <p className="jb-tiny" style={{ marginTop: 3 }}>
+                {g.settled
+                  ? `Rungs lowest strike first: ${g.rs.map((r) => (r.outcome === 1 ? 'YES' : r.outcome === 2 ? 'NO' : 'no outcome')).join(', ')}`
+                  : g.rs.length ? `${g.rs.filter((r) => r.state === 1).length} of its ${g.rs.length} rungs resolved` : 'No rungs to read'}
+                {end ? (closed ? ` · window closed ${when(end)}` : ` · window closes ${when(end)}`) : ''}
+              </p>
+            </div>
+            {g.rows.map((t) => {
+              const isOpen = open === t.pubkey;
+              return (
+                <div key={t.pubkey} id={t.pubkey} className="jb-row" style={{ padding: '12px 16px', borderTop: '1px solid var(--line)', display: 'block' }}>
+                  <div className="flex items-start justify-between gap-3" style={{ flexWrap: 'wrap' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="jb-mono" style={{ fontSize: 14 }}>{when(t.createdAt)}</div>
+                      <div className="jb-row__sub" style={{ marginTop: 3 }}>
+                        {t.owner.slice(0, 4)}…{t.owner.slice(-4)} bought four rungs
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="jb-mono" style={{ fontSize: 13 }}>paid {usd(t.paidUsd)} · cap {usd(t.capUsd)}</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="jb-mono" style={{ fontSize: 13 }}>paid {usd(t.paidUsd)} · cap {usd(t.capUsd)}</span>
-                  </div>
+                  <details className="jb-more" open={isOpen} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open ? t.pubkey : null)}>
+                    <summary className="jb-ev__sum jb-tiny">The receipt for this purchase</summary>
+                    <div className="jb-ev__body">
+                      <ReceiptBody t={t} rungs={rungsOf(t.ladderId)} />
+                    </div>
+                  </details>
                 </div>
-                <p className="jb-mono" style={{ fontSize: 13, marginTop: 6 }}>{rowOutcome(t)}</p>
-                <details className="jb-more" open={isOpen} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open ? t.pubkey : null)}>
-                  <summary className="jb-ev__sum jb-tiny">The receipt for this purchase</summary>
-                  <div className="jb-ev__body">
-                    <ReceiptBody t={t} rungs={rungsOf(t.ladderId)} />
-                  </div>
-                </details>
-              </div>
-            );
-          })}
-        </section>
-      )}
+              );
+            })}
+          </section>
+        );
+      })}
 
       {census?.source === 'live' && tickets.length === 0 && (
         <section className="jb-card">

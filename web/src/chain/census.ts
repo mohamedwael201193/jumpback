@@ -39,6 +39,8 @@ export interface LadderRow { pubkey: string; ladderId: number; endTs: number; cr
 export interface RoundRow {
   pubkey: string; roundId: number; endTs: number; state: number; hasPrint: boolean;
   strikeUsd: number; printUsd: number;
+  /** The print's publish time, from offset 125: the moment the number belongs to. */
+  printPub: number;
   /** The ladder this rung belongs to, read from the round account at offset 11, the same field
    *  Settle reads. It is what links a ticket's ladder to the rungs that decided it. */
   ladderId: number;
@@ -73,6 +75,7 @@ export async function fetchCensus(): Promise<Census> {
       const rounds = rRaw.map(({ pubkey, data }) => ({
         pubkey, roundId: u64(data, 3), endTs: i64(data, 83), state: data[115],
         hasPrint: data[133] === 1, strikeUsd: i64(data, 107) / 1e8, printUsd: i64(data, 117) / 1e8,
+        printPub: i64(data, 125),
         ladderId: u64(data, 11), offsetBps: new DataView(data.buffer, data.byteOffset).getInt32(103, true),
         outcome: data[116],
       })).sort((a, b) => b.roundId - a.roundId);
