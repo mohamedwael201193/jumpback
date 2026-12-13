@@ -446,6 +446,26 @@ export function applySettled(input: SettledInput) {
     note.hidden = false;
   }
 
+  // The loudest control on the page, and the one that follows a reader down a phone, both
+  // offered to buy a ladder that has settled. A button that says Buy on a closed ladder is the
+  // same false promise as a dash under the word Live, so both follow the state: the hero's
+  // primary action and the phone's sticky bar point at what the settlement leaves to see.
+  for (const el of qsa('.cta a.btn.red')) {
+    const a = el as HTMLAnchorElement;
+    a.setAttribute('href', '/app/ticket');
+    a.innerHTML = 'See what the ticket returned<span class="m">&#8594;</span>';
+  }
+  const bar = document.querySelector('a.buybar') as HTMLAnchorElement | null;
+  if (bar) {
+    bar.setAttribute('href', '/app/ticket');
+    const k = bar.querySelector('.buybar-k') as HTMLElement | null;
+    const pr = bar.querySelector('.buybar-p') as HTMLElement | null;
+    const b = bar.querySelector('.buybar-b') as HTMLElement | null;
+    if (k) k.textContent = 'The ladder';
+    if (pr) pr.textContent = 'Settled';
+    if (b) b.innerHTML = 'See the result<span class="buybar-a">&#8594;</span>';
+  }
+
   // The buy section stamps a live quote and offers to buy. With the ladder settled there is no
   // quote to stamp, and a button that says Buy on a closed ladder is the same false claim as a
   // dash under the word Live. The stamp goes, and the button points at what the settlement
