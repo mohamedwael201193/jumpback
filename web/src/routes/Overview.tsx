@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { useDemoWallet } from "../ui/demoWallet";
@@ -83,14 +83,30 @@ export default function Overview() {
   }, [census]);
 
   const [ticketOnChain, setTicketOnChain] = useState<boolean | null>(null);
+  // The connection is read through a ref, and this effect depends on the wallet alone.
+  // Keyed on the Connection object it re-ran on every render, and this page re-renders once a
+  // second for the countdown: that was three getAccountInfo calls a second, forever, for a
+  // wallet with no ticket. A wallet change is the only thing that can change this answer.
+  const connectionRef = useRef(connection);
+  connectionRef.current = connection;
+  // The wallet address is the only thing that can change this answer, so the effect is keyed on
+  // the address string and skips a re-run that carries the same one. Keying it on the PublicKey
+  // object was not enough: the object arrives with a new identity on renders that changed
+  // nothing, and this page re-renders once a second for the countdown, so the effect ran once a
+  // second and walked the three ticket accounts each time.
+  const ticketFor = useRef<string | null>(null);
   useEffect(() => {
     let alive = true;
+    const key = publicKey ? publicKey.toBase58() : null;
+    if (ticketFor.current === key) return;
+    ticketFor.current = key;
     if (!publicKey) { setTicketOnChain(null); return; }
+    const conn = connectionRef.current;
     (async () => {
       try {
         const ids = [1, 2, 3];
         for (const id of ids) {
-          const info = await connection.getAccountInfo(ticketPda(publicKey, FRIDAY.ladderId, id));
+          const info = await conn.getAccountInfo(ticketPda(publicKey, FRIDAY.ladderId, id));
           if (info) { if (alive) setTicketOnChain(true); return; }
         }
         if (alive) setTicketOnChain(false);
@@ -99,7 +115,7 @@ export default function Overview() {
       }
     })();
     return () => { alive = false; };
-  }, [publicKey, connection]);
+  }, [publicKey]);
 
   const q = quote?.tag === 'LIVE' ? quote.quote : null;
   const strikes = FRIDAY.rungs;
