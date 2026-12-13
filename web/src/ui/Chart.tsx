@@ -19,13 +19,14 @@ interface Props {
 /**
  * Bars on a grid set by the feed's own cadence.
  *
- * The app appends at most one point per poll, so prints arrive about every
- * three seconds. The grid step is the median gap between the prints actually
- * recorded, not a guessed constant: every bar then carries a real print at its
- * real time, the axis stays proportional to time, and the line joins
- * consecutive prints. Where a real gap is more than twice the median, the
- * missing bars carry no value, so the line breaks there instead of drawing a
- * straight segment across a stretch where the feed printed nothing.
+ * The app polls the feed every ten seconds and appends a point only when the
+ * print's publish_time moves, so points arrive at the feed's own cadence: about
+ * every fifteen seconds on devnet. The grid step is the median gap between the
+ * prints actually recorded, not a guessed constant: every bar then carries a
+ * real print at its real time, the axis stays proportional to time, and the
+ * line joins consecutive prints. Where a real gap is more than twice the
+ * median, the missing bars carry no value, so the line breaks there instead of
+ * drawing a straight segment across a stretch where the feed printed nothing.
  */
 type Bar = { time: UTCTimestamp; value?: number };
 const MAX_BARS = 600;

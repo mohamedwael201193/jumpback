@@ -7,8 +7,16 @@ export interface Point { time: number; value: number }
 
 /** The live SOL/USD print from the Pyth push account, polled. Every point on
  *  the chart is a real print; nothing is backfilled, so a quiet feed shows as
- *  a flat stretch rather than invented history. */
-export function useLivePrice(intervalMs = 3000) {
+ *  a flat stretch rather than invented history.
+ *
+ *  Ten seconds, not three. The devnet push account republishes about every
+ *  fifteen seconds, and a tick only appends a point when publish_time moves,
+ *  so a three-second poll spent three reads of the same account on every
+ *  print: three same-origin RPC calls where one would do, and one of them per
+ *  three seconds for as long as the page stays open. Ten seconds still lands
+ *  on every print the feed makes, and a read that repeats a print costs
+ *  nothing to drop. */
+export function useLivePrice(intervalMs = 10000) {
   const [price, setPrice] = useState<LivePrice | null>(null);
   const [series, setSeries] = useState<Point[]>([]);
   const [error, setError] = useState<string | null>(null);
