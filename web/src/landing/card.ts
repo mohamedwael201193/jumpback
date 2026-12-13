@@ -430,11 +430,13 @@ export function applySettled(input: SettledInput) {
   // answer rather than a gap. The live-read note above it goes, and so does the "all four clear"
   // total: both are a quote's own stamp and sum, and with no quote they would print "slot —"
   // and "— YES · —" under a table that has nothing to total.
+  // Inline display, not the hidden attribute: the table's total is a flex row and this document's
+  // own CSS styles it, and an author display rule beats [hidden], which leaves a "hidden" element
+  // on screen with its three dashes still in it.
+  const hide = (el: Element | null) => { if (el) (el as HTMLElement).style.display = 'none'; };
   const slotNote = document.querySelector('[data-jb-slot]') as HTMLElement | null;
-  const liveNote = slotNote ? (slotNote.closest('p') as HTMLElement | null) : null;
-  if (liveNote) liveNote.hidden = true;
-  const total = document.querySelector('.js-tot') as HTMLElement | null;
-  if (total) total.hidden = true;
+  hide(slotNote ? slotNote.closest('p') : null);
+  hide(document.querySelector('.js-tot'));
   const note = document.querySelector('[data-jb-settlednote]') as HTMLElement | null;
   if (note && label && stamp) {
     note.textContent =
@@ -449,7 +451,7 @@ export function applySettled(input: SettledInput) {
   // dash under the word Live. The stamp goes, and the button points at what the settlement
   // leaves to see.
   const stampBox = document.querySelector('.js-stamp') as HTMLElement | null;
-  if (stampBox) stampBox.hidden = true;
+  if (stampBox) stampBox.style.display = 'none';
   const buyBtn = document.querySelector('.js-buy a.btn') as HTMLAnchorElement | null;
   if (buyBtn) {
     buyBtn.setAttribute('href', '/app/ticket');
@@ -473,7 +475,7 @@ export function applySettled(input: SettledInput) {
       `The four markets are resolved, so there is no live price left to fit a volatility to. ` +
       `The ladder settled on ${label} at print ${usdPrint(input.printUsd)}: ${cleared} of 4 rungs cleared.`;
     settledFair.hidden = false;
-    if (fair) fair.hidden = true;
+    if (fair) fair.style.display = 'none';
   }
 }
 
