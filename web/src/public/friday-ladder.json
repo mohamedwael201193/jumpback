@@ -14,6 +14,7 @@
     {
       "rung": 1,
       "roundId": 17970192001,
+      "round": "2KxUxY8n9sTLNt3mkoH2CwzBSo7PqQVP4G6GbhbPRhED",
       "offsetBps": 300,
       "strikeRaw": 6196877818,
       "strikeUsd": 61.96877818,
@@ -25,6 +26,7 @@
     {
       "rung": 2,
       "roundId": 17970192002,
+      "round": "4HdsK5NVCe88ooKd8a25jKGHFvqrUFhEp2a3vhPhMvMU",
       "offsetBps": 600,
       "strikeRaw": 6377369405,
       "strikeUsd": 63.77369405,
@@ -36,6 +38,7 @@
     {
       "rung": 3,
       "roundId": 17970192003,
+      "round": "63WAn6XNCcjPkDAFFASuLbBGMmdRDLthdCTSsqTqu7fq",
       "offsetBps": 900,
       "strikeRaw": 6557860992,
       "strikeUsd": 65.57860992,
@@ -47,6 +50,7 @@
     {
       "rung": 4,
       "roundId": 17970192004,
+      "round": "Dw5rwKzTUP4oY7bAZ2KFBdu5qjGPWra4hpkmN8J8S1gg",
       "offsetBps": 1200,
       "strikeRaw": 6738352579,
       "strikeUsd": 67.38352579,

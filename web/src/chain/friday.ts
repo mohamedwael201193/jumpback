@@ -44,6 +44,10 @@ import {
 export interface FridayRung {
   rung: number; roundId: number; offsetBps: number; strikeRaw: number;
   strikeUsd: number; market: string; auth: string; yes: string; no: string;
+  /** The Round PDA this rung's strike and print live on, derived from roundId and the program
+   *  id (roundPda below). Recorded in the config so a reader that cannot carry web3.js, such as
+   *  the landing's plain script, can still read the round accounts. */
+  round: string;
 }
 export interface FridayLadder {
   ladderId: number; endTs: number; baseSolRaw: number; baseSolUsd: number;
